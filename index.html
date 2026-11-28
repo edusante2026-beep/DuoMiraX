@@ -177,7 +177,15 @@
             <span class="joypadLabel">Gamepad</span>
           </div>
 
-          <p class="control-help">Use os botões ou o joypad para guiar sua cobra.</p>
+          <p class="control-help">Use as setas ou o gamepad.</p>
+
+          <div class="dev-actions">
+            <span class="dev-title">DEV</span>
+            <button id="switchPlayer" class="dev-button hidden"><span>⇄</span> P1 ↔ P2</button>
+            <button id="switchControl" class="dev-button"><span>⌖</span> Trocar controle</button>
+            <button id="restartSolo" class="dev-button hidden"><span>↻</span> Reiniciar</button>
+            <button id="backHome" class="dev-button exit-dev"><span>←</span> Sair</button>
+          </div>
         </aside>
 
         <div class="arena-panel">
@@ -187,30 +195,6 @@
           </div>
           <canvas id="board" width="360" height="360" aria-label="Tabuleiro quadrado do Snake"></canvas>
         </div>
-
-        <aside id="sideActions" class="action-panel">
-          <div class="panel-heading">
-            <span>PARTIDA</span>
-            <small>Ações</small>
-          </div>
-
-          <button id="switchPlayer" class="utility-action hidden">
-            <span class="utility-icon">⇄</span>
-            <span>Controlar P2</span>
-          </button>
-          <button id="switchControl" class="utility-action">
-            <span class="utility-icon">⌖</span>
-            <span>Trocar para joypad</span>
-          </button>
-          <button id="restartSolo" class="utility-action hidden">
-            <span class="utility-icon">↻</span>
-            <span>Reiniciar teste</span>
-          </button>
-          <button id="backHome" class="utility-action exit-action">
-            <span class="utility-icon">←</span>
-            <span>Sair do jogo</span>
-          </button>
-        </aside>
       </div>
     </section>
   </main>
