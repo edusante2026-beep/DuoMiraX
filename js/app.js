@@ -210,7 +210,6 @@ function cleanGame() {
     button.onclick = null;
   });
   liveState = null;
-  gameStarted = false;
 }
 
 function setDirection(direction) {
@@ -354,6 +353,7 @@ function resetLocal() {
   player = 0;
   solo = false;
   soloPlayer = 1;
+  gameStarted = false;
   $("switchPlayer").classList.add("hidden");
   $("restartSolo").classList.add("hidden");
   show(home);
