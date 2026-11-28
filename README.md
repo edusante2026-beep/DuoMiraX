@@ -1,12 +1,12 @@
-# DuoArcade
+# DuoMiraX
 
 **Jogue junto.** 🎮
 
 ## 🌐 Jogar online
 
-**Site:** https://edusante2026-beep.github.io/DuoArcade/
+O projeto será publicado no GitHub Pages depois que o repositório for renomeado para **DuoMiraX**.
 
-Abra o site em dois celulares para testar o multiplayer.
+**Link esperado:** https://edusante2026-beep.github.io/DuoMiraX/
 
 ## 🐍 Snake Duel
 
@@ -33,20 +33,21 @@ Abra o site em dois celulares para testar o multiplayer.
 5. Jogador 1 toca em **Começar**.
 6. Os dois controlam suas cobras no mesmo tabuleiro.
 
-## 📌 Firebase
+## 🔥 Servidor multiplayer
 
-Database URL: https://duoarcade-default-rtdb.firebaseio.com/
+O jogo usa o **Firebase Realtime Database** para sincronizar salas e posições dos jogadores em tempo real.
 
-Para o teste inicial, use regras de desenvolvimento no Realtime Database. Antes de abrir o jogo publicamente, vamos trocar essas regras por regras seguras.
+O ID interno do projeto Firebase continua sendo `duoarcade`; isso não muda o nome que aparece no site.
 
 ## 📁 Estrutura
 
-```
-DuoArcade/
+DuoMiraX/
 ├── index.html
 ├── style.css
 ├── js/
 │   ├── app.js
 │   └── firebase.js
+├── .github/
+│   └── workflows/
+│       └── pages.yml
 └── README.md
-```
