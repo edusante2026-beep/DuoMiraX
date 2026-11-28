@@ -407,6 +407,9 @@ p { margin-bottom: 8px; }
 #leaveRoom { max-width: 220px; }
 
 /* In-game HUD */
+body.in-game .site-header {
+  display: none;
+}
 .game-screen {
   width: min(100%, 1280px);
   height: 100%;
