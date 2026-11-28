@@ -618,13 +618,6 @@ async function requestImmersiveMode() {
     }
   }
 
-  try {
-    if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock("landscape");
-    }
-  } catch (error) {
-    // Alguns dispositivos não permitem travar a orientação na página.
-  }
 }
 
 document.addEventListener("fullscreenchange", () => {
