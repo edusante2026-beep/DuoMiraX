@@ -69,7 +69,7 @@ function applyControlMode() {
   const usingJoypad = controlMode === "joypad";
   $("buttonControls").classList.toggle("hidden", usingJoypad);
   $("joypadControls").classList.toggle("hidden", !usingJoypad);
-  $("switchControl").textContent = usingJoypad ? "Usar botões" : "Usar joypad";
+  $("switchControl").textContent = usingJoypad ? "Trocar para botões" : "Trocar para joypad";
 }
 
 function initialState() {
