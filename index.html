@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f14">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="DuoMiraX">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>DuoMiraX | Snake Duel</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -59,8 +62,10 @@
         <span class="green">P1 <b id="score1">0</b></span>
         <span class="red">P2 <b id="score2">0</b></span>
       </div>
-      <canvas id="board" width="360" height="360" aria-label="Tabuleiro do Snake"></canvas>
-      <div class="controls">
+
+      <canvas id="board" width="360" height="360" aria-label="Tabuleiro quadrado do Snake"></canvas>
+
+      <div id="buttonControls" class="controls">
         <button data-dir="up" aria-label="Cima">▲</button>
         <div>
           <button data-dir="left" aria-label="Esquerda">◀</button>
@@ -68,10 +73,24 @@
           <button data-dir="right" aria-label="Direita">▶</button>
         </div>
       </div>
-      <button id="switchPlayer" class="secondary hidden">Controlar P2</button>
-      <button id="restartSolo" class="secondary hidden">Reiniciar teste</button>
-      <p class="muted help">Toque nos controles ou use as setas do teclado.</p>
-      <button id="backHome" class="secondary">Sair do jogo</button>
+
+      <div id="joypadControls" class="joypadControls hidden">
+        <div id="joypadPad" class="joypadPad" role="slider" aria-label="Joypad direcional">
+          <div class="joypadMark up"></div>
+          <div class="joypadMark right"></div>
+          <div class="joypadMark down"></div>
+          <div class="joypadMark left"></div>
+          <div id="joypadStick" class="joypadStick"></div>
+        </div>
+        <span class="joypadLabel">Deslize para direcionar</span>
+      </div>
+
+      <div id="sideActions" class="sideActions">
+        <button id="switchPlayer" class="secondary hidden">Controlar P2</button>
+        <button id="switchControl" class="secondary">Usar joypad</button>
+        <button id="restartSolo" class="secondary hidden">Reiniciar teste</button>
+        <button id="backHome" class="secondary">Sair do jogo</button>
+      </div>
     </section>
   </main>
 
