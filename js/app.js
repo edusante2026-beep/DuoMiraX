@@ -221,7 +221,6 @@ function cleanGame() {
   });
   joypadPointerId = null;
   joypadLastDirection = null;
-  $("joypadStick").style.transform = "translate(-50%, -50%)";
   liveState = null;
 }
 
@@ -278,16 +277,8 @@ function moveJoypad(event) {
   const centerY = rect.top + rect.height / 2;
   const dx = event.clientX - centerX;
   const dy = event.clientY - centerY;
-  const radius = rect.width * 0.29;
-  const distance = Math.hypot(dx, dy);
-  const scale = distance > radius ? radius / distance : 1;
-  const knobX = dx * scale;
-  const knobY = dy * scale;
 
-  $("joypadStick").style.transform =
-    "translate(calc(-50% + " + knobX + "px), calc(-50% + " + knobY + "px))";
-
-  if (distance < rect.width * 0.13) {
+  if (Math.hypot(dx, dy) < rect.width * 0.16) {
     joypadLastDirection = null;
     return;
   }
@@ -324,7 +315,6 @@ function bindJoypad() {
     if (event.pointerId !== joypadPointerId) return;
     joypadPointerId = null;
     joypadLastDirection = null;
-    $("joypadStick").style.transform = "translate(-50%, -50%)";
   };
 
   pad.addEventListener("pointerup", release);
@@ -564,22 +554,28 @@ $("joinRoom").onclick = async () => {
 };
 
 $("soloGame").onclick = () => {
-  cleanGame();
-  if (stopRoom) {
-    stopRoom();
-    stopRoom = null;
+  try {
+    cleanGame();
+    if (stopRoom) {
+      stopRoom();
+      stopRoom = null;
+    }
+    room = "";
+    player = 1;
+    solo = true;
+    soloPlayer = 1;
+    gameStarted = false;
+    $("switchPlayer").textContent = "P1 ↔ P2";
+    $("switchPlayer").classList.remove("hidden");
+    $("restartSolo").classList.add("hidden");
+    show(game);
+    $("gameRoom").textContent = "Modo solo";
+    beginGame();
+  } catch (error) {
+    console.error(error);
+    fail("Não foi possível iniciar o modo solo.");
+    show(home);
   }
-  room = "";
-  player = 1;
-  solo = true;
-  soloPlayer = 1;
-  gameStarted = true;
-  $("switchPlayer").textContent = "Controlar P2";
-  $("switchPlayer").classList.remove("hidden");
-  $("restartSolo").classList.add("hidden");
-  show(game);
-  $("gameRoom").textContent = "Modo solo";
-  beginGame();
 };
 
 $("switchPlayer").onclick = () => {
@@ -592,7 +588,6 @@ $("switchControl").onclick = () => {
   controlMode = controlMode === "buttons" ? "joypad" : "buttons";
   joypadPointerId = null;
   joypadLastDirection = null;
-  $("joypadStick").style.transform = "translate(-50%, -50%)";
   applyControlMode();
 };
 
