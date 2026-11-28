@@ -35,6 +35,9 @@ let inputStops = [];
 let timer = null;
 let liveState = null;
 let keyHandler = null;
+let controlMode = "buttons";
+let joypadPointerId = null;
+let joypadLastDirection = null;
 
 function makeCode() {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -60,6 +63,13 @@ function playerRef(number) {
 
 function inputRef(number) {
   return ref(db, "rooms/" + room + "/input/player" + number);
+}
+
+function applyControlMode() {
+  const usingJoypad = controlMode === "joypad";
+  $("buttonControls").classList.toggle("hidden", usingJoypad);
+  $("joypadControls").classList.toggle("hidden", !usingJoypad);
+  $("switchControl").textContent = usingJoypad ? "Usar botões" : "Usar joypad";
 }
 
 function initialState() {
@@ -209,6 +219,9 @@ function cleanGame() {
   document.querySelectorAll("[data-dir]").forEach((button) => {
     button.onclick = null;
   });
+  joypadPointerId = null;
+  joypadLastDirection = null;
+  $("joypadStick").style.transform = "translate(-50%, -50%)";
   liveState = null;
 }
 
@@ -236,6 +249,8 @@ function setupControls() {
     button.onclick = () => setDirection(button.dataset.dir);
   });
 
+  applyControlMode();
+
   keyHandler = (event) => {
     const directions = {
       ArrowUp: "up",
@@ -248,13 +263,73 @@ function setupControls() {
       d: "right"
     };
     const direction = directions[event.key];
-    if (direction && !home.classList.contains("hidden")) return;
     if (direction && !game.classList.contains("hidden")) {
       event.preventDefault();
       setDirection(direction);
     }
   };
   document.addEventListener("keydown", keyHandler);
+}
+
+function moveJoypad(event) {
+  const pad = $("joypadPad");
+  const rect = pad.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const dx = event.clientX - centerX;
+  const dy = event.clientY - centerY;
+  const radius = rect.width * 0.29;
+  const distance = Math.hypot(dx, dy);
+  const scale = distance > radius ? radius / distance : 1;
+  const knobX = dx * scale;
+  const knobY = dy * scale;
+
+  $("joypadStick").style.transform =
+    "translate(calc(-50% + " + knobX + "px), calc(-50% + " + knobY + "px))";
+
+  if (distance < rect.width * 0.13) {
+    joypadLastDirection = null;
+    return;
+  }
+
+  const direction = Math.abs(dx) > Math.abs(dy)
+    ? (dx > 0 ? "right" : "left")
+    : (dy > 0 ? "down" : "up");
+
+  if (direction !== joypadLastDirection) {
+    joypadLastDirection = direction;
+    setDirection(direction);
+  }
+}
+
+function bindJoypad() {
+  const pad = $("joypadPad");
+
+  pad.addEventListener("pointerdown", (event) => {
+    if (controlMode !== "joypad") return;
+    event.preventDefault();
+    joypadPointerId = event.pointerId;
+    joypadLastDirection = null;
+    pad.setPointerCapture(event.pointerId);
+    moveJoypad(event);
+  });
+
+  pad.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== joypadPointerId) return;
+    event.preventDefault();
+    moveJoypad(event);
+  });
+
+  const release = (event) => {
+    if (event.pointerId !== joypadPointerId) return;
+    joypadPointerId = null;
+    joypadLastDirection = null;
+    $("joypadStick").style.transform = "translate(-50%, -50%)";
+  };
+
+  pad.addEventListener("pointerup", release);
+  pad.addEventListener("pointercancel", release);
+  pad.addEventListener("lostpointercapture", release);
 }
 
 function startSoloTick() {
@@ -513,6 +588,14 @@ $("switchPlayer").onclick = () => {
   drawGame();
 };
 
+$("switchControl").onclick = () => {
+  controlMode = controlMode === "buttons" ? "joypad" : "buttons";
+  joypadPointerId = null;
+  joypadLastDirection = null;
+  $("joypadStick").style.transform = "translate(-50%, -50%)";
+  applyControlMode();
+};
+
 $("restartSolo").onclick = resetSolo;
 $("startGame").onclick = () => {
   update(roomRef(), { status: "playing" }).catch(() => {
@@ -523,11 +606,12 @@ $("leaveRoom").onclick = leave;
 $("backHome").onclick = leave;
 
 show(home);
+applyControlMode();
+bindJoypad();
 
-// Solicita tela cheia após o primeiro toque, quando o navegador permitir.
+// Pede tela cheia na primeira interação, que é uma exigência dos navegadores.
 let fullscreenActive = false;
 async function requestImmersiveMode() {
-  if (fullscreenActive) return;
   const root = document.documentElement;
 
   if (!document.fullscreenElement && root.requestFullscreen) {
@@ -535,7 +619,7 @@ async function requestImmersiveMode() {
       await root.requestFullscreen({ navigationUI: "hide" });
       fullscreenActive = true;
     } catch (error) {
-      // Alguns navegadores móveis não permitem tela cheia em páginas comuns.
+      // O navegador pode bloquear fullscreen em abas comuns.
     }
   }
 
@@ -544,10 +628,19 @@ async function requestImmersiveMode() {
       await screen.orientation.lock("landscape");
     }
   } catch (error) {
-    // A rotação continua sendo orientada pela mensagem de tela deitada.
+    // Alguns dispositivos não permitem travar a orientação na página.
   }
 }
 
+document.addEventListener("fullscreenchange", () => {
+  fullscreenActive = Boolean(document.fullscreenElement);
+});
 document.addEventListener("pointerdown", requestImmersiveMode);
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 document.addEventListener("dragstart", (event) => event.preventDefault());
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
