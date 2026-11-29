@@ -1,7 +1,7 @@
 import { db } from "./firebase.js";
 import {
   startBomberman, restartBomberman, stopBomberman
-} from "./bomberman.js?v=1";
+} from "./bomberman.js?v=2";
 import {
   ref, set, get, update, onValue, onDisconnect, remove
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
@@ -45,6 +45,7 @@ let keyHandler = null;
 let controlMode = "buttons";
 let joypadPointerId = null;
 let joypadLastDirection = null;
+let currentGameMode = "snake";
 
 const DEFAULT_PLAYER_COLORS = {
   1: "#00e676",
@@ -131,6 +132,11 @@ function show(screen) {
 
 function fail(message) {
   statusText.textContent = message;
+}
+
+function setRoomError(message) {
+  if (currentGameMode === "bomberman") $("bombermanStatus").textContent = message;
+  else fail(message);
 }
 
 function roomRef() {
@@ -508,7 +514,9 @@ function resetSolo() {
 }
 
 function resetLocal() {
+  const returnToBomberman = currentGameMode === "bomberman";
   cleanGame();
+  stopBomberman();
   if (stopRoom) {
     stopRoom();
     stopRoom = null;
@@ -518,11 +526,12 @@ function resetLocal() {
   solo = false;
   roomPlayerColors = null;
   soloPlayer = 1;
+  currentGameMode = "snake";
   applyPlayerColorTheme();
   gameStarted = false;
   $("switchPlayer").classList.add("hidden");
   $("restartSolo").classList.add("hidden");
-  show(home);
+  show(returnToBomberman ? bomberman : home);
   statusText.textContent = "";
 }
 
@@ -535,16 +544,31 @@ async function enterRoom(create) {
       return enterRoom(true);
     }
     await set(roomRef(), {
+      gameType: currentGameMode,
       status: "waiting",
       player1: { connected: true, color: playerColors[1] }
     });
   } else {
     if (!roomSnapshot.exists()) {
-      fail("Sala não encontrada.");
+      room = "";
+      player = 0;
+      setRoomError("Sala não encontrada.");
       return;
     }
-    if (roomSnapshot.val().player2) {
-      fail("Essa sala já está cheia.");
+    const roomData = roomSnapshot.val();
+    const roomType = roomData.gameType || "snake";
+    if (roomType !== currentGameMode) {
+      room = "";
+      player = 0;
+      setRoomError(currentGameMode === "bomberman"
+        ? "Esse código pertence a uma sala de Snake Duel."
+        : "Esse código pertence a uma sala de Bomberman.");
+      return;
+    }
+    if (roomData.player2) {
+      room = "";
+      player = 0;
+      setRoomError("Essa sala já está cheia.");
       return;
     }
     await update(roomRef(), {
@@ -558,8 +582,18 @@ async function enterRoom(create) {
 
   $("roomCode").textContent = room;
   $("gameRoom").textContent = "Sala " + room;
+  $("lobbyTitle").textContent = currentGameMode === "bomberman" ? "Sala Bomberman" : "Sala de jogo";
+  $("startGameLabel").textContent = currentGameMode === "bomberman" ? "Começar Bomberman" : "Começar partida";
   show(lobby);
   watchRoom();
+}
+
+function beginBombermanOnline() {
+  gameStarted = true;
+  show(bombermanPlay);
+  $("bmGameTitle").textContent = "Partida online";
+  $("backBombermanGame").textContent = "← Sair";
+  startBomberman({ mode: "online", room, player });
 }
 
 function watchRoom() {
@@ -572,6 +606,9 @@ function watchRoom() {
     }
 
     const value = snapshot.val();
+    const roomType = value.gameType || "snake";
+    if (roomType !== currentGameMode) return;
+
     roomPlayerColors = {
       1: normalizePlayerColor(value.player1?.color, DEFAULT_PLAYER_COLORS[1]),
       2: normalizePlayerColor(value.player2?.color, DEFAULT_PLAYER_COLORS[2])
@@ -581,26 +618,54 @@ function watchRoom() {
 
     $("p1State").textContent = value.player1 ? "Conectado!" : "Desconectado";
     $("p2State").textContent = value.player2 ? "Conectado!" : "Aguardando...";
+
+    if (currentGameMode === "bomberman") {
+      $("lobbyTitle").textContent = "Sala Bomberman";
+      $("lobbyStatus").textContent = value.status === "ready"
+        ? "Os dois jogadores estão conectados! O P1 pode começar."
+        : "Compartilhe o código com o outro jogador.";
+      $("startGameLabel").textContent = "Começar Bomberman";
+
+      if (player === 1 && gameStarted && !value.player2) {
+        stopBomberman();
+        gameStarted = false;
+        show(lobby);
+        update(roomRef(), { status: "waiting", bomberman: null }).catch(() => {});
+        $("lobbyStatus").textContent = "O outro jogador saiu. Aguardando alguém entrar...";
+        $("startGame").classList.add("hidden");
+        return;
+      }
+
+      $("startGame").classList.toggle(
+        "hidden",
+        !(player === 1 && value.status === "ready")
+      );
+      if (value.status === "playing" && !gameStarted && value.player1 && value.player2) {
+        beginBombermanOnline();
+      }
+      return;
+    }
+
+    $("lobbyTitle").textContent = "Sala de jogo";
     $("lobbyStatus").textContent = value.status === "ready"
       ? "Os dois jogadores estão conectados!"
       : "Envie o código para seu irmão.";
-
+    $("startGameLabel").textContent = "Começar partida";
     $("startGame").classList.toggle(
       "hidden",
       !(player === 1 && value.status === "ready")
     );
-
-    if (value.status === "playing" && !gameStarted) {
-      beginGame();
-    }
+    if (value.status === "playing" && !gameStarted) beginGame();
   });
 }
 
 async function leave() {
   const oldRoom = room;
   const oldPlayer = player;
+  const oldMode = currentGameMode;
 
-  cleanGame();
+  if (oldMode === "bomberman") stopBomberman();
+  else cleanGame();
   if (stopRoom) {
     stopRoom();
     stopRoom = null;
@@ -610,12 +675,20 @@ async function leave() {
     if (oldRoom && oldPlayer === 1) {
       await remove(ref(db, "rooms/" + oldRoom));
     } else if (oldRoom && oldPlayer === 2) {
-      await update(ref(db, "rooms/" + oldRoom), {
-        player2: null,
-        "input/player2": null,
-        game: null,
-        status: "waiting"
-      });
+      if (oldMode === "bomberman") {
+        await update(ref(db, "rooms/" + oldRoom), {
+          player2: null,
+          bomberman: null,
+          status: "waiting"
+        });
+      } else {
+        await update(ref(db, "rooms/" + oldRoom), {
+          player2: null,
+          "input/player2": null,
+          game: null,
+          status: "waiting"
+        });
+      }
     }
   } catch (error) {
     console.warn("Não foi possível limpar a sala:", error);
@@ -625,29 +698,86 @@ async function leave() {
 }
 
 $("openSnake").onclick = () => {
+  currentGameMode = "snake";
   statusText.textContent = "";
   show(home);
 };
 
 $("openBomberman").onclick = () => {
+  currentGameMode = "bomberman";
   stopBomberman();
+  $("bombermanStatus").textContent = "";
   show(bomberman);
 };
 
 $("backBomberman").onclick = () => {
+  currentGameMode = "snake";
   stopBomberman();
   show(mainMenu);
 };
 
 $("startBombermanGame").onclick = () => {
+  currentGameMode = "bomberman";
+  room = "";
+  player = 1;
+  gameStarted = false;
+  $("bmGameTitle").textContent = "Teste local";
+  $("backBombermanGame").textContent = "← Voltar";
+  $("restartBomberman").classList.remove("hidden");
   show(bombermanPlay);
   startBomberman();
+};
+
+$("createBombermanRoom").onclick = async () => {
+  try {
+    stopBomberman();
+    currentGameMode = "bomberman";
+    room = makeCode();
+    player = 1;
+    solo = false;
+    gameStarted = false;
+    await enterRoom(true);
+  } catch (error) {
+    setRoomError("Não foi possível criar a sala. Verifique o Firebase.");
+    console.error(error);
+  }
+};
+
+$("showBombermanJoin").onclick = () => {
+  $("bombermanJoinBox").classList.toggle("hidden");
+  if (!$("bombermanJoinBox").classList.contains("hidden")) $("bombermanRoomInput").focus();
+};
+
+$("joinBombermanRoom").onclick = async () => {
+  const code = $("bombermanRoomInput").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) {
+    setRoomError("Digite um código de 6 caracteres.");
+    return;
+  }
+
+  try {
+    stopBomberman();
+    currentGameMode = "bomberman";
+    room = code;
+    player = 2;
+    solo = false;
+    gameStarted = false;
+    await enterRoom(false);
+  } catch (error) {
+    setRoomError("Não foi possível entrar. Verifique o Firebase.");
+    console.error(error);
+  }
 };
 
 $("restartBomberman").onclick = restartBomberman;
 
 $("backBombermanGame").onclick = () => {
+  if (currentGameMode === "bomberman" && room) {
+    leave();
+    return;
+  }
   stopBomberman();
+  gameStarted = false;
   show(bomberman);
 };
 
@@ -677,6 +807,7 @@ $("showJoin").onclick = () => {
 
 $("createRoom").onclick = async () => {
   try {
+    currentGameMode = "snake";
     cleanGame();
     room = makeCode();
     player = 1;
@@ -689,6 +820,7 @@ $("createRoom").onclick = async () => {
 };
 
 $("joinRoom").onclick = async () => {
+  currentGameMode = "snake";
   const code = $("roomInput").value.trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) {
     fail("Digite um código de 6 caracteres.");
@@ -748,7 +880,7 @@ $("switchControl").onclick = () => {
 $("restartSolo").onclick = resetSolo;
 $("startGame").onclick = () => {
   update(roomRef(), { status: "playing" }).catch(() => {
-    fail("Não foi possível iniciar a partida.");
+    setRoomError("Não foi possível iniciar a partida.");
   });
 };
 $("leaveRoom").onclick = leave;
@@ -797,6 +929,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=11", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=12", { updateViaCache: "none" }).catch(() => {});
   });
 }

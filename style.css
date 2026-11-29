@@ -2934,3 +2934,72 @@ body.bomberman-active .site-header {
     justify-content: space-around;
   }
 }
+
+
+/* Bomberman multiplayer: criação e entrada de salas. */
+.bomberman-online-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  width: min(100%, 430px);
+}
+
+.bomberman-online-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 59px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  text-align: center;
+}
+
+.bomberman-online-button strong { font-size: 13px; }
+.bomberman-online-button small { font-size: 10px; opacity: .78; }
+
+.bomberman-join-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(100%, 430px);
+  padding: 11px;
+  border: 1px solid #30465a;
+  border-radius: 13px;
+  background: #09131dcc;
+  text-align: left;
+}
+
+.bomberman-join-box label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.bomberman-join-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 7px;
+}
+
+.bomberman-join-row input,
+.bomberman-join-row button {
+  min-width: 0;
+  min-height: 42px;
+  border-radius: 9px;
+}
+
+.bomberman-menu-status {
+  min-height: 14px;
+  margin: 0;
+  color: #ffb86b;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .bomberman-online-actions { grid-template-columns: 1fr; }
+  .bomberman-online-button { min-height: 51px; }
+}

@@ -10,7 +10,7 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -72,11 +72,29 @@
         <span class="eyebrow">DUOMIRAX · NOVO JOGO</span>
         <h1>Bomberman</h1>
         <p>Coloque bombas, abra caminho pelos blocos e tente vencer o outro jogador.</p>
+        <div class="bomberman-online-actions">
+          <button id="createBombermanRoom" class="bomberman-online-button primary">
+            <strong>Criar sala online</strong>
+            <small>Jogar com outra pessoa</small>
+          </button>
+          <button id="showBombermanJoin" class="bomberman-online-button secondary">
+            <strong>Entrar com código</strong>
+            <small>Usar uma sala existente</small>
+          </button>
+        </div>
+        <div id="bombermanJoinBox" class="bomberman-join-box hidden">
+          <label for="bombermanRoomInput">Código da sala Bomberman</label>
+          <div class="bomberman-join-row">
+            <input id="bombermanRoomInput" maxlength="6" placeholder="EX: A1B2C3" autocomplete="off" inputmode="text">
+            <button id="joinBombermanRoom" class="primary">Entrar</button>
+          </div>
+        </div>
         <button id="startBombermanGame" class="bomberman-start-button">
           <strong>Testar sozinho</strong>
           <small>Controle P1 e P2 no mesmo aparelho</small>
         </button>
-        <p class="bomberman-menu-hint">Teclado: P1 usa as setas e Espaço. P2 usa WASD e Ctrl esquerdo.</p>
+        <p id="bombermanStatus" class="bomberman-menu-status" role="status" aria-live="polite"></p>
+        <p class="bomberman-menu-hint">No multiplayer, cada aparelho controla um jogador. Teclado: setas + Espaço para P1; WASD + Ctrl esquerdo para P2.</p>
         <button id="backBomberman" class="page-back">← Voltar ao menu principal</button>
       </div>
     </section>
@@ -85,7 +103,7 @@
       <div class="bomberman-play-header">
         <div>
           <span class="eyebrow">DUOMIRAX · BOMBERMAN</span>
-          <h1>Teste local</h1>
+          <h1 id="bmGameTitle">Teste local</h1>
         </div>
         <div class="bomberman-header-actions">
           <button id="restartBomberman" class="bomberman-small-button">↻ Reiniciar</button>
@@ -111,7 +129,7 @@
         </div>
 
         <div class="bomberman-controls">
-          <section class="bm-control-card">
+          <section class="bm-control-card" data-bm-player="p1">
             <div class="bm-control-title">
               <strong>JOGADOR 1</strong>
               <small>Setas + Espaço</small>
@@ -127,7 +145,7 @@
             </div>
           </section>
 
-          <section class="bm-control-card">
+          <section class="bm-control-card" data-bm-player="p2">
             <div class="bm-control-title">
               <strong>JOGADOR 2</strong>
               <small>WASD + Ctrl</small>
@@ -224,7 +242,7 @@
       <div class="lobby-top">
         <div>
           <span class="eyebrow">MULTIPLAYER</span>
-          <h1>Sala de jogo</h1>
+          <h1 id="lobbyTitle">Sala de jogo</h1>
           <p id="lobbyStatus" class="muted">Aguardando o segundo jogador...</p>
         </div>
         <div class="room-code-card">
@@ -254,7 +272,7 @@
       </div>
 
       <div class="lobby-actions">
-        <button id="startGame" class="primary large-action hidden">Começar partida <span>→</span></button>
+        <button id="startGame" class="primary large-action hidden"><span id="startGameLabel">Começar partida</span> <span>→</span></button>
         <button id="leaveRoom" class="secondary large-action">Sair da sala</button>
       </div>
     </section>
@@ -333,6 +351,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=12"></script>
+  <script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>

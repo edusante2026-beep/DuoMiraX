@@ -1,3 +1,6 @@
+import { db } from "./firebase.js";
+import { ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
 const COLS = 13;
 const ROWS = 11;
 const TILE = 48;
@@ -36,8 +39,17 @@ let ctx = null;
 let state = null;
 let animationFrame = 0;
 let running = false;
-let lastHudText = "";
 let touchControlsBound = false;
+let onlineMode = false;
+let onlineRoom = "";
+let onlinePlayer = 1;
+let onlineHost = false;
+let stateUnsubscribe = null;
+let inputUnsubscribe = null;
+let remoteBombToken = 0;
+let localBombToken = 0;
+let lastPublishAt = 0;
+let publishBusy = false;
 
 const inputs = {
   p1: { held: null, queued: null },
@@ -108,7 +120,7 @@ function resetState() {
   inputs.p2.queued = null;
 
   updateHud();
-  draw(performance.now());
+  draw(Date.now());
 }
 
 function setHudStatus(text) {
@@ -131,6 +143,8 @@ function updateHud() {
 
   if (state.gameOver) {
     setHudStatus(state.winner);
+  } else if (onlineMode) {
+    setHudStatus("Multiplayer online • Você é P" + onlinePlayer);
   } else {
     setHudStatus("P1: setas + Espaço  •  P2: WASD + Ctrl");
   }
@@ -141,7 +155,7 @@ function isBombAt(x, y) {
 }
 
 function isExplosionAt(x, y) {
-  const now = performance.now();
+  const now = Date.now();
   return state.bombs.some((bomb) =>
     bomb.exploded &&
     bomb.expiresAt > now &&
@@ -194,7 +208,7 @@ function placeBomb(playerId) {
     x: player.x,
     y: player.y,
     owner: playerId,
-    detonatesAt: performance.now() + BOMB_FUSE_MS,
+    detonatesAt: Date.now() + BOMB_FUSE_MS,
     exploded: false,
     cells: [],
     expiresAt: 0
@@ -494,33 +508,109 @@ function draw(now) {
   }
 }
 
-function animationLoop(now) {
+function gameRef() {
+  return ref(db, "rooms/" + onlineRoom + "/bomberman/state");
+}
+
+function playerInputRef(playerId) {
+  return ref(db, "rooms/" + onlineRoom + "/bomberman/inputs/" + playerId);
+}
+
+function onlinePlayerId() {
+  return onlinePlayer === 1 ? "p1" : "p2";
+}
+
+function syncOnlineInput() {
+  if (!onlineMode || onlineHost || !onlineRoom) return;
+  const id = onlinePlayerId();
+  set(playerInputRef(id), {
+    direction: inputs[id].held,
+    bombToken: localBombToken,
+    updatedAt: Date.now()
+  }).catch(() => setHudStatus("Conexão instável • tentando enviar comando"));
+}
+
+function setPlayerDirection(playerId, direction) {
+  const input = inputs[playerId];
+  const changed = input.held !== direction;
+  input.queued = direction;
+  input.held = direction;
+  if (changed && onlineMode && !onlineHost) syncOnlineInput();
+}
+
+function releasePlayerDirection(playerId, direction) {
+  const input = inputs[playerId];
+  if (input.held !== direction) return;
+  input.held = null;
+  if (onlineMode && !onlineHost) syncOnlineInput();
+}
+
+function requestBomb(playerId) {
+  if (onlineMode && playerId !== onlinePlayerId()) return;
+  if (onlineMode && !onlineHost) {
+    localBombToken += 1;
+    syncOnlineInput();
+    return;
+  }
+  placeBomb(playerId);
+}
+
+function watchRemoteInput() {
+  inputUnsubscribe = onValue(playerInputRef("p2"), (snapshot) => {
+    if (!onlineHost || !running) return;
+    const value = snapshot.val() || {};
+    const direction = DIRECTIONS[value.direction] ? value.direction : null;
+    if (direction && inputs.p2.held !== direction) inputs.p2.queued = direction;
+    inputs.p2.held = direction;
+
+    const token = Number(value.bombToken) || 0;
+    if (token > remoteBombToken) {
+      remoteBombToken = token;
+      placeBomb("p2");
+    }
+  });
+}
+
+function animationLoop() {
   if (!running) return;
 
-  update(now);
+  const now = Date.now();
+  if (!onlineMode || onlineHost) {
+    update(now);
+    if (onlineMode && now - lastPublishAt >= 140 && !publishBusy) {
+      lastPublishAt = now;
+      publishBusy = true;
+      set(gameRef(), state)
+        .catch(() => setHudStatus("Falha ao sincronizar a partida"))
+        .finally(() => { publishBusy = false; });
+    }
+  }
+
   draw(now);
   animationFrame = requestAnimationFrame(animationLoop);
 }
 
 function handleKeyDown(event) {
-  if (!running || !state) return;
+  if (!running || (!state && !onlineMode)) return;
 
   const direction = INPUT_KEYS[event.code];
   if (direction) {
-    event.preventDefault();
     const playerId = direction[0];
     const dir = direction[1];
-    inputs[playerId].queued = dir;
-    inputs[playerId].held = dir;
+    if (onlineMode && playerId !== onlinePlayerId()) return;
+    event.preventDefault();
+    setPlayerDirection(playerId, dir);
     return;
   }
 
   if (event.code === "Space") {
+    if (onlineMode && onlinePlayer !== 1) return;
     event.preventDefault();
-    if (!event.repeat) placeBomb("p1");
+    if (!event.repeat) requestBomb("p1");
   } else if (event.code === "ControlLeft") {
+    if (onlineMode && onlinePlayer !== 2) return;
     event.preventDefault();
-    if (!event.repeat) placeBomb("p2");
+    if (!event.repeat) requestBomb("p2");
   }
 }
 
@@ -530,9 +620,8 @@ function handleKeyUp(event) {
 
   const playerId = direction[0];
   const dir = direction[1];
-  if (inputs[playerId].held === dir) {
-    inputs[playerId].held = null;
-  }
+  if (onlineMode && playerId !== onlinePlayerId()) return;
+  releasePlayerDirection(playerId, dir);
 }
 
 function bindTouchControls() {
@@ -546,8 +635,8 @@ function bindTouchControls() {
       const parts = button.dataset.bmDir.split(":");
       const playerId = parts[0];
       const dir = parts[1];
-      inputs[playerId].queued = dir;
-      inputs[playerId].held = dir;
+      if (onlineMode && playerId !== onlinePlayerId()) return;
+      setPlayerDirection(playerId, dir);
       try {
         button.setPointerCapture(event.pointerId);
       } catch (error) {
@@ -559,7 +648,8 @@ function bindTouchControls() {
       const parts = button.dataset.bmDir.split(":");
       const playerId = parts[0];
       const dir = parts[1];
-      if (inputs[playerId].held === dir) inputs[playerId].held = null;
+      if (onlineMode && playerId !== onlinePlayerId()) return;
+      releasePlayerDirection(playerId, dir);
     };
 
     button.addEventListener("pointerup", release);
@@ -571,25 +661,67 @@ function bindTouchControls() {
     button.addEventListener("pointerdown", (event) => {
       if (!running) return;
       event.preventDefault();
-      placeBomb(button.dataset.bmBomb);
+      requestBomb(button.dataset.bmBomb);
     });
   });
 }
 
-export function startBomberman() {
+function applyOnlineControlVisibility() {
+  document.querySelectorAll("[data-bm-player]").forEach((card) => {
+    const visible = !onlineMode || card.dataset.bmPlayer === onlinePlayerId();
+    card.classList.toggle("hidden", !visible);
+  });
+  const restart = document.getElementById("restartBomberman");
+  if (restart) restart.classList.toggle("hidden", onlineMode && !onlineHost);
+}
+
+export function startBomberman(options = {}) {
   stopBomberman();
 
   canvas = document.getElementById("bombermanBoard");
   if (!canvas) return;
-
   ctx = canvas.getContext("2d");
   if (!ctx) return;
 
+  onlineMode = options.mode === "online";
+  onlineRoom = onlineMode ? String(options.room || "") : "";
+  onlinePlayer = Number(options.player) === 2 ? 2 : 1;
+  onlineHost = onlineMode && onlinePlayer === 1;
+  localBombToken = 0;
+  remoteBombToken = 0;
+  lastPublishAt = 0;
+  publishBusy = false;
+
   bindTouchControls();
-  resetState();
+  applyOnlineControlVisibility();
   running = true;
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("keyup", handleKeyUp);
+
+  if (!onlineMode) {
+    resetState();
+  } else if (onlineHost) {
+    resetState();
+    setHudStatus("Multiplayer online • Você é P1");
+    set(playerInputRef("p2"), null)
+      .then(() => {
+        if (!running) return;
+        watchRemoteInput();
+        return set(gameRef(), state);
+      })
+      .catch(() => setHudStatus("Não foi possível iniciar a conexão"));
+  } else {
+    state = null;
+    setHudStatus("Conectando à partida...");
+    stateUnsubscribe = onValue(gameRef(), (snapshot) => {
+      if (!running) return;
+      state = snapshot.val();
+      if (state) updateHud();
+      else setHudStatus("Aguardando o tabuleiro...");
+      draw(Date.now());
+    });
+  }
+
   animationFrame = requestAnimationFrame(animationLoop);
 }
 
@@ -598,15 +730,30 @@ export function restartBomberman() {
     startBomberman();
     return;
   }
+  if (onlineMode && !onlineHost) return;
+
   resetState();
+  if (onlineHost) {
+    remoteBombToken = 0;
+    set(playerInputRef("p2"), null)
+      .then(() => set(gameRef(), state))
+      .catch(() => setHudStatus("Falha ao reiniciar a partida"));
+  }
 }
 
 export function stopBomberman() {
   running = false;
-
   if (animationFrame) {
     cancelAnimationFrame(animationFrame);
     animationFrame = 0;
+  }
+  if (stateUnsubscribe) {
+    stateUnsubscribe();
+    stateUnsubscribe = null;
+  }
+  if (inputUnsubscribe) {
+    inputUnsubscribe();
+    inputUnsubscribe = null;
   }
 
   document.removeEventListener("keydown", handleKeyDown);
@@ -616,4 +763,9 @@ export function stopBomberman() {
   inputs.p1.queued = null;
   inputs.p2.held = null;
   inputs.p2.queued = null;
+
+  onlineMode = false;
+  onlineRoom = "";
+  onlinePlayer = 1;
+  onlineHost = false;
 }
