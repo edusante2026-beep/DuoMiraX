@@ -3840,3 +3840,65 @@ body.bomberman-active .site-header {
   }
 }
 
+
+
+/* LEGACY SNAKE HUD — restaurado de d6a4b56 para teste */
+@media (orientation: portrait) {
+  .home-screen { width:100%; min-height:0; max-height:none; padding:18px; grid-template-columns:minmax(0,1fr); gap:16px; border-radius:20px; }
+  .home-intro h1 { margin:8px 0; font-size:clamp(36px,10vw,46px); letter-spacing:-1.5px; }
+  .home-description { max-width:none; margin-bottom:8px; font-size:14px; line-height:1.5; }
+  .feature-list { gap:8px 12px; margin-top:14px; }
+  .home-menu { padding:13px; border-radius:17px; }
+  .menu-actions { gap:8px; }
+  .menu-option { grid-template-columns:42px minmax(0,1fr) 16px; min-height:62px; padding:8px 10px; gap:10px; border-radius:13px; }
+  .option-icon { width:40px; height:40px; border-radius:11px; font-size:22px; }
+  .option-copy { gap:3px; }
+  .option-copy strong { font-size:13px; }
+  .option-copy small { font-size:10px; line-height:1.3; }
+  .option-arrow { font-size:24px; }
+}
+@media (orientation: landscape) and (max-height:480px) {
+  .app { padding:8px 14px; gap:8px; }
+  .home-screen { min-height:0; max-height:calc(100dvh - 46px); padding:18px 22px; gap:18px; }
+  .home-intro h1 { font-size:clamp(34px,8vh,46px); }
+  .home-description { font-size:13px; line-height:1.4; }
+  .feature-list { gap:8px; margin-top:15px; }
+  .feature-list span { font-size:10px; }
+  .home-menu { padding:12px; }
+  .menu-heading { margin-bottom:8px; }
+  .menu-actions { gap:7px; }
+  .menu-option { min-height:58px; height:auto; grid-template-columns:40px minmax(0,1fr) 16px; padding:7px 10px; gap:9px; }
+  .option-icon { width:38px; height:38px; font-size:21px; }
+  .option-copy strong { font-size:13px; }
+  .option-copy small { font-size:10px; }
+}
+@media (orientation: landscape) and (max-width:700px) {
+  .app { padding-left:8px; padding-right:8px; }
+  .home-screen { padding:16px; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); }
+  .home-menu { padding:10px; }
+  .menu-option { grid-template-columns:34px minmax(0,1fr) 12px; gap:7px; padding:6px 8px; }
+  .option-icon { width:32px; height:32px; font-size:18px; }
+  .option-copy small { font-size:9px; }
+}
+.home-screen.join-open .menu-actions { gap:8px; }
+.home-screen.join-open .menu-option { min-height:92px; height:auto; padding:9px 15px; grid-template-columns:60px minmax(0,1fr) 22px; gap:14px; }
+.home-screen.join-open .option-icon { width:56px; height:56px; font-size:30px; }
+.home-screen.join-open .join-box { gap:6px; padding:10px; }
+.home-screen.join-open .join-row { grid-template-columns:minmax(0,1fr) 98px; gap:7px; }
+.home-screen.join-open #roomInput,.home-screen.join-open .join-button { min-height:42px; }
+@media (orientation:portrait) {
+  .home-screen.join-open .menu-option { min-height:72px; height:auto; grid-template-columns:48px minmax(0,1fr) 18px; gap:10px; padding:8px 11px; }
+  .home-screen.join-open .option-icon { width:44px; height:44px; font-size:24px; }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .home-screen.join-open .menu-actions { gap:5px; }
+  .home-screen.join-open .menu-option { height:50px; min-height:50px; padding:5px 8px; grid-template-columns:36px minmax(0,1fr) 14px; gap:7px; }
+  .home-screen.join-open .option-icon { width:34px; height:34px; font-size:19px; }
+  .home-screen.join-open .option-copy { gap:2px; }
+  .home-screen.join-open .option-copy strong { font-size:clamp(9px,2vh,12px); }
+  .home-screen.join-open .option-copy small { font-size:clamp(7px,1.5vh,9px); }
+  .home-screen.join-open .join-box { gap:4px; padding:7px; }
+  .home-screen.join-open .join-box label { font-size:10px; }
+  .home-screen.join-open .join-row { grid-template-columns:minmax(0,1fr) 82px; gap:5px; }
+  .home-screen.join-open #roomInput,.home-screen.join-open .join-button { min-height:36px; }
+}
