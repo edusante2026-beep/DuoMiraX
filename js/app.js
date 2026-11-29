@@ -46,20 +46,22 @@ const DEFAULT_PLAYER_COLORS = {
   2: "#ff3b4d"
 };
 
-function loadPlayerColor(number) {
+function loadMyPlayerColor() {
   try {
-    const saved = localStorage.getItem("duomirax-player-" + number + "-color");
+    // Aproveita a cor que já havia sido escolhida para P1 na versão anterior.
+    const saved = localStorage.getItem("duomirax-player-color") ||
+      localStorage.getItem("duomirax-player-1-color");
     return /^#[0-9a-f]{6}$/i.test(saved || "")
       ? saved.toLowerCase()
-      : DEFAULT_PLAYER_COLORS[number];
+      : DEFAULT_PLAYER_COLORS[1];
   } catch (error) {
-    return DEFAULT_PLAYER_COLORS[number];
+    return DEFAULT_PLAYER_COLORS[1];
   }
 }
 
 const playerColors = {
-  1: loadPlayerColor(1),
-  2: loadPlayerColor(2)
+  1: loadMyPlayerColor(),
+  2: DEFAULT_PLAYER_COLORS[2]
 };
 let roomPlayerColors = null;
 
@@ -91,13 +93,13 @@ function darkenPlayerColor(hex, factor = 0.72) {
   ).join("");
 }
 
-function savePlayerColor(number, value) {
+function saveMyPlayerColor(value) {
   const color = normalizePlayerColor(value, "");
   if (!color) return;
 
-  playerColors[number] = color;
+  playerColors[1] = color;
   try {
-    localStorage.setItem("duomirax-player-" + number + "-color", color);
+    localStorage.setItem("duomirax-player-color", color);
   } catch (error) {
     // A escolha continua ativa nesta sessão mesmo sem armazenamento local.
   }
@@ -107,8 +109,7 @@ function savePlayerColor(number, value) {
 }
 
 function refreshColorSettings() {
-  $("p1ColorInput").value = playerColors[1];
-  $("p2ColorInput").value = playerColors[2];
+  $("myColorInput").value = playerColors[1];
   applyPlayerColorTheme();
 }
 
@@ -541,7 +542,7 @@ async function enterRoom(create) {
       return;
     }
     await update(roomRef(), {
-      player2: { connected: true, color: playerColors[2] },
+      player2: { connected: true, color: playerColors[1] },
       status: "ready"
     });
   }
@@ -566,8 +567,8 @@ function watchRoom() {
 
     const value = snapshot.val();
     roomPlayerColors = {
-      1: normalizePlayerColor(value.player1?.color, playerColors[1]),
-      2: normalizePlayerColor(value.player2?.color, playerColors[2])
+      1: normalizePlayerColor(value.player1?.color, DEFAULT_PLAYER_COLORS[1]),
+      2: normalizePlayerColor(value.player2?.color, DEFAULT_PLAYER_COLORS[2])
     };
     applyPlayerColorTheme();
     if (gameStarted && liveState) drawGame();
@@ -627,12 +628,8 @@ $("openSettings").onclick = () => {
   show(settings);
 };
 
-$("p1ColorInput").addEventListener("input", (event) => {
-  savePlayerColor(1, event.target.value);
-});
-
-$("p2ColorInput").addEventListener("input", (event) => {
-  savePlayerColor(2, event.target.value);
+$("myColorInput").addEventListener("input", (event) => {
+  saveMyPlayerColor(event.target.value);
 });
 
 $("backMainMenu").onclick = () => {
@@ -772,6 +769,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=8", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=9", { updateViaCache: "none" }).catch(() => {});
   });
 }

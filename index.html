@@ -10,7 +10,7 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -117,25 +117,16 @@
         <span class="eyebrow">DUOMIRAX</span>
         <h1>Configurações</h1>
         <div class="settings-color-options">
-          <label class="settings-color-card" for="p1ColorInput">
-            <span class="settings-color-chip p1-color-chip">P1</span>
+          <label class="settings-color-card" for="myColorInput">
+            <span class="settings-color-chip my-color-chip">EU</span>
             <span class="settings-color-copy">
-              <strong>Jogador 1</strong>
-              <small>Cor da primeira cobra</small>
+              <strong>Sua cor</strong>
+              <small>Cor da sua cobra, seja P1 ou P2</small>
             </span>
-            <input id="p1ColorInput" type="color" value="#00e676" aria-label="Escolher cor do jogador 1">
-          </label>
-
-          <label class="settings-color-card" for="p2ColorInput">
-            <span class="settings-color-chip p2-color-chip">P2</span>
-            <span class="settings-color-copy">
-              <strong>Jogador 2</strong>
-              <small>Cor da segunda cobra</small>
-            </span>
-            <input id="p2ColorInput" type="color" value="#ff3b4d" aria-label="Escolher cor do jogador 2">
+            <input id="myColorInput" type="color" value="#00e676" aria-label="Escolher minha cor">
           </label>
         </div>
-        <p class="settings-note">As cores ficam salvas neste aparelho. No multiplayer, cada aparelho envia a cor do jogador que controla.</p>
+        <p class="settings-note">Sua cor fica salva neste aparelho e acompanha você no multiplayer. Se o outro jogador não escolher uma cor, a cobra dele mantém a cor padrão.</p>
         <button id="backSettings" class="page-back">← Voltar ao menu principal</button>
       </div>
     </section>
@@ -253,6 +244,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

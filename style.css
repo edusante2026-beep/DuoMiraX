@@ -2260,9 +2260,9 @@ body:not(.fullscreen-ready) .app { display: none !important; }
 /* Configuração de cores dos jogadores */
 .settings-color-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  width: 100%;
+  width: min(100%, 520px);
 }
 
 .settings-color-card {
@@ -2289,8 +2289,7 @@ body:not(.fullscreen-ready) .app { display: none !important; }
   font-weight: 950;
 }
 
-.p1-color-chip { background: var(--p1-color); }
-.p2-color-chip { background: var(--p2-color); }
+.my-color-chip { background: var(--p1-color); }
 
 .settings-color-copy {
   display: flex;
