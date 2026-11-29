@@ -2420,3 +2420,40 @@ body:not(.fullscreen-ready) .app { display: none !important; }
     border-radius: 11px;
   }
 }
+
+
+/* Menu principal com três destinos: Snake Duel, Bomberman e Configurações. */
+@media (min-width: 701px) and (orientation: landscape) {
+  .main-menu-screen .portal-actions {
+    width: min(100%, 900px);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .main-menu-screen .portal-option {
+    min-height: 96px;
+    grid-template-columns: 48px minmax(0, 1fr) 14px;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .main-menu-screen .portal-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    font-size: 26px;
+  }
+
+  .main-menu-screen .portal-copy strong {
+    font-size: clamp(15px, 2.4vh, 20px);
+  }
+
+  .main-menu-screen .portal-copy small {
+    font-size: clamp(10px, 1.7vh, 13px);
+  }
+
+  .main-menu-screen .portal-arrow {
+    font-size: 28px;
+  }
+}

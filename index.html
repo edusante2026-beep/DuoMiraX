@@ -10,7 +10,7 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -46,6 +46,15 @@
             <span class="portal-arrow">›</span>
           </button>
 
+          <button id="openBomberman" class="portal-option">
+            <span class="portal-icon">💣</span>
+            <span class="portal-copy">
+              <strong>Bomberman</strong>
+              <small>Jogo em preparação</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+
           <button id="openSettings" class="portal-option">
             <span class="portal-icon">⚙</span>
             <span class="portal-copy">
@@ -55,6 +64,15 @@
             <span class="portal-arrow">›</span>
           </button>
         </div>
+      </div>
+    </section>
+
+    <section class="screen-card portal-screen bomberman-screen hidden" id="bomberman">
+      <div class="settings-content">
+        <span class="eyebrow">DUOMIRAX · NOVO JOGO</span>
+        <h1>Bomberman</h1>
+        <div class="settings-empty">Esta área está pronta para receber o jogo em uma próxima etapa.</div>
+        <button id="backBomberman" class="page-back">← Voltar ao menu principal</button>
       </div>
     </section>
 
@@ -244,6 +262,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 const mainMenu = $("mainMenu");
 const home = $("home");
 const settings = $("settings");
+const bomberman = $("bomberman");
 const lobby = $("lobby");
 const game = $("game");
 const statusText = $("status");
@@ -118,7 +119,7 @@ function makeCode() {
 }
 
 function show(screen) {
-  [mainMenu, home, settings, lobby, game].forEach((el) => el.classList.add("hidden"));
+  [mainMenu, home, settings, bomberman, lobby, game].forEach((el) => el.classList.add("hidden"));
   screen.classList.remove("hidden");
   document.body.classList.toggle("in-game", screen === game);
 }
@@ -623,6 +624,14 @@ $("openSnake").onclick = () => {
   show(home);
 };
 
+$("openBomberman").onclick = () => {
+  show(bomberman);
+};
+
+$("backBomberman").onclick = () => {
+  show(mainMenu);
+};
+
 $("openSettings").onclick = () => {
   refreshColorSettings();
   show(settings);
@@ -769,6 +778,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=9", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=10", { updateViaCache: "none" }).catch(() => {});
   });
 }
