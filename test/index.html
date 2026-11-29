@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#080d13">
+  <title>DuoMiraX — Comparador de versões</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d13;
+      --panel: #111a24;
+      --line: #293847;
+      --text: #f3f7fb;
+      --muted: #a3b0bd;
+      --green: #00e676;
+      --blue: #58adff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; min-height: 100%; margin: 0; }
+    body {
+      min-height: 100svh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 0%, #152332 0%, transparent 58%), var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app { width: min(100%, 980px); display: grid; gap: 14px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .logo { font-size: clamp(24px, 4vh, 34px); line-height: 1; font-weight: 950; letter-spacing: -1.5px; }
+    .logo span { color: var(--green); }
+    .tag { color: #718294; font-size: 10px; font-weight: 850; letter-spacing: 1.2px; text-align: right; }
+    .card {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+      align-items: center;
+      gap: clamp(18px, 3vw, 34px);
+      padding: clamp(16px, 3vw, 30px);
+      border: 1px solid #2b3b4b;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #172432, #101923 68%);
+      box-shadow: 0 24px 70px #0007;
+    }
+    .eyebrow { color: var(--blue); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; }
+    h1 { margin: 9px 0; font-size: clamp(27px, 5vh, 44px); line-height: 1.02; letter-spacing: -1px; }
+    .intro p { max-width: 340px; margin: 0; color: #b3c0cc; font-size: 13px; line-height: 1.55; }
+    .menu {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid #2a3a49;
+      border-radius: 17px;
+      background: #0a121b88;
+    }
+    .menu-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .hint { color: var(--muted); font-size: 12px; }
+    .versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .version {
+      min-width: 0;
+      min-height: 68px;
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) 13px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #1a2937;
+      color: var(--text);
+      text-decoration: none;
+      touch-action: manipulation;
+      transition: filter .12s ease, border-color .12s ease, transform .12s ease;
+    }
+    .version:active { transform: scale(.985); }
+    .version:hover, .version:focus-visible { border-color: #6992b5; filter: brightness(1.08); outline: none; }
+    .version.current { border-color: #00e67677; background: #0c2b20; }
+    .v-icon {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border-radius: 10px; background: #58adff18; color: #9fcfff;
+      font-size: 11px; font-weight: 950;
+    }
+    .current .v-icon { background: #00e67620; color: #78f5b3; }
+    .copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .copy strong { overflow-wrap: anywhere; font-size: 12px; font-weight: 850; line-height: 1.15; }
+    .copy small { color: #afbdca; font-size: 9px; font-weight: 600; line-height: 1.2; }
+    .arrow { color: #8295a7; font-size: 20px; text-align: right; }
+    footer { color: #718294; font-size: 10px; line-height: 1.4; text-align: center; }
+    @media (max-width: 650px) {
+      body { padding: 10px; }
+      .app { gap: 10px; }
+      .card { grid-template-columns: 1fr; gap: 12px; padding: 14px; border-radius: 18px; }
+      .intro { display: grid; grid-template-columns: 1fr; gap: 4px; }
+      h1 { margin: 2px 0 4px; font-size: clamp(25px, 5vh, 34px); }
+      .intro p { max-width: 100%; font-size: 11px; }
+      .menu { padding: 10px; }
+      .tag { font-size: 8px; }
+      footer { font-size: 9px; }
+    }
+    @media (max-width: 350px) {
+      .versions { grid-template-columns: 1fr; }
+      .version { min-height: 56px; }
+    }
+    @media (max-height: 390px) and (orientation: landscape) {
+      body { padding: 7px 12px; }
+      .app { gap: 7px; }
+      .card { padding: 10px 14px; gap: 14px; }
+      h1 { font-size: 25px; margin: 5px 0; }
+      .intro p { font-size: 10px; line-height: 1.35; }
+      .menu { padding: 8px; }
+      .menu-head { margin-bottom: 6px; }
+      .version { min-height: 52px; padding: 6px 8px; }
+      .v-icon { width: 30px; height: 30px; }
+      footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="logo">Duo<span>MiraX</span></div>
+      <div class="tag">LABORATÓRIO DE VERSÕES · SNAKE DUEL</div>
+    </header>
+
+    <section class="card">
+      <div class="intro">
+        <span class="eyebrow">COMPARAÇÃO DE HUD</span>
+        <h1>Escolha uma versão</h1>
+        <p>Cada botão abre o site original daquele momento. O comparador não redimensiona nem modifica o HUD, os menus, os controles ou a arena da versão escolhida.</p>
+      </div>
+
+      <div class="menu">
+        <div class="menu-head">
+          <span class="eyebrow">VERSÕES DISPONÍVEIS</span>
+          <span class="hint">Toque para abrir em outra aba e testar</span>
+        </div>
+        <nav class="versions" aria-label="Versões do DuoMiraX">
+          <a class="version" target="_blank" rel="noopener" href="https://rawcdn.githack.com/edusante2026-beep/DuoMiraX/a0832392962c4db513f75c7db2d92f49b09b855b/index.html">
+            <span class="v-icon">0.9</span>
+            <span class="copy"><strong>Versão 0.9</strong><small>Branch antiga</small></span>
+            <span class="arrow">›</span>
+          </a>
+          <a class="version" target="_blank" rel="noopener" href="https://rawcdn.githack.com/edusante2026-beep/DuoMiraX/844810d3471ea69fda41f8deb6cf39b25a3fbfe7/index.html">
+            <span class="v-icon">844</span>
+            <span class="copy"><strong>HUD 844810</strong><small>Leitura e responsividade</small></span>
+            <span class="arrow">›</span>
+          </a>
+          <a class="version" target="_blank" rel="noopener" href="https://rawcdn.githack.com/edusante2026-beep/DuoMiraX/0e4702174847aac75a81d4415a8e533ad9c95d8f/index.html">
+            <span class="v-icon">FULL</span>
+            <span class="copy"><strong>HUD tela cheia</strong><small>Layout de viewport completo</small></span>
+            <span class="arrow">›</span>
+          </a>
+          <a class="version" target="_blank" rel="noopener" href="https://rawcdn.githack.com/edusante2026-beep/DuoMiraX/43f880e21ae87e807a5264381f429131b05f37cf/index.html">
+            <span class="v-icon">P/L</span>
+            <span class="copy"><strong>HUD retrato + paisagem</strong><small>Layouts separados</small></span>
+            <span class="arrow">›</span>
+          </a>
+          <a class="version" target="_blank" rel="noopener" href="https://rawcdn.githack.com/edusante2026-beep/DuoMiraX/f72e5091d7d538c0d038f984db29f6d9c1788b83/index.html">
+            <span class="v-icon">FIX</span>
+            <span class="copy"><strong>Ajuste responsivo</strong><small>Antes do cache v6</small></span>
+            <span class="arrow">›</span>
+          </a>
+          <a class="version current" target="_blank" rel="noopener" href="https://rawcdn.githack.com/edusante2026-beep/DuoMiraX/19cc8fe5c19584022e28da68c297832a026f6bfd/index.html">
+            <span class="v-icon">ATUAL</span>
+            <span class="copy"><strong>Versão atual</strong><small>main · 19cc8fe</small></span>
+            <span class="arrow">›</span>
+          </a>
+        </nav>
+      </div>
+    </section>
+
+    <footer>As versões são carregadas diretamente dos commits originais. Nenhum arquivo de layout dessas versões foi alterado.</footer>
+  </main>
+</body>
+</html>
