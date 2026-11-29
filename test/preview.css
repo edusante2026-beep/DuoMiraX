@@ -48,7 +48,21 @@ body {
 .fullscreen-button { min-height:28px; padding:5px 8px; border:1px solid #34495d; border-radius:8px; background:#132231; color:#c5d9e9; font:inherit; font-size:9px; font-weight:850; touch-action:manipulation; }
 .fullscreen-button:active { transform:scale(.98); }
 .mode-grid button:disabled { opacity:.5; }
-body.practical-mode .preview-header,
+body.practical-mode .preview-header {
+  position:fixed;
+  top:8px;
+  right:8px;
+  z-index:20;
+  display:flex;
+  width:auto;
+  min-height:0;
+  pointer-events:none;
+}
+body.practical-mode .back-link,
+body.practical-mode .preview-heading,
+body.practical-mode .branch-tag,
+body.practical-mode .fullscreen-button { display:none; }
+body.practical-mode .preview-actions { pointer-events:auto; }
 body.practical-mode .mode-grid,
 body.practical-mode .preview-footer { display:none; }
 body.practical-mode .preview-app { padding:0; gap:0; }
