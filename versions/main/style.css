@@ -1041,18 +1041,7 @@ body.in-game .site-header { display: none; }
   color: var(--green);
   font-weight: 900;
 }
-body:not(.portrait-ready) .app {
-  display: none !important;
-}
-body.portrait-ready .orientation-gate {
-  display: none !important;
-}
-
-/* Qualquer viewport deitado é bloqueado; não há HUD de paisagem. */
-@media (orientation: landscape) {
-  body .app { display: none !important; }
-  body .orientation-gate { display: flex !important; }
-}
+/* A visibilidade do app é controlada em um único lugar, por app-ready. */
 
 /* Tela cheia obrigatória */
 #fullscreenGate {
@@ -1090,14 +1079,7 @@ body.portrait-ready .orientation-gate {
   background: var(--green);
   border-color: var(--green);
 }
-body:not(.fullscreen-ready) .app { display: none !important; }
-/* A entrada em tela cheia pode fazer o Android reportar landscape por um instante. */
-body.fullscreen-ready .app {
-  display: flex !important;
-}
-body.fullscreen-ready .orientation-gate {
-  display: none !important;
-}
+/* A liberação do jogo depende simultaneamente de fullscreen e retrato. */
 
 /* Portal e configurações atuais */
 /* =========================================================
@@ -1482,4 +1464,15 @@ body.bomberman-active .site-header { display: none; }
   .bm-touch-controls { gap: 5px; padding: 6px 4px; }
   .bm-dpad-control button { width: 33px; min-height: 32px; }
   .bm-action-button { width: 84px; min-height: 41px; }
+}
+
+
+/* ÚNICA REGRA DE VISIBILIDADE:
+   fullscreen.js ativa app-ready apenas quando a tela cheia e o modo retrato
+   estão confirmados. Nenhuma outra regra de orientação esconde o aplicativo. */
+body:not(.app-ready) .app {
+  display: none !important;
+}
+body.app-ready .app {
+  display: flex !important;
 }

@@ -985,29 +985,13 @@ refreshColorSettings();
 applyControlMode();
 bindJoypad();
 
-// O site funciona somente em modo retrato.
-const orientationGate = $("orientationGate");
-
-function isPortraitViewport() {
-  return window.matchMedia("(orientation: portrait)").matches;
-}
-
-function updateOrientationState() {
-  const portrait = isPortraitViewport();
-  document.body.classList.toggle("portrait-ready", portrait);
-  orientationGate.classList.toggle("hidden", portrait);
-}
-
-window.addEventListener("resize", updateOrientationState);
-window.addEventListener("orientationchange", updateOrientationState);
-screen.orientation?.addEventListener?.("change", updateOrientationState);
-updateOrientationState();
+// Tela cheia e orientação são controladas exclusivamente por js/fullscreen.js.
 
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=18", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=19", { updateViaCache: "none" }).catch(() => {});
   });
 }
