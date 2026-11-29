@@ -12,7 +12,13 @@ const VERSIONS = {
   portrait: { title: "Suporte ao modo em pé", sha: "55716ad5655a44ec47235a1f743f510ee2a6d367" },
   circular: { title: "Joystick circular", sha: "42ccd3ad87ef601ab3d03e3e6cdbea53b03a0ef5" },
   split: { title: "HUD separado em pé/deitado", sha: "43f880e21ae87e807a5264381f429131b05f37cf" },
-  "landscape-fix": { title: "Correção do modo deitado", sha: "f72e5091d7d538c0d038f984db29f6d9c1788b83" }
+  "landscape-fix": { title: "Correção do modo deitado", sha: "f72e5091d7d538c0d038f984db29f6d9c1788b83" },
+  backup10: { title: "Backup 1.0 · Menu 844810", sha: "32496c014ba57f2eec3258ef877fd377294d03c0" },
+  "join-compact": { title: "Menu de código compacto", sha: "d6a4b56e29ad0b13d4d90094b269b1742cbfa9a1" },
+  "join-landscape": { title: "Código compacto deitado", sha: "be143f720e7d9f57650c497069b4ba35178560f" },
+  backup15: { title: "Backup 1.5 · Código refinado", sha: "72cdb330057c649c4edee73528537de60507edb8" },
+  "join-landscape-fix": { title: "Correção do campo de código", sha: "9e71fd4198c5e81f15cf44bb0fd45d7d1ef18372" },
+  "join-four-layouts": { title: "Separação dos quatro layouts", sha: "62c2f9ffdd" }
 };
 
 const params = new URLSearchParams(location.search);
