@@ -55,6 +55,47 @@ let touchControlsBound = false, touchMode = "buttons", activeLocalPlayer = "p1";
 let joypadPointerId = null, joypadLastDirection = null, joypadPad = null, joypadStick = null;
 const inputs = { p1: { held: null }, p2: { held: null } };
 
+/*
+ * O Realtime Database guarda arrays vazias como null.
+ * Normalizamos as coleções recebidas para que o P2 consiga renderizar a
+ * arena mesmo antes de aparecerem bombas, chamas ou power-ups.
+ */
+function firebaseList(value) {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object") {
+    return Object.keys(value)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((key) => value[key]);
+  }
+  return [];
+}
+
+function normalizeRemoteState(value) {
+  if (!value || typeof value !== "object") return null;
+  const normalized = { ...value };
+  normalized.map = firebaseList(value.map).map((row) => firebaseList(row));
+  normalized.drops = firebaseList(value.drops);
+  normalized.powerups = firebaseList(value.powerups);
+  normalized.bombs = firebaseList(value.bombs);
+  normalized.flames = firebaseList(value.flames).map((flame) => ({
+    ...flame,
+    cells: firebaseList(flame && flame.cells)
+  }));
+  normalized.players = { ...(value.players || {}) };
+  for (const id of ["p1", "p2"]) {
+    const player = normalized.players[id];
+    if (!player || typeof player !== "object") continue;
+    normalized.players[id] = {
+      ...player,
+      abilities: { ...(player.abilities || {}) },
+      mount: player.mount || null,
+      effect: player.effect || null
+    };
+  }
+  return normalized;
+}
+
+
 function getColor(id) {
   const fallback = id === "p1" ? "#00e676" : "#ff5265";
   try {
@@ -710,14 +751,20 @@ function draw(now) {
   if (!ctx || !state) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = "#10232d";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) drawTile(x, y, state.map[y][x]);
-  for (const item of state.powerups) {
+  const map = firebaseList(state.map);
+  for (let y = 0; y < ROWS; y++) {
+    const row = firebaseList(map[y]);
+    for (let x = 0; x < COLS; x++) drawTile(x, y, Number(row[x]) || 0);
+  }
+  for (const item of firebaseList(state.powerups)) {
     if (item.type === "egg") drawEgg(item.x, item.y, now);
     else drawPowerup(item, now);
   }
-  for (const flame of state.flames) drawFlames(flame, now);
-  for (const bomb of state.bombs) drawBomb(bomb, now);
-  drawPlayer(state.players.p1, now); drawPlayer(state.players.p2, now);
+  for (const flame of firebaseList(state.flames)) drawFlames({ ...flame, cells: firebaseList(flame.cells) }, now);
+  for (const bomb of firebaseList(state.bombs)) drawBomb(bomb, now);
+  const players = state.players || {};
+  if (players.p1) drawPlayer(players.p1, now);
+  if (players.p2) drawPlayer(players.p2, now);
   if (state.gameOver) {
     ctx.fillStyle = "rgba(4,12,17,.78)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "900 31px system-ui";
@@ -781,7 +828,13 @@ function animationLoop() {
     }
   }
   if (onlineMode && !onlineHost && state) updateRoundTimer(now);
-  draw(now); animationFrame = requestAnimationFrame(animationLoop);
+  try {
+    draw(now);
+  } catch (error) {
+    console.error("Erro ao desenhar a arena Bomberman:", error);
+    setStatus("Erro ao desenhar a partida · aguardando atualização");
+  }
+  animationFrame = requestAnimationFrame(animationLoop);
 }
 function handleKeyDown(event) {
   if (!running || (!state && !onlineMode) ||
@@ -938,9 +991,22 @@ export function startBomberman(options = {}) {
     state = null; setStatus("Conectando à partida...");
     stateUnsubscribe = onValue(gameRef(), (snapshot) => {
       if (!running) return;
-      state = snapshot.val();
-      if (state) updateHud(); else setStatus("Aguardando o tabuleiro...");
-      draw(Date.now());
+      try {
+        state = normalizeRemoteState(snapshot.val());
+        if (state && state.players && state.players.p1 && state.players.p2) {
+          updateHud();
+          setStatus("Partida sincronizada · Você é P" + onlinePlayer);
+          draw(Date.now());
+        } else {
+          setStatus("Aguardando o tabuleiro do anfitrião...");
+        }
+      } catch (error) {
+        console.error("Falha ao receber o estado Bomberman:", error);
+        setStatus("Falha ao ler a partida · aguardando sincronização");
+      }
+    }, (error) => {
+      console.error("Falha na conexão Bomberman:", error);
+      setStatus("Sem conexão com a partida · verifique a internet");
     });
   }
   animationFrame = requestAnimationFrame(animationLoop);
