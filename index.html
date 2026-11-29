@@ -10,7 +10,7 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -28,7 +28,37 @@
       <div class="site-tag">JOGUE JUNTO · SNAKE DUEL</div>
     </header>
 
-    <section class="screen-card home-screen" id="home">
+    <section class="screen-card portal-screen main-menu-screen" id="mainMenu">
+      <div class="portal-content">
+        <div class="portal-heading">
+          <span class="eyebrow">MENU PRINCIPAL</span>
+          <h1>DuoMiraX</h1>
+          <p>Escolha o que deseja acessar.</p>
+        </div>
+
+        <div class="portal-actions">
+          <button id="openSnake" class="portal-option portal-primary">
+            <span class="portal-icon">🐍</span>
+            <span class="portal-copy">
+              <strong>Snake Duel</strong>
+              <small>Jogar o jogo da cobra</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+
+          <button id="openSettings" class="portal-option">
+            <span class="portal-icon">⚙</span>
+            <span class="portal-copy">
+              <strong>Configurações</strong>
+              <small>Opções do DuoMiraX</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen-card home-screen hidden" id="home">
       <div class="home-intro">
         <span class="eyebrow">JOGO EM DESTAQUE</span>
         <h1>Snake Duel</h1>
@@ -41,6 +71,7 @@
       </div>
 
       <div class="home-menu">
+        <button id="backMainMenu" class="page-back">← Menu principal</button>
         <div class="menu-heading">
           <span class="eyebrow">COMEÇAR</span>
           <span class="menu-hint">Escolha como jogar</span>
@@ -83,6 +114,17 @@
           </button>
         </div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="screen-card portal-screen settings-screen hidden" id="settings">
+      <div class="settings-content">
+        <span class="eyebrow">DUOMIRAX</span>
+        <h1>Configurações</h1>
+        <div class="settings-empty">
+          Ainda não há configurações disponíveis.
+        </div>
+        <button id="backSettings" class="page-back">← Voltar ao menu principal</button>
       </div>
     </section>
 
@@ -199,6 +241,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=6"></script>
+  <script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

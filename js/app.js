@@ -4,7 +4,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
+const mainMenu = $("mainMenu");
 const home = $("home");
+const settings = $("settings");
 const lobby = $("lobby");
 const game = $("game");
 const statusText = $("status");
@@ -44,7 +46,7 @@ function makeCode() {
 }
 
 function show(screen) {
-  [home, lobby, game].forEach((el) => el.classList.add("hidden"));
+  [mainMenu, home, settings, lobby, game].forEach((el) => el.classList.add("hidden"));
   screen.classList.remove("hidden");
   document.body.classList.toggle("in-game", screen === game);
 }
@@ -532,6 +534,23 @@ async function leave() {
   resetLocal();
 }
 
+$("openSnake").onclick = () => {
+  statusText.textContent = "";
+  show(home);
+};
+
+$("openSettings").onclick = () => {
+  show(settings);
+};
+
+$("backMainMenu").onclick = () => {
+  statusText.textContent = "";
+  $("joinBox").classList.add("hidden");
+  show(mainMenu);
+};
+
+$("backSettings").onclick = () => show(mainMenu);
+
 $("showJoin").onclick = () => {
   $("joinBox").classList.toggle("hidden");
   $("roomInput").focus();
@@ -616,7 +635,7 @@ $("startGame").onclick = () => {
 $("leaveRoom").onclick = leave;
 $("backHome").onclick = leave;
 
-show(home);
+show(mainMenu);
 applyControlMode();
 bindJoypad();
 
@@ -658,6 +677,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=5", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=6", { updateViaCache: "none" }).catch(() => {});
   });
 }

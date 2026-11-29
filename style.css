@@ -1799,3 +1799,275 @@ body.in-game .site-header { display: none; }
   border-color: var(--green);
 }
 body:not(.fullscreen-ready) .app { display: none !important; }
+
+
+/* =========================================================
+   NAVEGAÇÃO PRINCIPAL — DuoMiraX
+   Menu principal, tela vazia de configurações e acesso ao Snake.
+   ========================================================= */
+.portal-screen {
+  width: min(100%, 1100px);
+  min-height: min(68vh, 540px);
+  max-height: calc(100dvh - 110px);
+  padding: clamp(24px, 4vw, 52px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.portal-content {
+  width: min(100%, 920px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(20px, 3.5vh, 34px);
+  text-align: center;
+}
+
+.portal-heading h1,
+.settings-content h1 {
+  margin: 13px 0 10px;
+  font-size: clamp(38px, 7vh, 66px);
+}
+
+.portal-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(14px, 2.2vh, 18px);
+}
+
+.portal-actions {
+  width: min(100%, 820px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 20px);
+}
+
+.portal-option {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 16px;
+  min-height: 112px;
+  padding: 16px 20px;
+  border: 1px solid #34495d;
+  border-radius: 22px;
+  background: #172635;
+  text-align: left;
+}
+
+.portal-option:hover {
+  border-color: #6992b5;
+  filter: brightness(1.08);
+}
+
+.portal-option.portal-primary {
+  color: #06130c;
+  border-color: var(--green);
+  background: linear-gradient(135deg, #00e676, #00c96b);
+  box-shadow: 0 8px 22px #00e67622;
+}
+
+.portal-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #ffffff18;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.portal-option:not(.portal-primary) .portal-icon {
+  color: #9fcfff;
+  background: #58adff18;
+}
+
+.portal-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.portal-copy strong {
+  font-size: clamp(16px, 2.5vh, 23px);
+  font-weight: 900;
+}
+
+.portal-copy small {
+  font-size: clamp(11px, 1.8vh, 14px);
+  font-weight: 650;
+  opacity: .78;
+}
+
+.portal-arrow {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.settings-content {
+  width: min(100%, 680px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.settings-content h1 {
+  margin-bottom: 0;
+}
+
+.settings-empty {
+  width: 100%;
+  padding: 24px;
+  border: 1px dashed #34495d;
+  border-radius: 16px;
+  background: #0a121b88;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.page-back {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid #34495d;
+  border-radius: 11px;
+  background: #132231;
+  color: #c5d9e9;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.home-menu > .page-back {
+  margin-bottom: 10px;
+}
+
+@media (orientation: portrait) {
+  .portal-screen {
+    width: min(100%, 620px);
+    min-height: min(64vh, 500px);
+    max-height: calc(100dvh - 88px);
+    padding: clamp(18px, 5vw, 30px);
+  }
+
+  .portal-content {
+    gap: 24px;
+  }
+
+  .portal-actions {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+  }
+
+  .portal-option {
+    min-height: 86px;
+    grid-template-columns: 54px minmax(0, 1fr) 20px;
+    gap: 13px;
+    padding: 12px 15px;
+    border-radius: 17px;
+  }
+
+  .portal-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 28px;
+  }
+
+  .portal-arrow {
+    font-size: 30px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .portal-screen {
+    min-height: 0;
+    max-height: calc(100dvh - 62px);
+    padding: 14px 20px;
+  }
+
+  .portal-content {
+    gap: 14px;
+  }
+
+  .portal-heading h1,
+  .settings-content h1 {
+    margin: 7px 0 5px;
+    font-size: clamp(26px, 7vh, 38px);
+  }
+
+  .portal-heading p,
+  .settings-empty {
+    font-size: 11px;
+  }
+
+  .portal-actions {
+    gap: 10px;
+  }
+
+  .portal-option {
+    min-height: 66px;
+    grid-template-columns: 42px minmax(0, 1fr) 16px;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 14px;
+  }
+
+  .portal-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 22px;
+  }
+
+  .portal-copy {
+    gap: 3px;
+  }
+
+  .portal-copy strong {
+    font-size: 13px;
+  }
+
+  .portal-copy small {
+    font-size: 9px;
+  }
+
+  .portal-arrow {
+    font-size: 23px;
+  }
+
+  .settings-content {
+    gap: 9px;
+  }
+
+  .settings-empty {
+    padding: 10px;
+  }
+
+  .page-back {
+    min-height: 29px;
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+
+  .home-menu > .page-back {
+    margin-bottom: 5px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 700px) {
+  .portal-screen {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .portal-actions {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
+}
