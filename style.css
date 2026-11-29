@@ -1091,6 +1091,13 @@ body.portrait-ready .orientation-gate {
   border-color: var(--green);
 }
 body:not(.fullscreen-ready) .app { display: none !important; }
+/* A entrada em tela cheia pode fazer o Android reportar landscape por um instante. */
+body.fullscreen-ready .app {
+  display: flex !important;
+}
+body.fullscreen-ready .orientation-gate {
+  display: none !important;
+}
 
 /* Portal e configurações atuais */
 /* =========================================================

@@ -1,10 +1,10 @@
-const CACHE_NAME = "duomirax-shell-v18";
+const CACHE_NAME = "duomirax-shell-v19";
 const APP_FILES = [
-  "./?v=17",
+  "./?v=18",
   "./index.html",
   "./style.css?v=19",
-  "./js/app.js?v=20",
-  "./js/fullscreen.js?v=2",
+  "./js/app.js?v=21",
+  "./js/fullscreen.js?v=3",
   "./js/bomberman.js?v=7",
   "./js/firebase.js",
   "./manifest.webmanifest?v=5",

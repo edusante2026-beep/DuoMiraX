@@ -28,10 +28,6 @@ const STAGE_ONE_LOOT = [
   "speed", "speed", "speed", "speed",
   "egg", "egg", "glove", "glove", "punch", "punch", "kick", "kick", "skull"
 ];
-const BONUS_LOOT = [
-  "fullFire", "speedDown", "bombPass", "wallPass", "remote",
-  "piercing", "mine", "seeker", "vest", "heart"
-];
 const ROOEYS = [
   { id: "blue", name: "Kerooey", color: "#43aaff", skill: "kick" },
   { id: "yellow", name: "Girooey", color: "#ffd342", skill: "blockKick" },
@@ -152,19 +148,18 @@ function makeMap() {
     const safe2 = (x >= 10 && y >= 8) || (x === 9 && y === 9) || (x === 11 && y === 7);
     if (!safe1 && !safe2) candidates.push({ x, y });
   }
-  const totalHiddenItems = STAGE_ONE_LOOT.length + BONUS_LOOT.length;
   let blocks = shuffle(candidates).filter(() => Math.random() < .56);
-  if (blocks.length < totalHiddenItems) {
+  if (blocks.length < 34) {
     const used = new Set(blocks.map((c) => c.x + "," + c.y));
     for (const c of shuffle(candidates)) {
-      if (blocks.length >= totalHiddenItems) break;
+      if (blocks.length >= 34) break;
       const key = c.x + "," + c.y;
       if (!used.has(key)) { blocks.push(c); used.add(key); }
     }
   }
   blocks = shuffle(blocks);
   blocks.forEach((c) => { map[c.y][c.x] = 2; });
-  const drops = shuffle([...STAGE_ONE_LOOT, ...BONUS_LOOT]).map((type, i) => ({
+  const drops = shuffle(STAGE_ONE_LOOT).map((type, i) => ({
     x: blocks[i].x, y: blocks[i].y, type
   }));
   return { map, drops };
@@ -475,28 +470,13 @@ function performAction(id, now = Date.now()) {
       .forEach((b) => explodeBomb(b, now));
   }
 }
-function clearPlayerEffect(player) {
-  if (!player || !player.effect) return;
-  if (player.effect.type === "tinyFlame" &&
-      Number.isFinite(player.effect.previousBlastRange)) {
-    player.blastRange = player.effect.previousBlastRange;
-  }
-  player.effect = null;
-}
-
 function randomSkullEffect(player, now) {
-  clearPlayerEffect(player);
   const types = ["invert", "slow", "fast", "tinyFlame", "autoBomb", "noBomb"];
   const type = types[Math.floor(Math.random() * types.length)];
-  const effect = { type, expiresAt: now + 11500, nextAutoBombAt: now + 2500 };
-  if (type === "tinyFlame") {
-    effect.previousBlastRange = player.blastRange;
-    player.blastRange = Math.max(1, player.blastRange - 1);
-  }
-  player.effect = effect;
+  player.effect = { type, expiresAt: now + 11500, nextAutoBombAt: now + 2500 };
+  if (type === "tinyFlame") player.blastRange = Math.max(1, player.blastRange - 1);
 }
 function applyPowerup(player, item, now) {
-  if (item.type !== "skull" && player.effect) clearPlayerEffect(player);
   if (item.type === "bomb") player.bombLimit = Math.min(8, player.bombLimit + 1);
   else if (item.type === "fire") player.blastRange = Math.min(8, player.blastRange + 1);
   else if (item.type === "speed") player.speed = Math.min(MAX_SPEED, player.speed + SPEED_STEP);
@@ -517,6 +497,7 @@ function applyPowerup(player, item, now) {
   else if (item.type === "vest") player.abilities.vestUntil = now + 16000;
   else if (item.type === "heart") player.lives = Math.min(2, player.lives + 1);
   else if (item.type === "skull") randomSkullEffect(player, now);
+  if (item.type !== "skull" && player.effect) player.effect = null;
   updateHud();
 }
 function collectPowerups(now) {
@@ -533,7 +514,8 @@ function updatePlayers(dt, now) {
     const p = state.players[id];
     if (!p.alive) continue;
     if (p.effect && now >= p.effect.expiresAt) {
-      clearPlayerEffect(p);
+      if (p.effect.type === "tinyFlame") p.blastRange = Math.min(8, p.blastRange + 1);
+      p.effect = null;
     }
     if (p.effect && p.effect.type === "autoBomb" && now >= p.effect.nextAutoBombAt) {
       placeBomb(id, now); p.effect.nextAutoBombAt = now + 2800;
@@ -811,11 +793,9 @@ function draw(now) {
     ctx.fillText("Reinicie para uma nova batalha", canvas.width / 2, canvas.height / 2 + 25);
   }
 }
-function gameRef(roomName = onlineRoom) {
-  return ref(db, "rooms/" + roomName + "/bomberman/state");
-}
-function gameSectionRef(section, roomName = onlineRoom) {
-  return ref(db, "rooms/" + roomName + "/bomberman/state/" + section);
+function gameRef() { return ref(db, "rooms/" + onlineRoom + "/bomberman/state"); }
+function gameSectionRef(section) {
+  return ref(db, "rooms/" + onlineRoom + "/bomberman/state/" + section);
 }
 function playerInputRef(id) { return ref(db, "rooms/" + onlineRoom + "/bomberman/inputs/" + id); }
 function onlinePlayerId() { return onlinePlayer === 2 ? "p2" : "p1"; }
@@ -848,11 +828,12 @@ function getOnlineStateSignatures(snapshot) {
   return signatures;
 }
 
-function writeFullOnlineState(session = onlineSession, roomName = onlineRoom) {
+function writeFullOnlineState() {
+  const session = onlineSession;
   const snapshot = getOnlineStateSnapshot();
   const signatures = getOnlineStateSignatures(snapshot);
-  return set(gameRef(roomName), snapshot).then(() => {
-    if (!running || !onlineHost || session !== onlineSession || roomName !== onlineRoom) return;
+  return set(gameRef(), snapshot).then(() => {
+    if (!running || !onlineHost || session !== onlineSession) return;
     lastPublishedSignatures = signatures;
     onlineReady = true;
   });
@@ -861,7 +842,6 @@ function writeFullOnlineState(session = onlineSession, roomName = onlineRoom) {
 function publishOnlineState() {
   if (!onlineMode || !onlineHost || !onlineReady || !state || publishBusy) return;
   const session = onlineSession;
-  const roomName = onlineRoom;
   const snapshot = getOnlineStateSnapshot();
   const patch = {};
   const changedSignatures = {};
@@ -876,11 +856,9 @@ function publishOnlineState() {
   if (!Object.keys(patch).length) return;
 
   publishBusy = true;
-  update(gameRef(roomName), patch)
+  update(gameRef(), patch)
     .then(() => {
-      if (session === onlineSession && roomName === onlineRoom) {
-        Object.assign(lastPublishedSignatures, changedSignatures);
-      }
+      if (session === onlineSession) Object.assign(lastPublishedSignatures, changedSignatures);
     })
     .catch(() => {
       if (session === onlineSession) setStatus("Falha ao sincronizar a partida");
@@ -892,10 +870,9 @@ function publishOnlineState() {
 
 function watchRemoteState() {
   const session = onlineSession;
-  const roomName = onlineRoom;
   const unsubscribers = REMOTE_STATE_SECTIONS.map((section) =>
-    onValue(gameSectionRef(section, roomName), (snapshot) => {
-      if (!running || onlineHost || session !== onlineSession || roomName !== onlineRoom) return;
+    onValue(gameSectionRef(section), (snapshot) => {
+      if (!running || onlineHost || session !== onlineSession) return;
       if (!state) state = createRemoteState();
 
       if (section === "match") {
@@ -958,10 +935,9 @@ function requestAction(id) {
   if (onlineMode && !onlineHost) { localActionToken++; syncOnlineInput(); return; }
   performAction(id);
 }
-function watchRemoteInput(session = onlineSession, roomName = onlineRoom) {
-  const inputRef = ref(db, "rooms/" + roomName + "/bomberman/inputs/p2");
-  inputUnsubscribe = onValue(inputRef, (snapshot) => {
-    if (!onlineHost || !running || session !== onlineSession || roomName !== onlineRoom) return;
+function watchRemoteInput() {
+  inputUnsubscribe = onValue(playerInputRef("p2"), (snapshot) => {
+    if (!onlineHost || !running) return;
     const value = snapshot.val() || {};
     const direction = DIRS[value.direction] ? value.direction : null;
     if (inputs.p2.held !== direction) inputs.p2.held = direction;
@@ -1151,8 +1127,6 @@ export function startBomberman(options = {}) {
   remoteStateReady = false; remoteSectionsReceived = new Set(); lastPublishedSignatures = {};
   activeLocalPlayer = "p1";
   bindTouchControls(); applyOnlineControlVisibility(); running = true;
-  const session = onlineSession;
-  const sessionRoom = onlineRoom;
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("keyup", handleKeyUp);
 
@@ -1161,15 +1135,11 @@ export function startBomberman(options = {}) {
   } else if (onlineHost) {
     resetState();
     setStatus("Multiplayer online · Você é P1");
-    set(ref(db, "rooms/" + sessionRoom + "/bomberman/inputs/p2"), null).then(() => {
-      if (!running || session !== onlineSession || sessionRoom !== onlineRoom) return;
-      watchRemoteInput(session, sessionRoom);
-      return writeFullOnlineState(session, sessionRoom);
-    }).catch(() => {
-      if (session === onlineSession && sessionRoom === onlineRoom) {
-        setStatus("Não foi possível iniciar a conexão");
-      }
-    });
+    set(playerInputRef("p2"), null).then(() => {
+      if (!running) return;
+      watchRemoteInput();
+      return writeFullOnlineState();
+    }).catch(() => setStatus("Não foi possível iniciar a conexão"));
   } else {
     state = createRemoteState();
     setStatus("Conectando à partida...");
@@ -1182,20 +1152,14 @@ export function restartBomberman() {
   if (onlineMode && !onlineHost) return;
   resetState();
   if (onlineHost) {
-    const session = onlineSession;
-    const sessionRoom = onlineRoom;
     remoteBombToken = 0; remoteActionToken = 0;
     onlineReady = false;
-    set(ref(db, "rooms/" + sessionRoom + "/bomberman/inputs/p2"), null)
+    set(playerInputRef("p2"), null)
       .then(() => {
-        if (!running || session !== onlineSession || sessionRoom !== onlineRoom) return;
-        return writeFullOnlineState(session, sessionRoom);
+        if (!running) return;
+        return writeFullOnlineState();
       })
-      .catch(() => {
-        if (session === onlineSession && sessionRoom === onlineRoom) {
-          setStatus("Falha ao reiniciar a partida");
-        }
-      });
+      .catch(() => setStatus("Falha ao reiniciar a partida"));
   }
 }
 export function stopBomberman() {

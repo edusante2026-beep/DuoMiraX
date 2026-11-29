@@ -20,7 +20,10 @@
   function updateFullscreenState() {
     const active = Boolean(getFullscreenElement());
     document.body.classList.toggle("fullscreen-ready", active);
+    document.body.classList.toggle("portrait-ready", active || window.matchMedia("(orientation: portrait)").matches);
     gate.classList.toggle("hidden", active);
+    const orientationGate = document.getElementById("orientationGate");
+    if (orientationGate) orientationGate.classList.toggle("hidden", active);
 
     if (active) {
       if (message) message.textContent = "Tela cheia ativada. Bom jogo!";
