@@ -4,13 +4,8 @@
 
 ## Site
 
-O repositório ainda se chama **DuoArcade**, então o Pages atual é:
-
-https://edusante2026-beep.github.io/DuoArcade/
-
-Depois de renomear o repositório para **DuoMiraX**, o endereço será:
-
-https://edusante2026-beep.github.io/DuoMiraX/
+- [Abrir DuoMiraX — versão 0.9](https://edusante2026-beep.github.io/DuoMiraX/versions/0.9/)
+- [Ver o código-fonte desta tree no GitHub](https://github.com/edusante2026-beep/DuoMiraX/tree/0.9)
 
 ## Snake Duel
 
@@ -25,7 +20,7 @@ https://edusante2026-beep.github.io/DuoMiraX/
 
 Projeto Firebase: `duoarcade`
 
-Realtime Database: https://duoarcade-default-rtdb.firebaseio.com/
+Realtime Database: `https://duoarcade-default-rtdb.firebaseio.com/`
 
 A configuração Web está em `js/firebase.js`. As regras do banco precisam permitir o teste e devem ser protegidas antes de uma publicação pública.
 
