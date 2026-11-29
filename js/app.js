@@ -1,5 +1,8 @@
 import { db } from "./firebase.js";
 import {
+  startBomberman, restartBomberman, stopBomberman
+} from "./bomberman.js?v=1";
+import {
   ref, set, get, update, onValue, onDisconnect, remove
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
@@ -8,6 +11,7 @@ const mainMenu = $("mainMenu");
 const home = $("home");
 const settings = $("settings");
 const bomberman = $("bomberman");
+const bombermanPlay = $("bombermanPlay");
 const lobby = $("lobby");
 const game = $("game");
 const statusText = $("status");
@@ -119,9 +123,10 @@ function makeCode() {
 }
 
 function show(screen) {
-  [mainMenu, home, settings, bomberman, lobby, game].forEach((el) => el.classList.add("hidden"));
+  [mainMenu, home, settings, bomberman, bombermanPlay, lobby, game].forEach((el) => el.classList.add("hidden"));
   screen.classList.remove("hidden");
   document.body.classList.toggle("in-game", screen === game);
+  document.body.classList.toggle("bomberman-active", screen === bombermanPlay);
 }
 
 function fail(message) {
@@ -625,11 +630,25 @@ $("openSnake").onclick = () => {
 };
 
 $("openBomberman").onclick = () => {
+  stopBomberman();
   show(bomberman);
 };
 
 $("backBomberman").onclick = () => {
+  stopBomberman();
   show(mainMenu);
+};
+
+$("startBombermanGame").onclick = () => {
+  show(bombermanPlay);
+  startBomberman();
+};
+
+$("restartBomberman").onclick = restartBomberman;
+
+$("backBombermanGame").onclick = () => {
+  stopBomberman();
+  show(bomberman);
 };
 
 $("openSettings").onclick = () => {
@@ -778,6 +797,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=10", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=11", { updateViaCache: "none" }).catch(() => {});
   });
 }

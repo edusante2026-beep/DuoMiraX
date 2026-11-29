@@ -10,7 +10,7 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -68,12 +68,83 @@
     </section>
 
     <section class="screen-card portal-screen bomberman-screen hidden" id="bomberman">
-      <div class="settings-content">
+      <div class="bomberman-menu-content">
         <span class="eyebrow">DUOMIRAX · NOVO JOGO</span>
         <h1>Bomberman</h1>
-        <div class="settings-empty">Esta área está pronta para receber o jogo em uma próxima etapa.</div>
+        <p>Coloque bombas, abra caminho pelos blocos e tente vencer o outro jogador.</p>
+        <button id="startBombermanGame" class="bomberman-start-button">
+          <strong>Testar sozinho</strong>
+          <small>Controle P1 e P2 no mesmo aparelho</small>
+        </button>
+        <p class="bomberman-menu-hint">Teclado: P1 usa as setas e Espaço. P2 usa WASD e Ctrl esquerdo.</p>
         <button id="backBomberman" class="page-back">← Voltar ao menu principal</button>
       </div>
+    </section>
+
+    <section class="screen-card bomberman-play-screen hidden" id="bombermanPlay">
+      <div class="bomberman-play-header">
+        <div>
+          <span class="eyebrow">DUOMIRAX · BOMBERMAN</span>
+          <h1>Teste local</h1>
+        </div>
+        <div class="bomberman-header-actions">
+          <button id="restartBomberman" class="bomberman-small-button">↻ Reiniciar</button>
+          <button id="backBombermanGame" class="bomberman-small-button">← Voltar</button>
+        </div>
+      </div>
+
+      <div class="bomberman-scoreline">
+        <div class="bomberman-player-score p1">
+          <strong>JOGADOR 1</strong>
+          <span id="bmPlayer1Lives">3 vidas</span>
+        </div>
+        <div class="bomberman-player-score p2">
+          <strong>JOGADOR 2</strong>
+          <span id="bmPlayer2Lives">3 vidas</span>
+        </div>
+        <p id="bmStatus">P1: setas + Espaço • P2: WASD + Ctrl</p>
+      </div>
+
+      <div class="bomberman-game-layout">
+        <div class="bomberman-arena">
+          <canvas id="bombermanBoard" width="624" height="528" aria-label="Arena de Bomberman para dois jogadores locais"></canvas>
+        </div>
+
+        <div class="bomberman-controls">
+          <section class="bm-control-card">
+            <div class="bm-control-title">
+              <strong>JOGADOR 1</strong>
+              <small>Setas + Espaço</small>
+            </div>
+            <div class="bm-control-actions">
+              <div class="bm-dpad">
+                <button type="button" class="bm-up" data-bm-dir="p1:up" aria-label="P1 para cima">▲</button>
+                <button type="button" class="bm-left" data-bm-dir="p1:left" aria-label="P1 para esquerda">◀</button>
+                <button type="button" class="bm-down" data-bm-dir="p1:down" aria-label="P1 para baixo">▼</button>
+                <button type="button" class="bm-right" data-bm-dir="p1:right" aria-label="P1 para direita">▶</button>
+              </div>
+              <button type="button" class="bm-bomb-button p1" data-bm-bomb="p1">BOMBA</button>
+            </div>
+          </section>
+
+          <section class="bm-control-card">
+            <div class="bm-control-title">
+              <strong>JOGADOR 2</strong>
+              <small>WASD + Ctrl</small>
+            </div>
+            <div class="bm-control-actions">
+              <div class="bm-dpad">
+                <button type="button" class="bm-up" data-bm-dir="p2:up" aria-label="P2 para cima">▲</button>
+                <button type="button" class="bm-left" data-bm-dir="p2:left" aria-label="P2 para esquerda">◀</button>
+                <button type="button" class="bm-down" data-bm-dir="p2:down" aria-label="P2 para baixo">▼</button>
+                <button type="button" class="bm-right" data-bm-dir="p2:right" aria-label="P2 para direita">▶</button>
+              </div>
+              <button type="button" class="bm-bomb-button p2" data-bm-bomb="p2">BOMBA</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="bomberman-footnote">As explosões alcançam até 4 casas e podem destruir os blocos de madeira.</p>
     </section>
 
     <section class="screen-card home-screen hidden" id="home">
@@ -262,6 +333,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=11"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>
