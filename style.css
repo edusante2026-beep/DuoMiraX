@@ -3008,139 +3008,834 @@ body.bomberman-active .site-header {
   margin-bottom: 12px;
 }
 
-/* Snake Duel: ajuste exclusivo do submenu de código em modo horizontal. */
+/* =========================================================
+   SNAKE DUEL — QUATRO LAYOUTS INDEPENDENTES
+   1. Deitado sem código
+   2. Deitado com código
+   3. Em pé sem código
+   4. Em pé com código
+   Escopo exclusivo de #home; Bomberman e HUD da partida
+   não recebem estas regras.
+   ========================================================= */
+
+/* 1 — DEITADO: MENU NORMAL, SEM CÓDIGO */
 @media (orientation: landscape) and (max-height: 600px) {
-  #home.join-open .home-menu {
+  #home:not(.join-open) {
+    width: 100%;
+    max-width: 1280px;
+    height: calc(100dvh - clamp(56px, 20vh, 100px));
+    min-height: 0;
+    max-height: none;
+    flex: 0 1 auto;
+    padding: clamp(9px, 2.4vh, 15px);
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(10px, 2vw, 22px);
+    overflow: hidden;
+    border-radius: 20px;
+  }
+
+  #home:not(.join-open) .home-intro {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    padding: 8px 10px;
-    overflow: visible;
   }
 
-  #home.join-open .home-menu > .page-back {
+  #home:not(.join-open) .home-intro > .eyebrow {
+    font-size: clamp(9px, 2vh, 12px);
+    letter-spacing: 1.2px;
+  }
+
+  #home:not(.join-open) .home-intro h1 {
+    margin: 6px 0;
+    font-size: clamp(27px, 7vh, 42px);
+    line-height: 1;
+  }
+
+  #home:not(.join-open) .home-description {
+    max-width: 100%;
+    margin: 0;
+    font-size: clamp(10px, 2.2vh, 13px);
+    line-height: 1.35;
+  }
+
+  #home:not(.join-open) .feature-list {
+    gap: 6px 10px;
+    margin-top: 10px;
+  }
+
+  #home:not(.join-open) .feature-list span {
+    gap: 5px;
+    font-size: clamp(8px, 1.7vh, 10px);
+  }
+
+  #home:not(.join-open) .feature-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  #home:not(.join-open) .home-menu {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(8px, 1.8vh, 12px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 15px;
+  }
+
+  #home:not(.join-open) .home-menu > .page-back {
     align-self: flex-start;
-    min-height: 32px;
-    margin-bottom: 6px;
-    padding: 5px 10px;
+    flex: 0 0 auto;
+    min-height: 29px;
+    margin: 0 0 5px;
+    padding: 4px 9px;
     font-size: 10px;
   }
 
-  #home.join-open .menu-actions {
+  #home:not(.join-open) .menu-actions {
+    width: 100%;
+    min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(5px, 1.2vh, 8px);
-    min-width: 0;
+    grid-auto-rows: clamp(42px, 9vh, 49px);
+    gap: clamp(4px, 1vh, 7px);
+  }
+
+  #home:not(.join-open) .menu-option {
     width: 100%;
-  }
-
-  #home.join-open .menu-option {
-    width: 100%;
     min-width: 0;
-    min-height: 44px;
-    height: clamp(44px, 12vh, 60px);
-    padding: 6px 9px;
-    grid-template-columns: 38px minmax(0, 1fr) 16px;
-    gap: 8px;
-    border-radius: 12px;
+    min-height: 0;
+    height: 100%;
+    padding: 5px 9px;
+    grid-template-columns: 36px minmax(0, 1fr) 15px;
+    gap: 7px;
+    border-radius: 11px;
   }
 
-  #home.join-open .option-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    font-size: 20px;
+  #home:not(.join-open) .option-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 19px;
   }
 
-  #home.join-open .option-copy {
+  #home:not(.join-open) .option-copy {
     min-width: 0;
     gap: 2px;
   }
 
-  #home.join-open .option-copy strong {
-    font-size: clamp(10px, 2.1vh, 13px);
+  #home:not(.join-open) .option-copy strong {
+    font-size: clamp(10px, 2vh, 13px);
+    line-height: 1.1;
+  }
+
+  #home:not(.join-open) .option-copy small {
+    font-size: clamp(8px, 1.55vh, 10px);
     line-height: 1.15;
   }
 
-  #home.join-open .option-copy small {
-    font-size: clamp(8px, 1.6vh, 10px);
-    line-height: 1.2;
-  }
-
-  #home.join-open .option-arrow {
+  #home:not(.join-open) .option-arrow {
     font-size: 22px;
   }
 
-  #home.join-open .join-box {
-    width: 100%;
-    min-width: 0;
-    gap: 4px;
-    padding: 7px;
-    border-radius: 11px;
-  }
-
-  #home.join-open .join-box label {
-    font-size: 10px;
-  }
-
-  #home.join-open .join-row {
-    grid-template-columns: minmax(0, 1fr) 82px;
-    gap: 5px;
-    min-width: 0;
-  }
-
-  #home.join-open #roomInput,
-  #home.join-open .join-button {
-    width: 100%;
-    min-width: 0;
-    min-height: 36px;
-    height: 36px;
-    padding: 0 8px;
-    border-radius: 9px;
-    font-size: 11px;
-  }
-
-  #home.join-open .status {
-    min-height: 9px;
-    margin-top: 3px;
+  #home:not(.join-open) .status {
+    flex: 0 0 auto;
+    min-height: 8px;
+    margin: 3px 0 0;
     font-size: 8px;
   }
 }
 
-@media (orientation: landscape) and (max-height: 350px) {
+/* 2 — DEITADO: MENU COM CÓDIGO ABERTO */
+@media (orientation: landscape) and (max-height: 600px) {
+  #home.join-open {
+    width: 100%;
+    max-width: 1280px;
+    height: calc(100dvh - clamp(56px, 20vh, 100px));
+    min-height: 0;
+    max-height: none;
+    flex: 0 1 auto;
+    padding: clamp(8px, 2vh, 13px);
+    grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(9px, 1.8vw, 18px);
+    overflow: hidden;
+    border-radius: 20px;
+  }
+
+  #home.join-open .home-intro {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  #home.join-open .home-intro > .eyebrow {
+    font-size: clamp(8px, 1.8vh, 11px);
+    letter-spacing: 1.1px;
+  }
+
+  #home.join-open .home-intro h1 {
+    margin: 5px 0;
+    font-size: clamp(25px, 6.3vh, 38px);
+    line-height: 1;
+  }
+
+  #home.join-open .home-description {
+    max-width: 100%;
+    margin: 0;
+    font-size: clamp(9px, 1.9vh, 12px);
+    line-height: 1.3;
+  }
+
+  #home.join-open .feature-list {
+    gap: 5px 8px;
+    margin-top: 8px;
+  }
+
+  #home.join-open .feature-list span {
+    gap: 4px;
+    font-size: clamp(7px, 1.45vh, 9px);
+  }
+
+  #home.join-open .feature-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  #home.join-open .home-menu {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(6px, 1.5vh, 10px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
+  #home.join-open .home-menu > .page-back {
+    align-self: flex-start;
+    flex: 0 0 auto;
+    min-height: 26px;
+    margin: 0 0 4px;
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  #home.join-open .menu-actions {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: clamp(36px, 8vh, 43px);
+    gap: clamp(3px, .8vh, 5px);
+  }
+
   #home.join-open .menu-option {
-    min-height: 36px;
-    height: 36px;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
     padding: 4px 7px;
     grid-template-columns: 31px minmax(0, 1fr) 13px;
-    gap: 6px;
+    gap: 5px;
+    border-radius: 9px;
   }
 
   #home.join-open .option-icon {
     width: 29px;
     height: 29px;
+    border-radius: 8px;
     font-size: 17px;
   }
 
+  #home.join-open .option-copy {
+    min-width: 0;
+    gap: 1px;
+  }
+
+  #home.join-open .option-copy strong {
+    font-size: clamp(9px, 1.85vh, 11px);
+    line-height: 1.05;
+  }
+
+  #home.join-open .option-copy small {
+    font-size: clamp(7px, 1.35vh, 8px);
+    line-height: 1.05;
+  }
+
+  #home.join-open .option-arrow {
+    font-size: 19px;
+  }
+
   #home.join-open .join-box {
+    width: 100%;
+    min-width: 0;
+    display: grid;
     gap: 3px;
-    padding: 5px;
+    padding: clamp(4px, 1vh, 6px);
+    border-radius: 9px;
+  }
+
+  #home.join-open .join-box label {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  #home.join-open .join-row {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 4px;
   }
 
   #home.join-open #roomInput,
   #home.join-open .join-button {
-    min-height: 31px;
-    height: 31px;
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 7px;
+    border-radius: 8px;
     font-size: 10px;
   }
 
+  #home.join-open #roomInput {
+    letter-spacing: 1px;
+  }
+
+  #home.join-open .status {
+    flex: 0 0 auto;
+    min-height: 7px;
+    margin: 2px 0 0;
+    font-size: 7px;
+  }
+}
+
+/* 3 — EM PÉ: MENU NORMAL, SEM CÓDIGO */
+@media (orientation: portrait) {
+  #home:not(.join-open) {
+    width: 100%;
+    max-width: 560px;
+    height: calc(100dvh - 60px);
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+    padding: clamp(9px, 2.8vw, 16px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, .88fr) minmax(0, 1.12fr);
+    align-items: stretch;
+    gap: clamp(7px, 1.3vh, 11px);
+    overflow: hidden;
+    border-radius: 19px;
+  }
+
+  #home:not(.join-open) .home-intro {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  #home:not(.join-open) .home-intro > .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+  }
+
+  #home:not(.join-open) .home-intro h1 {
+    margin: 5px 0;
+    font-size: clamp(30px, 6.2vh, 42px);
+    line-height: 1;
+  }
+
+  #home:not(.join-open) .home-description {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(11px, 1.9vh, 13px);
+    line-height: 1.3;
+  }
+
+  #home:not(.join-open) .feature-list {
+    gap: 6px 10px;
+    margin-top: 8px;
+  }
+
+  #home:not(.join-open) .feature-list span {
+    gap: 5px;
+    font-size: 9px;
+  }
+
+  #home:not(.join-open) .feature-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  #home:not(.join-open) .home-menu {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(7px, 1.3vh, 11px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 15px;
+  }
+
+  #home:not(.join-open) .home-menu > .page-back {
+    align-self: flex-start;
+    flex: 0 0 auto;
+    min-height: 30px;
+    margin: 0 0 5px;
+    padding: 4px 9px;
+    font-size: 10px;
+  }
+
+  #home:not(.join-open) .menu-actions {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: clamp(42px, 6vh, 50px);
+    gap: clamp(4px, .9vh, 7px);
+  }
+
+  #home:not(.join-open) .menu-option {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 5px 9px;
+    grid-template-columns: 36px minmax(0, 1fr) 15px;
+    gap: 7px;
+    border-radius: 11px;
+  }
+
+  #home:not(.join-open) .option-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 19px;
+  }
+
+  #home:not(.join-open) .option-copy {
+    min-width: 0;
+    gap: 2px;
+  }
+
+  #home:not(.join-open) .option-copy strong {
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  #home:not(.join-open) .option-copy small {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+
+  #home:not(.join-open) .option-arrow {
+    font-size: 22px;
+  }
+
+  #home:not(.join-open) .status {
+    flex: 0 0 auto;
+    min-height: 8px;
+    margin: 3px 0 0;
+    font-size: 8px;
+  }
+}
+
+/* 4 — EM PÉ: MENU COM CÓDIGO ABERTO */
+@media (orientation: portrait) {
+  #home.join-open {
+    width: 100%;
+    max-width: 560px;
+    height: calc(100dvh - 60px);
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+    padding: clamp(8px, 2.5vw, 14px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, .68fr) minmax(0, 1.32fr);
+    align-items: stretch;
+    gap: clamp(6px, 1vh, 9px);
+    overflow: hidden;
+    border-radius: 19px;
+  }
+
+  #home.join-open .home-intro {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  #home.join-open .home-intro > .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  #home.join-open .home-intro h1 {
+    margin: 4px 0;
+    font-size: clamp(27px, 5.6vh, 36px);
+    line-height: 1;
+  }
+
+  #home.join-open .home-description {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(10px, 1.65vh, 12px);
+    line-height: 1.22;
+  }
+
+  #home.join-open .feature-list {
+    gap: 4px 8px;
+    margin-top: 6px;
+  }
+
+  #home.join-open .feature-list span {
+    gap: 4px;
+    font-size: 8px;
+  }
+
+  #home.join-open .feature-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  #home.join-open .home-menu {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(6px, 1.1vh, 9px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
   #home.join-open .home-menu > .page-back {
+    align-self: flex-start;
+    flex: 0 0 auto;
     min-height: 27px;
-    margin-bottom: 4px;
+    margin: 0 0 4px;
     padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  #home.join-open .menu-actions {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: clamp(37px, 5.4vh, 43px);
+    gap: clamp(3px, .7vh, 5px);
+  }
+
+  #home.join-open .menu-option {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 4px 7px;
+    grid-template-columns: 32px minmax(0, 1fr) 13px;
+    gap: 6px;
+    border-radius: 9px;
+  }
+
+  #home.join-open .option-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 17px;
+  }
+
+  #home.join-open .option-copy {
+    min-width: 0;
+    gap: 1px;
+  }
+
+  #home.join-open .option-copy strong {
+    font-size: 10px;
+    line-height: 1.05;
+  }
+
+  #home.join-open .option-copy small {
+    font-size: 8px;
+    line-height: 1.05;
+  }
+
+  #home.join-open .option-arrow {
+    font-size: 19px;
+  }
+
+  #home.join-open .join-box {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+    padding: clamp(4px, .8vh, 6px);
+    border-radius: 9px;
+  }
+
+  #home.join-open .join-box label {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  #home.join-open .join-row {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px;
+    gap: 4px;
+  }
+
+  #home.join-open #roomInput,
+  #home.join-open .join-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 33px;
+    height: 33px;
+    padding: 0 7px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+
+  #home.join-open #roomInput {
+    letter-spacing: 1px;
+  }
+
+  #home.join-open .status {
+    flex: 0 0 auto;
+    min-height: 7px;
+    margin: 2px 0 0;
+    font-size: 7px;
+  }
+}
+
+/* Alturas muito baixas: compacta apenas o Snake, sem criar rolagem. */
+@media (orientation: landscape) and (max-height: 350px) {
+  #home:not(.join-open) {
+    padding: 6px;
+    gap: 8px;
+  }
+
+  #home:not(.join-open) .home-menu {
+    padding: 5px;
+  }
+
+  #home:not(.join-open) .menu-actions {
+    grid-auto-rows: 36px;
+    gap: 3px;
+  }
+
+  #home:not(.join-open) .menu-option {
+    grid-template-columns: 29px minmax(0, 1fr) 12px;
+    padding: 3px 6px;
+    gap: 5px;
+  }
+
+  #home:not(.join-open) .option-icon {
+    width: 27px;
+    height: 27px;
+    font-size: 16px;
+  }
+
+  #home.join-open {
+    padding: 5px;
+    gap: 7px;
+  }
+
+  #home.join-open .home-menu {
+    padding: 4px;
+  }
+
+  #home.join-open .home-menu > .page-back {
+    min-height: 23px;
+    margin-bottom: 2px;
+    font-size: 8px;
+  }
+
+  #home.join-open .menu-actions {
+    grid-auto-rows: 32px;
+    gap: 2px;
+  }
+
+  #home.join-open .menu-option {
+    grid-template-columns: 27px minmax(0, 1fr) 11px;
+    padding: 2px 5px;
+    gap: 4px;
+  }
+
+  #home.join-open .option-icon {
+    width: 25px;
+    height: 25px;
+    font-size: 15px;
+  }
+
+  #home.join-open .join-box {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  #home.join-open #roomInput,
+  #home.join-open .join-button {
+    min-height: 27px;
+    height: 27px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 460px) {
+  #home:not(.join-open) {
+    height: calc(100dvh - 58px);
+    padding: 7px;
+    grid-template-rows: minmax(0, .72fr) minmax(0, 1.28fr);
+    gap: 5px;
+  }
+
+  #home:not(.join-open) .home-intro h1 {
+    font-size: clamp(24px, 5.5vh, 28px);
+    margin: 3px 0;
+  }
+
+  #home:not(.join-open) .home-description {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+
+  #home:not(.join-open) .feature-list {
+    margin-top: 4px;
+    gap: 3px 6px;
+  }
+
+  #home:not(.join-open) .feature-list span {
+    font-size: 7px;
+  }
+
+  #home:not(.join-open) .home-menu {
+    padding: 5px;
+  }
+
+  #home:not(.join-open) .home-menu > .page-back {
+    min-height: 25px;
+    margin-bottom: 3px;
+    font-size: 9px;
+  }
+
+  #home:not(.join-open) .menu-actions {
+    grid-auto-rows: 34px;
+    gap: 3px;
+  }
+
+  #home:not(.join-open) .menu-option {
+    grid-template-columns: 28px minmax(0, 1fr) 12px;
+    padding: 3px 6px;
+    gap: 5px;
+  }
+
+  #home:not(.join-open) .option-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+  }
+
+  #home.join-open {
+    height: calc(100dvh - 58px);
+    padding: 6px;
+    grid-template-rows: minmax(0, .58fr) minmax(0, 1.42fr);
+    gap: 4px;
+  }
+
+  #home.join-open .home-intro h1 {
+    font-size: 24px;
+    margin: 2px 0;
+  }
+
+  #home.join-open .home-description {
+    font-size: 8px;
+    line-height: 1.1;
+  }
+
+  #home.join-open .feature-list {
+    margin-top: 3px;
+    gap: 2px 5px;
+  }
+
+  #home.join-open .feature-list span {
+    font-size: 7px;
+  }
+
+  #home.join-open .home-menu {
+    padding: 4px;
+  }
+
+  #home.join-open .home-menu > .page-back {
+    min-height: 22px;
+    margin-bottom: 2px;
+    font-size: 8px;
+  }
+
+  #home.join-open .menu-actions {
+    grid-auto-rows: 30px;
+    gap: 2px;
+  }
+
+  #home.join-open .menu-option {
+    grid-template-columns: 25px minmax(0, 1fr) 10px;
+    padding: 2px 4px;
+    gap: 4px;
+  }
+
+  #home.join-open .option-icon {
+    width: 23px;
+    height: 23px;
+    font-size: 14px;
+  }
+
+  #home.join-open .option-copy strong {
+    font-size: 9px;
+  }
+
+  #home.join-open .option-copy small {
+    font-size: 7px;
+  }
+
+  #home.join-open .join-box {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  #home.join-open .join-box label {
+    font-size: 8px;
+  }
+
+  #home.join-open #roomInput,
+  #home.join-open .join-button {
+    min-height: 27px;
+    height: 27px;
     font-size: 9px;
   }
 }
