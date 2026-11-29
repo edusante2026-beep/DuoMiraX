@@ -59,7 +59,7 @@
             <span class="portal-icon">💣</span>
             <span class="portal-copy">
               <strong>Bomberman</strong>
-              <small>Jogo em preparação</small>
+              <small>Battle Royale clássico</small>
             </span>
             <span class="portal-arrow">›</span>
           </button>
@@ -130,10 +130,10 @@
       </div>
     </section>
 
-    <section class="screen-card bomberman-play-screen hidden" id="bombermanPlay">
+        <section class="screen-card bomberman-play-screen hidden" id="bombermanPlay">
       <div class="bomberman-play-header">
         <div>
-          <span class="eyebrow">DUOMIRAX · BOMBERMAN</span>
+          <span class="eyebrow">DUOMIRAX · BOMBERMAN 5</span>
           <h1 id="bmGameTitle">Teste local</h1>
         </div>
         <div class="bomberman-header-actions">
@@ -144,56 +144,53 @@
 
       <div class="bomberman-scoreline">
         <div class="bomberman-player-score p1">
-          <strong>JOGADOR 1</strong>
-          <span id="bmPlayer1Lives">3 vidas</span>
+          <strong>JOGADOR 1</strong><span id="bmPlayer1Lives">1 vida</span>
+          <small id="bmPlayer1Stats">B 1 · F 2 · S 4.0</small>
         </div>
         <div class="bomberman-player-score p2">
-          <strong>JOGADOR 2</strong>
-          <span id="bmPlayer2Lives">3 vidas</span>
+          <strong>JOGADOR 2</strong><span id="bmPlayer2Lives">1 vida</span>
+          <small id="bmPlayer2Stats">B 1 · F 2 · S 4.0</small>
         </div>
-        <p id="bmStatus">P1: setas + Espaço • P2: WASD + Ctrl</p>
+        <div class="bomberman-round-info">
+          <strong id="bmTimer">3:00</strong><span id="bmStatus">Estágio 1 · Arena clássica</span>
+        </div>
       </div>
 
       <div class="bomberman-game-layout">
         <div class="bomberman-arena">
-          <canvas id="bombermanBoard" width="624" height="528" aria-label="Arena de Bomberman para dois jogadores locais"></canvas>
+          <canvas id="bombermanBoard" width="624" height="528" aria-label="Arena clássica de Bomberman para dois jogadores"></canvas>
         </div>
 
-        <div class="bomberman-controls">
-          <section class="bm-control-card" data-bm-player="p1">
-            <div class="bm-control-title">
-              <strong>JOGADOR 1</strong>
-              <small>Setas + Espaço</small>
-            </div>
-            <div class="bm-control-actions">
-              <div class="bm-dpad">
-                <button type="button" class="bm-up" data-bm-dir="p1:up" aria-label="P1 para cima">▲</button>
-                <button type="button" class="bm-left" data-bm-dir="p1:left" aria-label="P1 para esquerda">◀</button>
-                <button type="button" class="bm-down" data-bm-dir="p1:down" aria-label="P1 para baixo">▼</button>
-                <button type="button" class="bm-right" data-bm-dir="p1:right" aria-label="P1 para direita">▶</button>
+        <section class="bm-touch-panel" aria-label="Controles de toque do Bomberman">
+          <div class="bm-touch-toolbar">
+            <button id="bmSwitchPlayer" class="bm-tool-button">Controlar P2</button>
+            <button id="bmSwitchControl" class="bm-tool-button">Usar joystick</button>
+          </div>
+          <div class="bm-touch-controls">
+            <div id="bmDpadControl" class="bm-dpad-control">
+              <button class="bm-up" data-bm-dir="up" aria-label="Mover para cima">▲</button>
+              <div class="bm-dpad-row">
+                <button class="bm-left" data-bm-dir="left" aria-label="Mover para esquerda">◀</button>
+                <button class="bm-down" data-bm-dir="down" aria-label="Mover para baixo">▼</button>
+                <button class="bm-right" data-bm-dir="right" aria-label="Mover para direita">▶</button>
               </div>
-              <button type="button" class="bm-bomb-button p1" data-bm-bomb="p1">BOMBA</button>
             </div>
-          </section>
-
-          <section class="bm-control-card" data-bm-player="p2">
-            <div class="bm-control-title">
-              <strong>JOGADOR 2</strong>
-              <small>WASD + Ctrl</small>
-            </div>
-            <div class="bm-control-actions">
-              <div class="bm-dpad">
-                <button type="button" class="bm-up" data-bm-dir="p2:up" aria-label="P2 para cima">▲</button>
-                <button type="button" class="bm-left" data-bm-dir="p2:left" aria-label="P2 para esquerda">◀</button>
-                <button type="button" class="bm-down" data-bm-dir="p2:down" aria-label="P2 para baixo">▼</button>
-                <button type="button" class="bm-right" data-bm-dir="p2:right" aria-label="P2 para direita">▶</button>
+            <div id="bmJoypadControl" class="joypadControls hidden">
+              <div id="bmJoypadPad" class="joypadPad" role="group" aria-label="Joystick direcional do Bomberman">
+                <div class="joypadMark up"></div><div class="joypadMark right"></div>
+                <div class="joypadMark down"></div><div class="joypadMark left"></div>
+                <div id="bmJoypadStick" class="joypadStick"></div>
               </div>
-              <button type="button" class="bm-bomb-button p2" data-bm-bomb="p2">BOMBA</button>
+              <span class="joypadLabel">Deslize para mover</span>
             </div>
-          </section>
-        </div>
+            <div class="bm-action-buttons">
+              <button id="bmBombButton" class="bm-action-button bm-bomb-action">💣 Bomba P1</button>
+              <button id="bmActionButton" class="bm-action-button">AÇÃO P1</button>
+            </div>
+          </div>
+          <p class="bomberman-footnote">Alterne entre setas e joystick. No modo local, escolha P1 ou P2. Teclado: P1 setas + Espaço/Shift direito; P2 WASD + Ctrl/E.</p>
+        </section>
       </div>
-      <p class="bomberman-footnote">As explosões alcançam até 4 casas e podem destruir os blocos de madeira.</p>
     </section>
 
     <section class="screen-card home-screen hidden" id="home">
@@ -382,6 +379,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=14"></script>
+  <script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

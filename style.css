@@ -1360,433 +1360,119 @@ body:not(.fullscreen-ready) .app { display: none !important; }
 /* Cartões do menu principal */
 /* Menu principal com três destinos: Snake Duel, Bomberman e Configurações. */
 
-/* Estilos do Bomberman atual */
-/* =========================================================
-   BOMBERMAN — teste local para dois jogadores no mesmo aparelho
-   ========================================================= */
-body.bomberman-active .site-header {
-  display: none;
-}
-
-.bomberman-screen {
-  width: min(100%, 1000px);
-}
-
-.bomberman-menu-content {
-  width: 100%;
-}
-
-.bomberman-menu-content h1 {
-  margin: 0;
-  font-size: clamp(38px, 7vh, 62px);
-}
-
-.bomberman-menu-content > p {
-  max-width: 480px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.bomberman-start-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: min(100%, 390px);
-  min-height: 76px;
-  padding: 12px 18px;
-  color: #06130c;
-  border-color: var(--green);
-  border-radius: 17px;
-  background: linear-gradient(135deg, #00e676, #00c96b);
-  box-shadow: 0 8px 22px #00e67622;
-}
-
-.bomberman-start-button strong {
-  font-size: 19px;
-}
-
-.bomberman-start-button small {
-  font-size: 11px;
-  opacity: .78;
-}
-
-.bomberman-menu-hint {
-  font-size: 11px !important;
-}
-
+/* BOMBERMAN — Battle Royale clássico, somente retrato. */
+body.bomberman-active .site-header { display: none; }
+.bomberman-screen { width: min(100%, 1000px); }
+.bomberman-screen .home-intro h1 { margin-bottom: 18px; }
+.bomberman-screen .home-menu > .page-back { margin-bottom: 12px; }
 .bomberman-play-screen {
-  width: min(100%, 1240px);
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 12px;
-  overflow: hidden;
+  width: min(100%, 760px); min-height: 0; max-height: calc(100dvh - 12px);
+  flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; overflow: auto; overscroll-behavior: contain;
 }
-
 .bomberman-play-header {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex: 0 0 auto; display: flex; justify-content: space-between;
+  align-items: center; gap: 8px;
 }
-
-.bomberman-play-header h1 {
-  margin: 3px 0 0;
-  font-size: clamp(20px, 3.4vh, 28px);
-}
-
-.bomberman-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
+.bomberman-play-header h1 { margin: 3px 0 0; font-size: clamp(20px, 3.2vh, 27px); }
+.bomberman-header-actions { display: flex; align-items: center; gap: 6px; }
 .bomberman-small-button {
-  width: auto;
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  font-size: 11px;
-  white-space: nowrap;
+  width: auto; min-height: 32px; padding: 5px 9px; border-radius: 9px;
+  font-size: 10px; white-space: nowrap;
 }
-
 .bomberman-scoreline {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
 }
-
 .bomberman-player-score {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 5px 10px;
-  border: 1px solid #34495d;
-  border-radius: 10px;
-  background: #0a121b;
-  font-size: 11px;
+  min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center;
+  gap: 2px 7px; padding: 7px 9px; border: 1px solid #34495d;
+  border-radius: 10px; background: #0a121b; font-size: 10px;
 }
-
-.bomberman-player-score strong {
-  font-size: 10px;
-  letter-spacing: .4px;
+.bomberman-player-score strong { color: var(--text); font-size: 10px; letter-spacing: .35px; }
+.bomberman-player-score span { color: var(--muted); text-align: right; white-space: nowrap; }
+.bomberman-player-score small { grid-column: 1 / -1; color: var(--muted-2); font-size: 9px; text-align: center; }
+.bomberman-player-score.p1 { border-left: 3px solid var(--p1-color); }
+.bomberman-player-score.p2 { border-left: 3px solid var(--p2-color); }
+.bomberman-round-info {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center;
+  gap: 9px; min-height: 25px; color: var(--muted); font-size: 10px;
 }
-
-.bomberman-player-score.p1 strong { color: #00e676; }
-.bomberman-player-score.p2 strong { color: #ff7180; }
-
-.bomberman-player-score span {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.bomberman-scoreline > p {
-  min-width: 0;
-  margin: 0;
-  color: var(--muted);
-  font-size: 10px;
-  text-align: right;
-}
-
+.bomberman-round-info strong { color: #ffdb84; font-size: 15px; font-variant-numeric: tabular-nums; }
 .bomberman-game-layout {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 218px;
-  align-items: center;
-  gap: 12px;
+  flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column;
+  align-items: center; gap: 8px;
 }
-
 .bomberman-arena {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 7px;
-  border: 1px solid #2a3d4e;
-  border-radius: 14px;
-  background: #09111a;
-  overflow: hidden;
+  width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center;
+  padding: 5px; border: 1px solid #2a414d; border-radius: 12px;
+  background: #08151c; overflow: hidden;
 }
-
 #bombermanBoard {
-  display: block;
-  width: min(100%, 720px, calc((100dvh - 210px) * 1.1818));
-  max-width: 100%;
-  max-height: calc(100dvh - 170px);
-  height: auto;
-  aspect-ratio: 13 / 11;
-  border: 1px solid #35495d;
-  border-radius: 7px;
-  background: #0a121b;
-  image-rendering: pixelated;
+  display: block; width: min(100%, calc(100dvh - 440px), 520px); max-width: 100%;
+  height: auto; aspect-ratio: 13 / 11; border: 1px solid #39515b;
+  border-radius: 6px; background: #10232d; image-rendering: pixelated; touch-action: none;
 }
-
-.bomberman-controls {
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
+.bm-touch-panel { width: min(100%, 520px); display: flex; flex-direction: column; gap: 7px; }
+.bm-touch-toolbar { display: flex; justify-content: center; gap: 7px; }
+.bm-tool-button {
+  width: auto; min-width: 112px; min-height: 32px; padding: 5px 11px;
+  border: 1px solid #3b5668; border-radius: 9px; background: #142735;
+  color: #d6e7ec; font-size: 10px; font-weight: 850;
 }
-
-.bm-control-card {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 7px;
-  padding: 9px;
-  border: 1px solid #2c4052;
-  border-radius: 12px;
-  background: #0b141e;
+.bm-touch-controls {
+  display: flex; align-items: center; justify-content: space-evenly; gap: 10px;
+  min-height: 126px; padding: 7px 9px; border: 1px solid #2c4351;
+  border-radius: 13px; background: #0b1720; touch-action: none;
 }
-
-.bm-control-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
+.bm-dpad-control { display: flex; flex-direction: column; align-items: center; gap: 4px; touch-action: none; }
+.bm-dpad-control button {
+  width: 39px; min-height: 37px; padding: 0; border: 1px solid #3b5869;
+  border-radius: 9px; background: #1b3040; color: #e2f3f6;
+  font-size: 16px; font-weight: 900; touch-action: none; user-select: none;
 }
-
-.bm-control-title strong {
-  font-size: 10px;
-  letter-spacing: .5px;
+.bm-dpad-row { display: flex; gap: 4px; }
+#bmJoypadControl { width: auto; min-width: 122px; gap: 3px; }
+#bmJoypadPad { width: 112px; height: 112px; }
+#bmJoypadStick { width: 40%; height: 40%; }
+.bm-action-buttons { display: flex; flex-direction: column; gap: 8px; }
+.bm-action-button {
+  width: 102px; min-height: 48px; padding: 6px; border: 1px solid #5a7080;
+  border-radius: 11px; background: linear-gradient(145deg, #263d4c, #172936);
+  color: #f1f8f7; font-size: 10px; font-weight: 950; touch-action: none; user-select: none;
 }
-
-.bm-control-card:first-child .bm-control-title strong { color: #00e676; }
-.bm-control-card:last-child .bm-control-title strong { color: #ff7180; }
-
-.bm-control-title small {
-  color: var(--muted-2);
-  font-size: 8px;
-  white-space: nowrap;
+.bm-bomb-action {
+  color: #251a08; border-color: #efb64c;
+  background: linear-gradient(145deg, #ffe08b, #e8a53e);
 }
-
-.bm-control-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
+.bm-action-button.p2 { border-color: var(--p2-color); }
+.bm-bomb-action.p2 {
+  color: #281014; border-color: #ff8792;
+  background: linear-gradient(145deg, #ffb3b8, #e75d6e);
 }
-
-.bm-dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 29px);
-  grid-template-rows: repeat(2, 29px);
-  grid-template-areas:
-    ". up ."
-    "left down right";
-  gap: 3px;
+.bm-touch-panel .bomberman-footnote {
+  margin: 0; color: var(--muted-2); font-size: 9px; line-height: 1.35; text-align: center;
 }
-
-.bm-dpad button {
-  width: 29px;
-  min-height: 29px;
-  padding: 0;
-  border-radius: 8px;
-  background: #1b2a39;
-  font-size: 13px;
-  touch-action: none;
+@media (max-height: 720px) and (orientation: portrait) {
+  .bomberman-play-screen { gap: 5px; padding: 7px; }
+  #bombermanBoard { width: min(100%, calc(100dvh - 395px), 440px); }
+  .bm-touch-controls { min-height: 112px; }
+  #bmJoypadPad { width: 100px; height: 100px; }
+  .bm-dpad-control button { width: 34px; min-height: 32px; }
+  .bm-action-button { width: 90px; min-height: 42px; }
 }
-
-.bm-dpad .bm-up { grid-area: up; }
-.bm-dpad .bm-left { grid-area: left; }
-.bm-dpad .bm-down { grid-area: down; }
-.bm-dpad .bm-right { grid-area: right; }
-
-.bm-bomb-button {
-  width: 58px;
-  min-height: 52px;
-  padding: 5px;
-  border-radius: 10px;
-  color: #1b1105;
-  border-color: #e4a53e;
-  background: linear-gradient(145deg, #ffd36a, #e99a32);
-  font-size: 9px;
-  font-weight: 950;
-  touch-action: none;
+@media (min-width: 600px) and (orientation: portrait) {
+  .bomberman-play-screen { width: min(100%, 900px); }
+  .bomberman-game-layout { flex-direction: row; align-items: center; justify-content: center; }
+  .bomberman-arena { flex: 1 1 auto; }
+  #bombermanBoard { width: min(100%, 46vh, 540px); }
+  .bm-touch-panel { width: 190px; flex: 0 0 190px; }
+  .bm-touch-controls { flex-direction: column; min-height: 250px; padding: 12px 7px; }
+  #bmJoypadPad { width: 122px; height: 122px; }
 }
-
-.bm-bomb-button.p2 {
-  border-color: #ff7482;
-  background: linear-gradient(145deg, #ff9aa4, #ed5a6d);
-}
-
-.bomberman-footnote {
-  flex: 0 0 auto;
-  margin: 0;
-  color: var(--muted-2);
-  font-size: 9px;
-  text-align: center;
-}
-
-@media (orientation: portrait) {
-  .bomberman-screen {
-    min-height: min(64vh, 500px);
-  }
-
-  .bomberman-play-screen {
-    width: 100%;
-    padding: 9px;
-    gap: 7px;
-  }
-
-  .bomberman-game-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-content: start;
-    gap: 8px;
-  }
-
-  #bombermanBoard {
-    width: min(100%, 600px, calc((100dvh - 250px) * 1.1818));
-    max-height: calc(100dvh - 250px);
-  }
-
-  .bomberman-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .bm-control-card {
-    padding: 7px;
-  }
-
-  .bm-dpad {
-    grid-template-columns: repeat(3, 32px);
-    grid-template-rows: repeat(2, 32px);
-  }
-
-  .bm-dpad button {
-    width: 32px;
-    min-height: 32px;
-  }
-
-  .bm-bomb-button {
-    width: 56px;
-    min-height: 56px;
-  }
-
-  .bomberman-scoreline {
-    grid-template-columns: auto auto;
-  }
-
-  .bomberman-scoreline > p {
-    grid-column: 1 / -1;
-    text-align: center;
-  }
-}
-
-@media (max-width: 420px) and (orientation: portrait) {
-  .bomberman-play-header {
-    gap: 5px;
-  }
-
-  .bomberman-header-actions {
-    gap: 4px;
-  }
-
-  .bomberman-small-button {
-    min-height: 30px;
-    padding: 4px 6px;
-    font-size: 9px;
-  }
-
-  .bm-control-title {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .bm-control-actions {
-    justify-content: space-around;
-  }
-}
-
-/* Bomberman multiplayer: criação e entrada de salas. */
-.bomberman-online-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  width: min(100%, 430px);
-}
-
-.bomberman-online-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 59px;
-  padding: 9px 12px;
-  border-radius: 13px;
-  text-align: center;
-}
-
-.bomberman-online-button strong { font-size: 13px; }
-.bomberman-online-button small { font-size: 10px; opacity: .78; }
-
-.bomberman-join-box {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: min(100%, 430px);
-  padding: 11px;
-  border: 1px solid #30465a;
-  border-radius: 13px;
-  background: #09131dcc;
-  text-align: left;
-}
-
-.bomberman-join-box label {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.bomberman-join-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px;
-  gap: 7px;
-}
-
-.bomberman-join-row input,
-.bomberman-join-row button {
-  min-width: 0;
-  min-height: 42px;
-  border-radius: 9px;
-}
-
-.bomberman-menu-status {
-  min-height: 14px;
-  margin: 0;
-  color: #ffb86b;
-  font-size: 11px;
-  text-align: center;
-}
-
-@media (max-width: 480px) {
-  .bomberman-online-actions { grid-template-columns: 1fr; }
-  .bomberman-online-button { min-height: 51px; }
-}
-
-/* Bomberman usa exatamente a mesma estrutura visual do menu do Snake Duel. */
-.bomberman-screen .home-intro h1 {
-  margin-bottom: 18px;
-}
-.bomberman-screen .home-menu > .page-back {
-  margin-bottom: 12px;
+@media (max-width: 380px) and (orientation: portrait) {
+  .bomberman-play-header h1 { font-size: 19px; }
+  .bomberman-small-button { min-height: 29px; padding: 4px 6px; font-size: 9px; }
+  .bm-touch-controls { gap: 5px; padding: 6px 4px; }
+  .bm-dpad-control button { width: 33px; min-height: 32px; }
+  .bm-action-button { width: 84px; min-height: 41px; }
 }
