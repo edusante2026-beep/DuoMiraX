@@ -896,6 +896,34 @@ refreshColorSettings();
 applyControlMode();
 bindJoypad();
 
+// O site funciona somente em modo retrato.
+const orientationGate = $("orientationGate");
+
+function isPortraitViewport() {
+  return window.matchMedia("(orientation: portrait)").matches;
+}
+
+function updateOrientationState() {
+  const portrait = isPortraitViewport();
+  document.body.classList.toggle("portrait-ready", portrait);
+  orientationGate.classList.toggle("hidden", portrait);
+}
+
+async function lockPortraitOrientation() {
+  try {
+    if (screen.orientation?.lock) {
+      await screen.orientation.lock("portrait");
+    }
+  } catch (error) {
+    // Alguns navegadores só permitem o bloqueio de orientação em PWA/tela cheia.
+  }
+}
+
+window.addEventListener("resize", updateOrientationState);
+window.addEventListener("orientationchange", updateOrientationState);
+screen.orientation?.addEventListener?.("change", updateOrientationState);
+updateOrientationState();
+
 // Tela cheia é obrigatória para usar o site.
 const fullscreenGate = $("fullscreenGate");
 const enterFullscreen = $("enterFullscreen");
@@ -919,6 +947,7 @@ async function requestImmersiveMode() {
 
   try {
     await root.requestFullscreen({ navigationUI: "hide" });
+    await lockPortraitOrientation();
   } catch (error) {
     // O navegador exige uma ação do usuário para permitir fullscreen.
   }
