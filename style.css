@@ -2360,3 +2360,63 @@ body:not(.fullscreen-ready) .app { display: none !important; }
   }
   .settings-note { font-size: 9px; }
 }
+
+
+/* Snake: estado de código aberto — compacto, mas mantendo o visual do menu normal. */
+@media (min-width: 701px) and (orientation: landscape) {
+  .home-screen.join-open .menu-actions {
+    gap: 10px;
+  }
+
+  .home-screen.join-open .menu-option {
+    min-height: 86px;
+    padding: 9px 16px;
+    grid-template-columns: 58px minmax(0, 1fr) 24px;
+    gap: 16px;
+    border-radius: 24px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+    font-size: 30px;
+  }
+
+  .home-screen.join-open .option-copy {
+    gap: 3px;
+  }
+
+  .home-screen.join-open .option-copy strong {
+    font-size: 18px;
+  }
+
+  .home-screen.join-open .option-copy small {
+    font-size: 13px;
+  }
+
+  .home-screen.join-open .option-arrow {
+    font-size: 36px;
+  }
+
+  .home-screen.join-open .join-box {
+    gap: 6px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .home-screen.join-open .join-box label {
+    font-size: 11px;
+  }
+
+  .home-screen.join-open .join-row {
+    grid-template-columns: minmax(0, 1fr) 94px;
+    gap: 7px;
+  }
+
+  .home-screen.join-open #roomInput,
+  .home-screen.join-open .join-button {
+    min-height: 44px;
+    border-radius: 11px;
+  }
+}
