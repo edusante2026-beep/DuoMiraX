@@ -473,6 +473,13 @@ function updatePlayers(dt, now) {
     else if (b.effect && !a.effect) { a.effect = b.effect; b.effect = null; }
   }
 }
+function damagePlayersInFlames(now) {
+  if (!state.flames.length) return;
+  for (const flame of state.flames) {
+    if (now >= flame.expiresAt) continue;
+    damagePlayers(flame.cells, now);
+  }
+}
 function updateBombs(dt, now) {
   for (const bomb of state.bombs.slice()) {
     if (bomb.exploded) continue;
@@ -525,15 +532,24 @@ function updateBombs(dt, now) {
   state.bombs = state.bombs.filter((b) => !b.exploded);
   state.flames = state.flames.filter((f) => now < f.expiresAt);
 }
+function updateRoundTimer(now) {
+  if (!state) return;
+  const left = Math.max(0, state.endsAt - now);
+  const seconds = Math.ceil(left / 1000);
+  const timer = document.getElementById("bmTimer");
+  if (timer) {
+    const value = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    if (timer.textContent !== value) timer.textContent = value;
+  }
+  return left;
+}
 function update(now, dt) {
   if (!state || state.gameOver) return;
-  updatePlayers(dt, now); collectPowerups(now); updateBombs(dt, now);
-  const left = Math.max(0, state.endsAt - now), seconds = Math.ceil(left / 1000);
-  if (seconds !== state.lastHudSecond) {
-    state.lastHudSecond = seconds;
-    const timer = document.getElementById("bmTimer");
-    if (timer) timer.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-  }
+  updatePlayers(dt, now);
+  collectPowerups(now);
+  updateBombs(dt, now);
+  damagePlayersInFlames(now);
+  const left = updateRoundTimer(now);
   if (left <= 0) {
     state.gameOver = true;
     const a = state.players.p1.alive, b = state.players.p2.alive;
@@ -695,8 +711,10 @@ function draw(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = "#10232d";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) drawTile(x, y, state.map[y][x]);
-  for (const item of state.powerups) drawPowerup(item, now);
-  for (const item of state.powerups) if (item.type === "egg") drawEgg(item.x, item.y, now);
+  for (const item of state.powerups) {
+    if (item.type === "egg") drawEgg(item.x, item.y, now);
+    else drawPowerup(item, now);
+  }
   for (const flame of state.flames) drawFlames(flame, now);
   for (const bomb of state.bombs) drawBomb(bomb, now);
   drawPlayer(state.players.p1, now); drawPlayer(state.players.p2, now);
@@ -762,6 +780,7 @@ function animationLoop() {
         .finally(() => { publishBusy = false; });
     }
   }
+  if (onlineMode && !onlineHost && state) updateRoundTimer(now);
   draw(now); animationFrame = requestAnimationFrame(animationLoop);
 }
 function handleKeyDown(event) {
@@ -878,8 +897,13 @@ function bindTouchControls() {
   const switchPlayer = document.getElementById("bmSwitchPlayer");
   if (switchPlayer) switchPlayer.addEventListener("click", () => {
     if (onlineMode) return;
+    const previousPlayer = activeLocalPlayer;
+    releasePlayerDirection(previousPlayer);
     activeLocalPlayer = activeLocalPlayer === "p1" ? "p2" : "p1";
-    resetJoypad(); applyTouchControls();
+    if (joypadStick) joypadStick.style.transform = "translate(-50%, -50%)";
+    joypadPointerId = null;
+    joypadLastDirection = null;
+    applyTouchControls();
   });
 }
 function applyOnlineControlVisibility() {
