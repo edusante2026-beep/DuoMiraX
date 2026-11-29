@@ -1,9 +1,9 @@
 import { db } from "./firebase.js";
 import {
   startBomberman, restartBomberman, stopBomberman
-} from "./bomberman.js?v=6";
+} from "./bomberman.js?v=7";
 import {
-  ref, set, get, update, onValue, onDisconnect, remove
+  ref, set, get, update, onValue, onDisconnect, remove, runTransaction
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
@@ -536,54 +536,108 @@ function resetLocal() {
 }
 
 async function enterRoom(create) {
-  const roomSnapshot = await get(roomRef());
-
-  if (create) {
-    if (roomSnapshot.exists()) {
-      room = makeCode();
-      return enterRoom(true);
-    }
-    await set(roomRef(), {
-      gameType: currentGameMode,
-      status: "waiting",
-      player1: { connected: true, color: playerColors[1] }
-    });
-  } else {
-    if (!roomSnapshot.exists()) {
-      room = "";
-      player = 0;
-      setRoomError("Sala não encontrada.");
-      return;
-    }
-    const roomData = roomSnapshot.val();
-    const roomType = roomData.gameType || "snake";
-    if (roomType !== currentGameMode) {
-      room = "";
-      player = 0;
-      setRoomError(currentGameMode === "bomberman"
-        ? "Esse código pertence a uma sala de Snake Duel."
-        : "Esse código pertence a uma sala de Bomberman.");
-      return;
-    }
-    if (roomData.player2) {
-      room = "";
-      player = 0;
-      setRoomError("Essa sala já está cheia.");
-      return;
-    }
-    await update(roomRef(), {
-      player2: { connected: true, color: playerColors[1] },
-      status: "ready"
-    });
+  const joiningPlayer = player;
+  const gameMode = currentGameMode;
+  if (joiningPlayer !== 1 && joiningPlayer !== 2) {
+    throw new Error("Jogador inválido para entrar na sala.");
   }
 
-  const disconnectRef = player === 1 ? roomRef() : playerRef(2);
-  await onDisconnect(disconnectRef).remove();
+  let roomDatabaseRef = roomRef();
+
+  if (create) {
+    const newRoomData = {
+      gameType: gameMode,
+      status: "waiting",
+      player1: { connected: true, color: playerColors[1] }
+    };
+    let created = false;
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      roomDatabaseRef = roomRef();
+      const transaction = await runTransaction(
+        roomDatabaseRef,
+        (current) => current === null ? newRoomData : undefined,
+        { applyLocally: false }
+      );
+
+      if (transaction.committed) {
+        created = true;
+        break;
+      }
+      room = makeCode();
+    }
+
+    if (!created) {
+      room = "";
+      player = 0;
+      throw new Error("Não foi possível gerar um código livre para a sala.");
+    }
+  } else {
+    roomDatabaseRef = roomRef();
+    const roomCode = room;
+    const transaction = await runTransaction(
+      roomDatabaseRef,
+      (current) => {
+        if (!current || current.player2 || current.status === "playing" ||
+            (current.gameType || "snake") !== gameMode) return;
+        return {
+          ...current,
+          player2: { connected: true, color: playerColors[1] },
+          status: "ready"
+        };
+      },
+      { applyLocally: false }
+    );
+
+    if (!transaction.committed) {
+      const latestSnapshot = await get(roomDatabaseRef);
+      const latestRoom = latestSnapshot.val();
+      room = "";
+      player = 0;
+
+      if (!latestRoom) {
+        setRoomError("Sala não encontrada.");
+      } else if ((latestRoom.gameType || "snake") !== gameMode) {
+        setRoomError(gameMode === "bomberman"
+          ? "Esse código pertence a uma sala de Snake Duel."
+          : "Esse código pertence a uma sala de Bomberman.");
+      } else if (latestRoom.player2) {
+        setRoomError("Essa sala já está cheia.");
+      } else if (latestRoom.status === "playing") {
+        setRoomError("A sala está encerrando a partida anterior. Tente novamente em instantes.");
+      } else {
+        setRoomError("Não foi possível entrar na sala. Tente novamente.");
+      }
+      return;
+    }
+
+    room = roomCode;
+  }
+
+  const disconnectRef = joiningPlayer === 1
+    ? roomDatabaseRef
+    : ref(db, "rooms/" + room + "/player2");
+
+  try {
+    await onDisconnect(disconnectRef).remove();
+  } catch (error) {
+    if (joiningPlayer === 1) {
+      await remove(roomDatabaseRef).catch(() => {});
+    } else {
+      await update(roomDatabaseRef, {
+        player2: null,
+        status: "waiting"
+      }).catch(() => {});
+    }
+    room = "";
+    player = 0;
+    throw error;
+  }
 
   $("roomCode").textContent = room;
   $("gameRoom").textContent = "Sala " + room;
-  $("lobbyTitle").textContent = currentGameMode === "bomberman" ? "Sala Bomberman" : "Sala de jogo";
-  $("startGameLabel").textContent = currentGameMode === "bomberman" ? "Começar Bomberman" : "Começar partida";
+  $("lobbyTitle").textContent = gameMode === "bomberman" ? "Sala Bomberman" : "Sala de jogo";
+  $("startGameLabel").textContent = gameMode === "bomberman" ? "Começar Bomberman" : "Começar partida";
   show(lobby);
   watchRoom();
 }
@@ -609,6 +663,11 @@ function watchRoom() {
     const roomType = value.gameType || "snake";
     if (roomType !== currentGameMode) return;
 
+    if (player === 2 && !value.player2) {
+      resetLocal();
+      return;
+    }
+
     roomPlayerColors = {
       1: normalizePlayerColor(value.player1?.color, DEFAULT_PLAYER_COLORS[1]),
       2: normalizePlayerColor(value.player2?.color, DEFAULT_PLAYER_COLORS[2])
@@ -619,9 +678,23 @@ function watchRoom() {
     $("p1State").textContent = value.player1 ? "Conectado!" : "Desconectado";
     $("p2State").textContent = value.player2 ? "Conectado!" : "Aguardando...";
 
+    if (currentGameMode === "snake" && player === 1 && gameStarted && !value.player2) {
+      cleanGame();
+      gameStarted = false;
+      show(lobby);
+      update(roomRef(), {
+        status: "waiting",
+        game: null,
+        "input/player2": null
+      }).catch(() => {});
+      $("lobbyStatus").textContent = "O outro jogador saiu. Aguardando alguém entrar...";
+      $("startGame").classList.add("hidden");
+      return;
+    }
+
     if (currentGameMode === "bomberman") {
       $("lobbyTitle").textContent = "Sala Bomberman";
-      $("lobbyStatus").textContent = value.status === "ready"
+      $("lobbyStatus").textContent = value.player2 && value.status === "ready"
         ? "Os dois jogadores estão conectados! O P1 pode começar."
         : "Compartilhe o código com o outro jogador.";
       $("startGameLabel").textContent = "Começar Bomberman";
@@ -638,7 +711,7 @@ function watchRoom() {
 
       $("startGame").classList.toggle(
         "hidden",
-        !(player === 1 && value.status === "ready")
+        !(player === 1 && value.status === "ready" && value.player1 && value.player2)
       );
       if (value.status === "playing" && !gameStarted && value.player1 && value.player2) {
         beginBombermanOnline();
@@ -647,13 +720,13 @@ function watchRoom() {
     }
 
     $("lobbyTitle").textContent = "Sala de jogo";
-    $("lobbyStatus").textContent = value.status === "ready"
+    $("lobbyStatus").textContent = value.player2 && value.status === "ready"
       ? "Os dois jogadores estão conectados!"
       : "Envie o código para seu irmão.";
     $("startGameLabel").textContent = "Começar partida";
     $("startGame").classList.toggle(
       "hidden",
-      !(player === 1 && value.status === "ready")
+      !(player === 1 && value.status === "ready" && value.player1 && value.player2)
     );
     if (value.status === "playing" && !gameStarted) beginGame();
   });
@@ -883,10 +956,26 @@ $("switchControl").onclick = () => {
 };
 
 $("restartSolo").onclick = resetSolo;
-$("startGame").onclick = () => {
-  update(roomRef(), { status: "playing" }).catch(() => {
-    setRoomError("Não foi possível iniciar a partida.");
-  });
+$("startGame").onclick = async () => {
+  try {
+    const transaction = await runTransaction(
+      roomRef(),
+      (current) => {
+        if (!current || !current.player1 || !current.player2 ||
+            current.status !== "ready" ||
+            (current.gameType || "snake") !== currentGameMode) return;
+        return { ...current, status: "playing" };
+      },
+      { applyLocally: false }
+    );
+
+    if (!transaction.committed) {
+      setRoomError("A sala não está pronta. Confira se os dois jogadores estão conectados.");
+    }
+  } catch (error) {
+    setRoomError("Não foi possível iniciar a partida. Verifique a conexão.");
+    console.error(error);
+  }
 };
 $("leaveRoom").onclick = leave;
 $("backHome").onclick = leave;
@@ -909,16 +998,6 @@ function updateOrientationState() {
   orientationGate.classList.toggle("hidden", portrait);
 }
 
-async function lockPortraitOrientation() {
-  try {
-    if (screen.orientation?.lock) {
-      await screen.orientation.lock("portrait");
-    }
-  } catch (error) {
-    // Alguns navegadores só permitem o bloqueio de orientação em PWA/tela cheia.
-  }
-}
-
 window.addEventListener("resize", updateOrientationState);
 window.addEventListener("orientationchange", updateOrientationState);
 screen.orientation?.addEventListener?.("change", updateOrientationState);
@@ -929,6 +1008,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=16", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=17", { updateViaCache: "none" }).catch(() => {});
   });
 }
