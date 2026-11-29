@@ -10,9 +10,18 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
+  <div id="fullscreenGate">
+    <div class="fullscreen-gate-card">
+      <span class="eyebrow">DUOMIRAX</span>
+      <h1>Tela cheia necessária</h1>
+      <p>Para usar o jogo, entre em tela cheia. O menu e os controles ficam bloqueados até lá.</p>
+      <button id="enterFullscreen">Entrar em tela cheia</button>
+    </div>
+  </div>
+
   <main class="app">
     <header class="site-header">
       <div class="logo">Duo<span>MiraX</span></div>
@@ -190,6 +199,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

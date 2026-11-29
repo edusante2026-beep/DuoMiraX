@@ -620,26 +620,39 @@ show(home);
 applyControlMode();
 bindJoypad();
 
-// Pede tela cheia na primeira interação, que é uma exigência dos navegadores.
-let fullscreenActive = false;
-async function requestImmersiveMode() {
-  const root = document.documentElement;
+// Tela cheia é obrigatória para usar o site.
+const fullscreenGate = $("fullscreenGate");
+const enterFullscreen = $("enterFullscreen");
 
-  if (!document.fullscreenElement && root.requestFullscreen) {
-    try {
-      await root.requestFullscreen({ navigationUI: "hide" });
-      fullscreenActive = true;
-    } catch (error) {
-      // O navegador pode bloquear fullscreen em abas comuns.
-    }
-  }
-
+function updateFullscreenState() {
+  const active = Boolean(document.fullscreenElement);
+  document.body.classList.toggle("fullscreen-ready", active);
+  fullscreenGate.classList.toggle("hidden", active);
 }
 
-document.addEventListener("fullscreenchange", () => {
-  fullscreenActive = Boolean(document.fullscreenElement);
-});
-document.addEventListener("pointerdown", requestImmersiveMode);
+async function requestImmersiveMode() {
+  if (document.fullscreenElement) {
+    updateFullscreenState();
+    return;
+  }
+
+  const root = document.documentElement;
+  if (!root.requestFullscreen) {
+    return;
+  }
+
+  try {
+    await root.requestFullscreen({ navigationUI: "hide" });
+  } catch (error) {
+    // O navegador exige uma ação do usuário para permitir fullscreen.
+  }
+
+  updateFullscreenState();
+}
+
+enterFullscreen.onclick = requestImmersiveMode;
+document.addEventListener("fullscreenchange", updateFullscreenState);
+updateFullscreenState();
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 document.addEventListener("dragstart", (event) => event.preventDefault());
 
