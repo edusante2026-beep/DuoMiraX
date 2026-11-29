@@ -2467,16 +2467,11 @@ body.bomberman-active .site-header {
 }
 
 .bomberman-screen {
-  width: min(100%, 760px);
+  width: min(100%, 1000px);
 }
 
 .bomberman-menu-content {
-  width: min(100%, 560px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-  text-align: center;
+  width: 100%;
 }
 
 .bomberman-menu-content h1 {
@@ -3002,4 +2997,13 @@ body.bomberman-active .site-header {
 @media (max-width: 480px) {
   .bomberman-online-actions { grid-template-columns: 1fr; }
   .bomberman-online-button { min-height: 51px; }
+}
+
+
+/* Bomberman usa exatamente a mesma estrutura visual do menu do Snake Duel. */
+.bomberman-screen .home-intro h1 {
+  margin-bottom: 18px;
+}
+.bomberman-screen .home-menu > .page-back {
+  margin-bottom: 12px;
 }

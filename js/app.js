@@ -706,12 +706,16 @@ $("openSnake").onclick = () => {
 $("openBomberman").onclick = () => {
   currentGameMode = "bomberman";
   stopBomberman();
+  bomberman.classList.remove("join-open");
+  $("bombermanJoinBox").classList.add("hidden");
   $("bombermanStatus").textContent = "";
   show(bomberman);
 };
 
 $("backBomberman").onclick = () => {
   currentGameMode = "snake";
+  bomberman.classList.remove("join-open");
+  $("bombermanJoinBox").classList.add("hidden");
   stopBomberman();
   show(mainMenu);
 };
@@ -745,6 +749,7 @@ $("createBombermanRoom").onclick = async () => {
 
 $("showBombermanJoin").onclick = () => {
   $("bombermanJoinBox").classList.toggle("hidden");
+  bomberman.classList.toggle("join-open", !$("bombermanJoinBox").classList.contains("hidden"));
   if (!$("bombermanJoinBox").classList.contains("hidden")) $("bombermanRoomInput").focus();
 };
 
