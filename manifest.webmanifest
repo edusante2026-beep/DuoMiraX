@@ -3,7 +3,7 @@
   "name": "DuoMiraX",
   "short_name": "DuoMiraX",
   "description": "Jogue Snake Duel com outra pessoa ou teste sozinho.",
-  "start_url": "./",
+  "start_url": "./?v=5",
   "scope": "./",
   "display": "fullscreen",
   "display_override": [

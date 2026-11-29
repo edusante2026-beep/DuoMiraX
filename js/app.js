@@ -69,7 +69,7 @@ function applyControlMode() {
   const usingJoypad = controlMode === "joypad";
   $("buttonControls").classList.toggle("hidden", usingJoypad);
   $("joypadControls").classList.toggle("hidden", !usingJoypad);
-  $("switchControl").textContent = usingJoypad ? "Trocar para botões" : "Trocar para joypad";
+  $("switchControl").textContent = usingJoypad ? "Trocar para setas" : "Trocar para joystick";
 }
 
 function initialState() {
@@ -221,6 +221,8 @@ function cleanGame() {
   });
   joypadPointerId = null;
   joypadLastDirection = null;
+  const stick = $("joypadStick");
+  if (stick) stick.style.transform = "translate(-50%, -50%)";
   liveState = null;
 }
 
@@ -272,13 +274,25 @@ function setupControls() {
 
 function moveJoypad(event) {
   const pad = $("joypadPad");
+  const stick = $("joypadStick");
+  if (!pad || !stick) return;
+
   const rect = pad.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
   const dx = event.clientX - centerX;
   const dy = event.clientY - centerY;
 
-  if (Math.hypot(dx, dy) < rect.width * 0.16) {
+  const radius = rect.width * 0.29;
+  const distance = Math.hypot(dx, dy);
+  const scale = distance > radius ? radius / distance : 1;
+  const knobX = dx * scale;
+  const knobY = dy * scale;
+
+  stick.style.transform =
+    "translate(calc(-50% + " + knobX + "px), calc(-50% + " + knobY + "px))";
+
+  if (distance < rect.width * 0.13) {
     joypadLastDirection = null;
     return;
   }
@@ -315,6 +329,8 @@ function bindJoypad() {
     if (event.pointerId !== joypadPointerId) return;
     joypadPointerId = null;
     joypadLastDirection = null;
+    const stick = $("joypadStick");
+    if (stick) stick.style.transform = "translate(-50%, -50%)";
   };
 
   pad.addEventListener("pointerup", release);
@@ -629,6 +645,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=5", { updateViaCache: "none" }).catch(() => {});
   });
 }

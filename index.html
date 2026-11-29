@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="DuoMiraX">
-  <link rel="manifest" href="manifest.webmanifest?v=4">
+  <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <main class="app">
@@ -158,18 +158,17 @@
           </div>
 
           <div id="joypadControls" class="joypadControls hidden">
-            <div id="joypadPad" class="pc-dpad" role="group" aria-label="Gamepad direcional">
-              <button data-dir="up" aria-label="Mover para cima">▲</button>
-              <div class="pc-dpad-row">
-                <button data-dir="left" aria-label="Mover para esquerda">◀</button>
-                <button data-dir="down" aria-label="Mover para baixo">▼</button>
-                <button data-dir="right" aria-label="Mover para direita">▶</button>
-              </div>
+            <div id="joypadPad" class="joypadPad" role="group" aria-label="Joystick direcional">
+              <div class="joypadMark up"></div>
+              <div class="joypadMark right"></div>
+              <div class="joypadMark down"></div>
+              <div class="joypadMark left"></div>
+              <div id="joypadStick" class="joypadStick"></div>
             </div>
-            <span class="joypadLabel">Gamepad</span>
+            <span class="joypadLabel">Deslize para mover</span>
           </div>
 
-          <p class="control-help">Use as setas ou o gamepad.</p>
+          <p class="control-help">Use os botões ou o joystick para guiar sua cobra.</p>
 
           <div class="dev-actions">
             <span class="dev-title">DEV</span>
@@ -191,6 +190,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>
