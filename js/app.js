@@ -896,41 +896,6 @@ refreshColorSettings();
 applyControlMode();
 bindJoypad();
 
-// Tela cheia: inicia a Fullscreen API diretamente pelo toque do usuário.
-const fullscreenGate = $("fullscreenGate");
-const enterFullscreen = $("enterFullscreen");
-
-function isFullscreen() {
-  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-}
-
-async function enterFullscreenMode() {
-  try {
-    const root = document.documentElement;
-    if (root.requestFullscreen) {
-      await root.requestFullscreen({ navigationUI: "hide" });
-    } else if (root.webkitRequestFullscreen) {
-      root.webkitRequestFullscreen();
-    } else {
-      fullscreenGate.classList.add("hidden");
-      return;
-    }
-    fullscreenGate.classList.add("hidden");
-    await lockPortraitOrientation();
-  } catch (error) {
-    console.error("Não foi possível entrar em tela cheia:", error);
-  }
-}
-
-function updateFullscreenState() {
-  fullscreenGate.classList.toggle("hidden", isFullscreen());
-}
-
-enterFullscreen?.addEventListener("click", enterFullscreenMode);
-document.addEventListener("fullscreenchange", updateFullscreenState);
-document.addEventListener("webkitfullscreenchange", updateFullscreenState);
-updateFullscreenState();
-
 // O site funciona somente em modo retrato.
 const orientationGate = $("orientationGate");
 
@@ -964,6 +929,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=15", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=16", { updateViaCache: "none" }).catch(() => {});
   });
 }
