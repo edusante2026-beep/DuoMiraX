@@ -6,6 +6,7 @@ const ROWS = 11;
 const TILE = 48;
 const MOVE_MS = 135;
 const BOMB_FUSE_MS = 3100;
+const POWERUP_DROP_CHANCE = 0.32;
 const BLAST_TIME_MS = 780;
 const BLAST_RANGE = 4;
 const RESPAWN_DELAY_MS = 1100;
@@ -96,6 +97,10 @@ function makePlayer(id, color) {
     lives: 3,
     active: true,
     bombActive: false,
+    bombLimit: 1,
+    blastRange: 2,
+    speedLevel: 0,
+    walkPhase: 0,
     respawnAt: 0,
     invulnerableUntil: 0
   };
@@ -109,6 +114,7 @@ function resetState() {
       p2: makePlayer("p2", "#ff5265")
     },
     bombs: [],
+    powerups: [],
     gameOver: false,
     winner: "",
     nextMoveAt: 0
@@ -148,10 +154,15 @@ function updateHud() {
   } else {
     setHudStatus("P1: setas + Espaço  •  P2: WASD + Ctrl");
   }
+  }
 }
 
 function isBombAt(x, y) {
   return state.bombs.some((bomb) => bomb.x === x && bomb.y === y);
+}
+
+function isPowerupAt(x, y) {
+  return state.powerups.find((item) => item.x === x && item.y === y) || null;
 }
 
 function isExplosionAt(x, y) {
@@ -201,6 +212,8 @@ function placeBomb(playerId) {
 
   const player = state.players[playerId];
   if (!player.active || player.bombActive) return;
+  const activeBombs = state.bombs.filter((bomb) => !bomb.exploded && bomb.owner === playerId).length;
+  if (activeBombs >= player.bombLimit) return;
 
   if (isBombAt(player.x, player.y)) return;
 
@@ -208,6 +221,7 @@ function placeBomb(playerId) {
     x: player.x,
     y: player.y,
     owner: playerId,
+    range: player.blastRange,
     detonatesAt: Date.now() + BOMB_FUSE_MS,
     exploded: false,
     cells: [],
@@ -235,6 +249,36 @@ function damagePlayers(cells, now) {
   checkGameOver();
 }
 
+function spawnPowerup(x, y) {
+  if (Math.random() > POWERUP_DROP_CHANCE) return;
+  if (isPowerupAt(x, y)) return;
+
+  const types = ["bomb", "fire", "speed"];
+  const type = types[Math.floor(Math.random() * types.length)];
+  state.powerups.push({ x, y, type });
+}
+
+function collectPowerups() {
+  ["p1", "p2"].forEach((playerId) => {
+    const player = state.players[playerId];
+    if (!player.active) return;
+
+    const index = state.powerups.findIndex((item) => item.x === player.x && item.y === player.y);
+    if (index < 0) return;
+
+    const item = state.powerups[index];
+    state.powerups.splice(index, 1);
+
+    if (item.type === "bomb") {
+      player.bombLimit = Math.min(5, player.bombLimit + 1);
+    } else if (item.type === "fire") {
+      player.blastRange = Math.min(7, player.blastRange + 1);
+    } else if (item.type === "speed") {
+      player.speedLevel = Math.min(3, player.speedLevel + 1);
+    }
+  });
+}
+
 function explodeBomb(bomb, now) {
   if (bomb.exploded) return;
 
@@ -245,7 +289,7 @@ function explodeBomb(bomb, now) {
   ];
 
   directions.forEach(([dx, dy]) => {
-    for (let distance = 1; distance <= BLAST_RANGE; distance++) {
+    for (let distance = 1; distance <= (bomb.range || BLAST_RANGE); distance++) {
       const x = bomb.x + dx * distance;
       const y = bomb.y + dy * distance;
 
@@ -267,6 +311,7 @@ function explodeBomb(bomb, now) {
 
       if (tile === 2) {
         state.map[y][x] = 0;
+        spawnPowerup(x, y);
         break;
       }
     }
@@ -335,8 +380,13 @@ function update(now) {
   if (now >= state.nextMoveAt) {
     movePlayer("p1");
     movePlayer("p2");
-    state.nextMoveAt = now + MOVE_MS;
+    state.players.p1.walkPhase += 1;
+    state.players.p2.walkPhase += 1;
+    const speed = Math.max(65, MOVE_MS - Math.max(state.players.p1.speedLevel, state.players.p2.speedLevel) * 18);
+    state.nextMoveAt = now + speed;
   }
+
+  collectPowerups();
 
   state.bombs.slice().forEach((bomb) => {
     if (!bomb.exploded && now >= bomb.detonatesAt) {
@@ -393,13 +443,53 @@ function drawTile(x, y, tile) {
   ctx.stroke();
 }
 
+function drawPowerup(item, now) {
+  const cx = item.x * TILE + TILE / 2;
+  const cy = item.y * TILE + TILE / 2;
+  const bob = Math.sin(now / 170 + item.x + item.y) * 2;
+  const pulse = 1 + Math.sin(now / 120) * 0.06;
+
+  ctx.save();
+  ctx.translate(cx, cy + bob);
+  ctx.scale(pulse, pulse);
+
+  ctx.fillStyle = "rgba(0, 0, 0, .28)";
+  ctx.beginPath();
+  ctx.ellipse(0, 15, 13, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const colors = {
+    bomb: "#4fd8ff",
+    fire: "#ffb52e",
+    speed: "#7dff72"
+  };
+  ctx.fillStyle = colors[item.type];
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-14, -14, 28, 28, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#071018";
+  ctx.font = "900 17px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(item.type === "bomb" ? "B" : item.type === "fire" ? "F" : "S", 0, 1);
+  ctx.restore();
+}
+
 function drawBomb(bomb, now) {
   const centerX = bomb.x * TILE + TILE / 2;
   const centerY = bomb.y * TILE + TILE / 2;
   const remaining = bomb.detonatesAt - now;
   const pulse = remaining < 800 && Math.floor(now / 110) % 2 === 0;
 
+  const walk = Math.sin((player.walkPhase || 0) * 1.6) * 2;
+  const bob = Math.abs(Math.sin((player.walkPhase || 0) * 1.6)) * 1.5;
+
   ctx.save();
+  ctx.translate(0, -bob);
   ctx.fillStyle = "#05090d";
   ctx.beginPath();
   ctx.arc(centerX, centerY + 3, 15, 0, Math.PI * 2);
@@ -429,7 +519,8 @@ function drawExplosion(bomb) {
     const px = cell.x * TILE;
     const py = cell.y * TILE;
 
-    ctx.fillStyle = "rgba(255, 111, 34, .83)";
+    const flicker = 0.78 + Math.sin(Date.now() / 45 + cell.x + cell.y) * 0.12;
+    ctx.fillStyle = "rgba(255, 111, 34, " + flicker + ")";
     ctx.fillRect(px + 3, py + 3, TILE - 6, TILE - 6);
     ctx.fillStyle = "rgba(255, 217, 91, .88)";
     ctx.fillRect(px + 11, py + 11, TILE - 22, TILE - 22);
@@ -440,7 +531,7 @@ function drawPlayer(player, now) {
   if (!player.active) return;
   if (now < player.invulnerableUntil && Math.floor(now / 120) % 2 === 0) return;
 
-  const cx = player.x * TILE + TILE / 2;
+  const cx = player.x * TILE + TILE / 2 + walk;
   const cy = player.y * TILE + TILE / 2;
 
   ctx.save();
@@ -483,6 +574,8 @@ function draw(now) {
       drawTile(x, y, state.map[y][x]);
     }
   }
+
+  state.powerups.forEach((item) => drawPowerup(item, now));
 
   state.bombs.forEach((bomb) => {
     if (bomb.exploded) drawExplosion(bomb);
