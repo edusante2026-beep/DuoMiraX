@@ -924,45 +924,11 @@ window.addEventListener("orientationchange", updateOrientationState);
 screen.orientation?.addEventListener?.("change", updateOrientationState);
 updateOrientationState();
 
-// Tela cheia é obrigatória para usar o site.
-const fullscreenGate = $("fullscreenGate");
-const enterFullscreen = $("enterFullscreen");
-
-function updateFullscreenState() {
-  const active = Boolean(document.fullscreenElement);
-  document.body.classList.toggle("fullscreen-ready", active);
-  fullscreenGate.classList.toggle("hidden", active);
-}
-
-async function requestImmersiveMode() {
-  if (document.fullscreenElement) {
-    updateFullscreenState();
-    return;
-  }
-
-  const root = document.documentElement;
-  if (!root.requestFullscreen) {
-    return;
-  }
-
-  try {
-    await root.requestFullscreen({ navigationUI: "hide" });
-    await lockPortraitOrientation();
-  } catch (error) {
-    // O navegador exige uma ação do usuário para permitir fullscreen.
-  }
-
-  updateFullscreenState();
-}
-
-enterFullscreen.onclick = requestImmersiveMode;
-document.addEventListener("fullscreenchange", updateFullscreenState);
-updateFullscreenState();
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=14", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=15", { updateViaCache: "none" }).catch(() => {});
   });
 }
