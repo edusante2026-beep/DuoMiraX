@@ -28,6 +28,24 @@ const stage = document.getElementById("previewStage");
 const loading = document.getElementById("loadingLayer");
 const title = document.getElementById("versionTitle");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
+const fullscreenTest = document.getElementById("fullscreenTest");
+
+async function toggleTestFullscreen() {
+  if (document.fullscreenElement) {
+    await document.exitFullscreen().catch(() => {});
+    fullscreenTest.textContent = "⛶ Tela cheia";
+    return;
+  }
+  await document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+  fullscreenTest.textContent = document.fullscreenElement ? "↙ Sair da tela cheia" : "⛶ Tela cheia";
+}
+
+fullscreenTest?.addEventListener("click", toggleTestFullscreen);
+document.addEventListener("fullscreenchange", () => {
+  if (fullscreenTest) {
+    fullscreenTest.textContent = document.fullscreenElement ? "↙ Sair da tela cheia" : "⛶ Tela cheia";
+  }
+});
 const fullscreenButton = document.getElementById("fullscreenPreview");
 let currentOrientation = "portrait";
 let codeOpen = false;
