@@ -28,6 +28,7 @@ const stage = document.getElementById("previewStage");
 const loading = document.getElementById("loadingLayer");
 const title = document.getElementById("versionTitle");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
+const fullscreenButton = document.getElementById("fullscreenPreview");
 let currentOrientation = "portrait";
 let codeOpen = false;
 let frameReady = false;
@@ -188,3 +189,20 @@ if (window.ResizeObserver) {
   new ResizeObserver(fitFrameToMode).observe(stage);
 }
 setMode("portrait-closed");
+
+fullscreenButton?.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    }
+  } catch (error) {
+    // Alguns navegadores bloqueiam fullscreen fora de uma ação permitida.
+  }
+});
+document.addEventListener("fullscreenchange", () => {
+  if (fullscreenButton) {
+    fullscreenButton.textContent = document.fullscreenElement ? "⛶ Sair da tela cheia" : "⛶ Tela cheia";
+  }
+});
