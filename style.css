@@ -595,7 +595,7 @@ body.in-game .site-header { display: none; }
   .dev-button { min-height:29px; font-size:8px; padding:3px 5px; }
 }
 
-@media (orientation: landscape) and (max-width: 700px) {
+@media (orientation: landscape) and (max-height: 600px) {
   .app { padding-left:6px; padding-right:6px; }
   .game-topbar { grid-template-columns:minmax(80px,1fr) auto minmax(80px,1fr); gap:6px; }
   .score-card { min-width:88px; padding:4px 7px; }
@@ -757,7 +757,7 @@ body.in-game .site-header { display: none; }
 }
 
 /* O site continua utilizável com o celular na vertical */
-@media (orientation: portrait), (max-width: 700px) {
+@media (orientation: portrait) {
   html, body {
     height: 100%;
     min-height: 100%;
@@ -1159,7 +1159,7 @@ body.in-game .site-header { display: none; }
     height: min(22vh, 120px);
   }
 }
-@media (orientation: landscape) and (max-width: 700px) {
+@media (orientation: landscape) and (max-height: 600px) {
   .joypadPad {
     width: min(24vh, 130px);
     height: min(24vh, 130px);
@@ -1171,7 +1171,7 @@ body.in-game .site-header { display: none; }
     height: min(22vh, 92px);
   }
 }
-@media (orientation: portrait), (max-width: 700px) {
+@media (orientation: portrait) {
   .joypadPad {
     width: clamp(104px, 28vw, 126px);
     height: clamp(104px, 28vw, 126px);
@@ -1253,7 +1253,7 @@ body.in-game .site-header { display: none; }
 /* HUD deitado em celulares: NÃO usa o layout vertical.
    Este bloco corrige o antigo max-width:700px que também
    atingia celulares na horizontal. */
-@media (orientation: landscape) and (max-width: 700px) {
+@media (orientation: landscape) and (max-height: 600px) {
   html, body {
     overflow: hidden;
   }
@@ -1470,7 +1470,7 @@ body.in-game .site-header { display: none; }
 }
 
 /* HUD deitado em telas maiores: mantém o menu amplo */
-@media (orientation: landscape) and (min-width: 701px) {
+@media (orientation: landscape) and (min-width: 701px) and (min-height: 601px) {
   .home-screen {
     min-height: 0;
     height: min(600px, calc(100dvh - 110px));
@@ -1485,5 +1485,104 @@ body.in-game .site-header { display: none; }
 
   #board {
     max-height: calc(100% - 18px);
+  }
+}
+
+
+/* Ajustes finais do modo horizontal compacto: cobre celulares largos e estreitos. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .lobby-screen {
+    width: min(100%, 820px);
+    max-height: calc(100dvh - 14px);
+    padding: clamp(10px, 2.5vh, 18px);
+    overflow-y: auto;
+  }
+
+  .lobby-top {
+    gap: 12px;
+  }
+
+  .lobby-top h1 {
+    margin: 6px 0;
+    font-size: clamp(22px, 4.8vh, 34px);
+  }
+
+  .lobby-top p {
+    font-size: clamp(10px, 2.5vh, 13px);
+  }
+
+  .room-code-card {
+    min-width: 150px;
+    padding: 9px 12px;
+  }
+
+  .room-code-card strong {
+    margin: 4px 0;
+    font-size: clamp(22px, 5vh, 32px);
+  }
+
+  .players {
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .player {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .player-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+
+  .player-info b {
+    font-size: 12px;
+  }
+
+  .player-info span {
+    font-size: 10px;
+  }
+
+  .lobby-actions {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .large-action {
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  #leaveRoom {
+    max-width: 180px;
+  }
+
+  .game-screen {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .play-layout {
+    min-height: 0;
+    grid-template-columns: minmax(104px, clamp(112px, 18vw, 150px)) minmax(0, 1fr);
+  }
+
+  .arena-panel {
+    min-height: 0;
+  }
+
+  #board {
+    width: min(100%, 72vh, 500px);
+    max-width: 100%;
+    max-height: calc(100% - 18px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    flex: 0 1 auto;
   }
 }
