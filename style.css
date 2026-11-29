@@ -2171,3 +2171,73 @@ body:not(.fullscreen-ready) .app { display: none !important; }
     min-height: 36px;
   }
 }
+
+
+/* Compactação extra apenas no Snake em horizontal com código da sala aberto. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .home-screen.join-open .home-menu {
+    padding: 8px;
+  }
+
+  .home-screen.join-open .menu-actions {
+    gap: 4px;
+  }
+
+  .home-screen.join-open .menu-option {
+    height: 46px;
+    min-height: 46px;
+    padding: 4px 7px;
+    grid-template-columns: 31px minmax(0, 1fr) 13px;
+    gap: 5px;
+    border-radius: 9px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+    font-size: 17px;
+  }
+
+  .home-screen.join-open .option-copy {
+    gap: 1px;
+  }
+
+  .home-screen.join-open .option-copy strong {
+    font-size: clamp(8px, 1.8vh, 10px);
+    line-height: 1.1;
+  }
+
+  .home-screen.join-open .option-copy small {
+    font-size: clamp(6px, 1.3vh, 8px);
+    line-height: 1.1;
+  }
+
+  .home-screen.join-open .join-box {
+    gap: 3px;
+    padding: 5px;
+    border-radius: 10px;
+  }
+
+  .home-screen.join-open .join-box label {
+    font-size: 9px;
+  }
+
+  .home-screen.join-open .join-row {
+    grid-template-columns: minmax(0, 1fr) 74px;
+    gap: 4px;
+  }
+
+  .home-screen.join-open #roomInput,
+  .home-screen.join-open .join-button {
+    min-height: 32px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+
+  .home-screen.join-open .status {
+    min-height: 8px;
+    margin-top: 3px;
+    font-size: 8px;
+  }
+}
