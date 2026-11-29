@@ -2071,3 +2071,103 @@ body:not(.fullscreen-ready) .app { display: none !important; }
     max-width: 420px;
   }
 }
+
+
+/* Submenu Snake: espaço reservado para as opções, sem cabeçalho extra. */
+.home-screen.join-open .menu-actions {
+  gap: 8px;
+}
+
+.home-screen.join-open .menu-option {
+  min-height: 92px;
+  padding: 9px 15px;
+  grid-template-columns: 60px minmax(0, 1fr) 22px;
+  gap: 14px;
+}
+
+.home-screen.join-open .option-icon {
+  width: 56px;
+  height: 56px;
+  font-size: 30px;
+}
+
+.home-screen.join-open .join-box {
+  gap: 6px;
+  padding: 10px;
+}
+
+.home-screen.join-open .join-row {
+  grid-template-columns: minmax(0, 1fr) 98px;
+  gap: 7px;
+}
+
+.home-screen.join-open #roomInput,
+.home-screen.join-open .join-button {
+  min-height: 42px;
+}
+
+@media (orientation: portrait) {
+  .home-screen.join-open .menu-option {
+    min-height: 72px;
+    grid-template-columns: 48px minmax(0, 1fr) 18px;
+    gap: 10px;
+    padding: 8px 11px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .home-screen.join-open .menu-actions {
+    gap: 5px;
+  }
+
+  .home-screen.join-open .menu-option {
+    height: 50px;
+    min-height: 50px;
+    padding: 5px 8px;
+    grid-template-columns: 36px minmax(0, 1fr) 14px;
+    gap: 7px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 19px;
+  }
+
+  .home-screen.join-open .option-copy {
+    gap: 2px;
+  }
+
+  .home-screen.join-open .option-copy strong {
+    font-size: clamp(9px, 2vh, 12px);
+  }
+
+  .home-screen.join-open .option-copy small {
+    font-size: clamp(7px, 1.5vh, 9px);
+  }
+
+  .home-screen.join-open .join-box {
+    gap: 4px;
+    padding: 7px;
+  }
+
+  .home-screen.join-open .join-box label {
+    font-size: 10px;
+  }
+
+  .home-screen.join-open .join-row {
+    grid-template-columns: minmax(0, 1fr) 82px;
+    gap: 5px;
+  }
+
+  .home-screen.join-open #roomInput,
+  .home-screen.join-open .join-button {
+    min-height: 36px;
+  }
+}

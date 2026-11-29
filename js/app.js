@@ -546,6 +546,7 @@ $("openSettings").onclick = () => {
 $("backMainMenu").onclick = () => {
   statusText.textContent = "";
   $("joinBox").classList.add("hidden");
+  home.classList.remove("join-open");
   show(mainMenu);
 };
 
@@ -553,7 +554,8 @@ $("backSettings").onclick = () => show(mainMenu);
 
 $("showJoin").onclick = () => {
   $("joinBox").classList.toggle("hidden");
-  $("roomInput").focus();
+  home.classList.toggle("join-open", !$("joinBox").classList.contains("hidden"));
+  if (!$("joinBox").classList.contains("hidden")) $("roomInput").focus();
 };
 
 $("createRoom").onclick = async () => {
@@ -677,6 +679,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=6", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=7", { updateViaCache: "none" }).catch(() => {});
   });
 }

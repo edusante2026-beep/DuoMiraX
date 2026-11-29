@@ -1,9 +1,9 @@
-const CACHE_NAME = "duomirax-shell-v5";
+const CACHE_NAME = "duomirax-shell-v6";
 const APP_FILES = [
-  "./?v=6",
+  "./?v=7",
   "./index.html",
-  "./style.css?v=8",
-  "./js/app.js?v=7",
+  "./style.css?v=9",
+  "./js/app.js?v=8",
   "./js/firebase.js",
   "./manifest.webmanifest?v=5",
   "./assets/duomirax-icon.svg"
