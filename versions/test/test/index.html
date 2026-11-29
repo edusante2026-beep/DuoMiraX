@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#080d13">
+  <title>DuoMiraX — Laboratório de HUDs</title>
+  <style>
+    :root { color-scheme:dark; --bg:#080d13; --line:#293847; --text:#f3f7fb; --muted:#a3b0bd; --green:#00e676; --blue:#58adff; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { width:100%; min-height:100%; margin:0; }
+    body { min-height:100dvh; display:flex; justify-content:center; align-items:center; padding:14px; overflow:auto; background:radial-gradient(ellipse at 50% 0%,#152332 0%,transparent 58%),var(--bg); color:var(--text); font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .app { width:min(100%,1120px); display:grid; gap:14px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .logo { font-size:clamp(24px,4vh,34px); line-height:1; font-weight:950; letter-spacing:-1.5px; }
+    .logo span { color:var(--green); }
+    .tag { color:#718294; font-size:10px; font-weight:850; letter-spacing:1.2px; text-align:right; }
+    .card { display:grid; grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); align-items:start; gap:clamp(16px,3vw,32px); padding:clamp(16px,3vw,30px); border:1px solid #2b3b4b; border-radius:22px; background:linear-gradient(145deg,#172432,#101923 68%); box-shadow:0 24px 70px #0007; }
+    .eyebrow { color:var(--blue); font-size:10px; font-weight:900; letter-spacing:1.5px; }
+    h1 { margin:9px 0; font-size:clamp(27px,5vh,44px); line-height:1.02; letter-spacing:-1px; }
+    .intro p { max-width:350px; margin:0; color:#b3c0cc; font-size:13px; line-height:1.55; }
+    .intro .note { margin-top:14px; color:#93a5b5; font-size:11px; }
+    .menu { min-width:0; padding:14px; border:1px solid #2a3a49; border-radius:17px; background:#0a121b88; }
+    .menu-head { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; }
+    .hint { color:var(--muted); font-size:12px; }
+    .versions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .version-card { min-width:0; min-height:68px; display:grid; grid-template-columns:38px minmax(0,1fr) auto 12px; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:13px; background:#1a2937; color:var(--text); text-decoration:none; touch-action:manipulation; transition:filter .12s,border-color .12s,transform .12s; }
+    .version-card:active { transform:scale(.985); }
+    .version-card:hover,.version-card:focus-visible { border-color:#6992b5; filter:brightness(1.08); outline:none; }
+    .version-icon { width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:#58adff18; color:#9fcfff; font-size:11px; font-weight:950; }
+    .version-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .version-copy strong { overflow-wrap:anywhere; font-size:12px; font-weight:850; line-height:1.15; }
+    .version-copy small { color:#afbdca; font-size:9px; font-weight:600; line-height:1.2; }
+    .version-modes { padding:4px 5px; border:1px solid #00e67640; border-radius:6px; color:#83eab4; background:#00e67612; font-size:8px; font-weight:900; letter-spacing:.5px; white-space:nowrap; }
+    .version-arrow { color:#8295a7; font-size:20px; text-align:right; }
+    footer { color:#718294; font-size:10px; line-height:1.45; text-align:center; }
+    @media(max-width:720px) {
+      body { padding:10px; align-items:flex-start; }
+      .app { gap:10px; }
+      .card { grid-template-columns:1fr; gap:12px; padding:14px; border-radius:18px; }
+      .intro { display:grid; grid-template-columns:1fr; gap:4px; }
+      h1 { margin:2px 0 4px; font-size:clamp(25px,5vh,34px); }
+      .intro p { max-width:100%; font-size:11px; }
+      .intro .note { margin-top:4px; font-size:10px; }
+      .menu { padding:10px; }
+      .tag { font-size:8px; }
+      .versions { grid-template-columns:1fr; }
+      .version-card { min-height:58px; }
+      footer { font-size:9px; }
+    }
+    @media(max-height:420px) and (orientation:landscape) {
+      body { padding:6px 10px; align-items:flex-start; }
+      .app { gap:6px; }
+      .card { padding:9px 12px; gap:10px; }
+      h1 { font-size:23px; margin:4px 0; }
+      .intro p { font-size:9px; line-height:1.3; }
+      .intro .note { font-size:8px; }
+      .menu { padding:7px; }
+      .menu-head { margin-bottom:5px; }
+      .version-card { min-height:43px; padding:4px 6px; grid-template-columns:30px minmax(0,1fr) auto 10px; gap:5px; }
+      .version-icon { width:28px; height:28px; font-size:9px; }
+      .version-copy strong { font-size:10px; }
+      .version-copy small { font-size:8px; }
+      footer { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="logo">Duo<span>MiraX</span></div>
+      <div class="tag">LABORATÓRIO DE VERSÕES · SNAKE DUEL</div>
+    </header>
+    <section class="card">
+      <div class="intro">
+        <span class="eyebrow">COMPARAÇÃO DE HUD</span>
+        <h1>Todos os HUDs antigos</h1>
+        <p>Escolha uma versão histórica para testar o visual. Cada uma abre com quatro layouts prontos: em pé normal, em pé com código, deitado normal e deitado com código.</p>
+        <p class="note">O jogo e os controles usam a mesma base funcional. Somente o visual do HUD muda entre as versões.</p>
+      </div>
+      <div class="menu">
+        <div class="menu-head">
+          <span class="eyebrow">VERSÕES DO HISTÓRICO</span>
+          <span class="hint">Toque em uma versão para abrir os quatro testes</span>
+        </div>
+        <nav class="versions" aria-label="Versões antigas do HUD">
+
+        <a class="version-card" href="preview.html?v=v09">
+          <span class="version-icon">0.9</span>
+          <span class="version-copy">
+            <strong>HUD 0.9</strong>
+            <small>Layout antigo usado como referência</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=initial">
+          <span class="version-icon">01</span>
+          <span class="version-copy">
+            <strong>HUD inicial</strong>
+            <small>Primeira estrutura visual do jogo</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=responsive">
+          <span class="version-icon">02</span>
+          <span class="version-copy">
+            <strong>UI responsiva</strong>
+            <small>Primeira adaptação para diferentes telas</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=landscape">
+          <span class="version-icon">03</span>
+          <span class="version-copy">
+            <strong>Paisagem obrigatória</strong>
+            <small>Versão focada no modo horizontal</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=viewport">
+          <span class="version-icon">04</span>
+          <span class="version-copy">
+            <strong>Viewport travado</strong>
+            <small>Ajustes de viewport e tamanho da arena</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=joypad">
+          <span class="version-icon">05</span>
+          <span class="version-copy">
+            <strong>Joystick virtual</strong>
+            <small>Layout horizontal redesenhado</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=844810">
+          <span class="version-icon">844</span>
+          <span class="version-copy">
+            <strong>HUD 844810</strong>
+            <small>Melhoria de leitura e responsividade</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=fullscreen">
+          <span class="version-icon">FULL</span>
+          <span class="version-copy">
+            <strong>HUD tela cheia</strong>
+            <small>Arena e controles usando o viewport</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=arena">
+          <span class="version-icon">08</span>
+          <span class="version-copy">
+            <strong>Arena ampliada</strong>
+            <small>Controles compactos ao lado da arena</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=portrait">
+          <span class="version-icon">09</span>
+          <span class="version-copy">
+            <strong>Menu retrato</strong>
+            <small>Menu e jogo adaptados ao retrato</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=circular">
+          <span class="version-icon">10</span>
+          <span class="version-copy">
+            <strong>Joystick circular</strong>
+            <small>Versão com joystick e suporte a retrato</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=split">
+          <span class="version-icon">P/L</span>
+          <span class="version-copy">
+            <strong>HUD separado P/L</strong>
+            <small>Regras separadas para cada orientação</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=landscape-fix">
+          <span class="version-icon">FIX</span>
+          <span class="version-copy">
+            <strong>Correção deitado</strong>
+            <small>Ajuste responsivo antes do comparador</small>
+          </span>
+          <span class="version-modes">4 MODOS</span>
+          <span class="version-arrow">›</span>
+        </a>
+
+        <a class="version-card" href="preview.html?v=backup10">
+          <span class="version-icon">1.0</span>
+          <span class="version-copy"><strong>Backup 1.0 · Menu 844810</strong><small>Menu paisagem restaurado e tela cheia</small></span>
+          <span class="version-modes">4 MODOS</span><span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=join-compact">
+          <span class="version-icon">13</span>
+          <span class="version-copy"><strong>Menu de código compacto</strong><small>Primeira revisão específica do campo</small></span>
+          <span class="version-modes">4 MODOS</span><span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=join-landscape">
+          <span class="version-icon">14</span>
+          <span class="version-copy"><strong>Código compacto deitado</strong><small>Espaçamento reduzido na horizontal</small></span>
+          <span class="version-modes">4 MODOS</span><span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=backup15">
+          <span class="version-icon">1.5</span>
+          <span class="version-copy"><strong>Backup 1.5 · Código refinado</strong><small>Versão anterior ao caminho Bomberman</small></span>
+          <span class="version-modes">4 MODOS</span><span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=join-landscape-fix">
+          <span class="version-icon">FIX</span>
+          <span class="version-copy"><strong>Correção do campo de código</strong><small>Alinhamento para modo deitado</small></span>
+          <span class="version-modes">4 MODOS</span><span class="version-arrow">›</span>
+        </a>
+        <a class="version-card" href="preview.html?v=join-four-layouts">
+          <span class="version-icon">4×</span>
+          <span class="version-copy"><strong>Separação dos quatro layouts</strong><small>Versão com regras separadas por estado</small></span>
+          <span class="version-modes">4 MODOS</span><span class="version-arrow">›</span>
+        </a>
+        </nav>
+      </div>
+    </section>
+    <footer>Área de testes isolada na branch test. Nenhuma versão de backup ou a branch main é alterada.</footer>
+  </main>
+</body>
+</html>

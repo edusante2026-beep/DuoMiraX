@@ -1,0 +1,650 @@
+import { db } from "./firebase.js";
+import {
+  ref, set, get, update, onValue, onDisconnect, remove
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+const $ = (id) => document.getElementById(id);
+const home = $("home");
+const lobby = $("lobby");
+const game = $("game");
+const statusText = $("status");
+
+const DIR = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0]
+};
+const OPP = {
+  up: "down",
+  down: "up",
+  left: "right",
+  right: "left"
+};
+const BOARD_SIZE = 18;
+const TICK_MS = 180;
+
+let room = "";
+let player = 0;
+let solo = false;
+let soloPlayer = 1;
+let gameStarted = false;
+let stopRoom = null;
+let stopGame = null;
+let inputStops = [];
+let timer = null;
+let liveState = null;
+let keyHandler = null;
+let controlMode = "buttons";
+let joypadPointerId = null;
+let joypadLastDirection = null;
+
+function makeCode() {
+  return Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+function show(screen) {
+  [home, lobby, game].forEach((el) => el.classList.add("hidden"));
+  screen.classList.remove("hidden");
+  document.body.classList.toggle("in-game", screen === game);
+}
+
+function fail(message) {
+  statusText.textContent = message;
+}
+
+function roomRef() {
+  return ref(db, "rooms/" + room);
+}
+
+function playerRef(number) {
+  return ref(db, "rooms/" + room + "/player" + number);
+}
+
+function inputRef(number) {
+  return ref(db, "rooms/" + room + "/input/player" + number);
+}
+
+function applyControlMode() {
+  const usingJoypad = controlMode === "joypad";
+  $("buttonControls").classList.toggle("hidden", usingJoypad);
+  $("joypadControls").classList.toggle("hidden", !usingJoypad);
+  $("switchControl").textContent = usingJoypad ? "Trocar para setas" : "Trocar para joystick";
+}
+
+function initialState() {
+  return {
+    running: true,
+    winner: 0,
+    food: { x: 9, y: 9 },
+    p1: {
+      snake: [{ x: 4, y: 5 }, { x: 3, y: 5 }, { x: 2, y: 5 }],
+      dir: "right",
+      score: 0
+    },
+    p2: {
+      snake: [{ x: 13, y: 12 }, { x: 14, y: 12 }, { x: 15, y: 12 }],
+      dir: "left",
+      score: 0
+    }
+  };
+}
+
+function randomFood(state) {
+  const occupied = new Set();
+  for (const n of [1, 2]) {
+    for (const part of state["p" + n].snake) {
+      occupied.add(part.x + "," + part.y);
+    }
+  }
+
+  const free = [];
+  for (let y = 0; y < BOARD_SIZE; y++) {
+    for (let x = 0; x < BOARD_SIZE; x++) {
+      if (!occupied.has(x + "," + y)) free.push({ x, y });
+    }
+  }
+  if (!free.length) return { x: 9, y: 9 };
+  return free[Math.floor(Math.random() * free.length)];
+}
+
+function advanceState(current) {
+  if (!current || !current.running || !current.p1 || !current.p2) return current;
+
+  const next = JSON.parse(JSON.stringify(current));
+  const ate = {};
+
+  for (const n of [1, 2]) {
+    const p = next["p" + n];
+    const vector = DIR[p.dir] || DIR.right;
+    const head = p.snake[0];
+    const newHead = {
+      x: (head.x + vector[0] + BOARD_SIZE) % BOARD_SIZE,
+      y: (head.y + vector[1] + BOARD_SIZE) % BOARD_SIZE
+    };
+
+    ate[n] = newHead.x === next.food.x && newHead.y === next.food.y;
+    p.snake.unshift(newHead);
+    if (ate[n]) p.score++;
+    else p.snake.pop();
+  }
+
+  const h1 = next.p1.snake[0];
+  const h2 = next.p2.snake[0];
+  const sameHead = h1.x === h2.x && h1.y === h2.y;
+  const crossedHeads =
+    h1.x === current.p2.snake[0].x &&
+    h1.y === current.p2.snake[0].y &&
+    h2.x === current.p1.snake[0].x &&
+    h2.y === current.p1.snake[0].y;
+
+  const hits = (head, body) =>
+    body.slice(1).some((part) => part.x === head.x && part.y === head.y);
+
+  const p1Crash = sameHead || crossedHeads ||
+    hits(h1, next.p1.snake) || hits(h1, next.p2.snake);
+  const p2Crash = sameHead || crossedHeads ||
+    hits(h2, next.p2.snake) || hits(h2, next.p1.snake);
+
+  if (p1Crash || p2Crash) {
+    next.running = false;
+    next.winner = p1Crash && p2Crash ? 0 : (p1Crash ? 2 : 1);
+    return next;
+  }
+
+  if (ate[1] || ate[2]) next.food = randomFood(next);
+  return next;
+}
+
+function drawGame() {
+  const canvas = $("board");
+  const ctx = canvas.getContext("2d");
+  const cell = canvas.width / BOARD_SIZE;
+
+  ctx.fillStyle = "#080c10";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (!liveState || !liveState.p1 || !liveState.p2) return;
+
+  ctx.fillStyle = "#ffcc33";
+  ctx.fillRect(
+    liveState.food.x * cell + 4,
+    liveState.food.y * cell + 4,
+    cell - 8,
+    cell - 8
+  );
+
+  liveState.p1.snake.forEach((part, index) => {
+    ctx.fillStyle = index ? "#00b85c" : "#00e676";
+    ctx.fillRect(part.x * cell + 2, part.y * cell + 2, cell - 4, cell - 4);
+  });
+
+  liveState.p2.snake.forEach((part, index) => {
+    ctx.fillStyle = index ? "#d82f42" : "#ff3b4d";
+    ctx.fillRect(part.x * cell + 2, part.y * cell + 2, cell - 4, cell - 4);
+  });
+
+  $("score1").textContent = liveState.p1.score;
+  $("score2").textContent = liveState.p2.score;
+
+  if (solo) {
+    $("gameState").textContent = liveState.running
+      ? "Teste solo • Controle P" + soloPlayer
+      : (liveState.winner ? "P" + liveState.winner + " venceu!" : "Empate!");
+    $("switchPlayer").textContent =
+      soloPlayer === 1 ? "Controlar P2" : "Controlar P1";
+    $("restartSolo").classList.toggle("hidden", liveState.running);
+  } else {
+    $("gameState").textContent = liveState.running
+      ? "Jogando!"
+      : (liveState.winner ? "Jogador " + liveState.winner + " venceu!" : "Empate!");
+  }
+}
+
+function cleanGame() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  if (stopGame) {
+    stopGame();
+    stopGame = null;
+  }
+  inputStops.forEach((stop) => stop());
+  inputStops = [];
+  if (keyHandler) {
+    document.removeEventListener("keydown", keyHandler);
+    keyHandler = null;
+  }
+  document.querySelectorAll("[data-dir]").forEach((button) => {
+    button.onclick = null;
+  });
+  joypadPointerId = null;
+  joypadLastDirection = null;
+  const stick = $("joypadStick");
+  if (stick) stick.style.transform = "translate(-50%, -50%)";
+  liveState = null;
+}
+
+function setDirection(direction) {
+  if (!DIR[direction] || !liveState || !liveState.running) return;
+
+  const controlledPlayer = solo ? soloPlayer : player;
+  const stateKey = "p" + controlledPlayer;
+  const currentDirection = liveState[stateKey]?.dir || "right";
+
+  if (OPP[currentDirection] === direction) return;
+
+  if (solo) {
+    liveState[stateKey].dir = direction;
+  } else {
+    set(inputRef(controlledPlayer), { dir: direction, sentAt: Date.now() })
+      .catch(() => {
+        $("gameState").textContent = "Falha ao enviar comando";
+      });
+  }
+}
+
+function setupControls() {
+  document.querySelectorAll("[data-dir]").forEach((button) => {
+    button.onclick = () => setDirection(button.dataset.dir);
+  });
+
+  applyControlMode();
+
+  keyHandler = (event) => {
+    const directions = {
+      ArrowUp: "up",
+      ArrowDown: "down",
+      ArrowLeft: "left",
+      ArrowRight: "right",
+      w: "up",
+      s: "down",
+      a: "left",
+      d: "right"
+    };
+    const direction = directions[event.key];
+    if (direction && !game.classList.contains("hidden")) {
+      event.preventDefault();
+      setDirection(direction);
+    }
+  };
+  document.addEventListener("keydown", keyHandler);
+}
+
+function moveJoypad(event) {
+  const pad = $("joypadPad");
+  const stick = $("joypadStick");
+  if (!pad || !stick) return;
+
+  const rect = pad.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const dx = event.clientX - centerX;
+  const dy = event.clientY - centerY;
+
+  const radius = rect.width * 0.29;
+  const distance = Math.hypot(dx, dy);
+  const scale = distance > radius ? radius / distance : 1;
+  const knobX = dx * scale;
+  const knobY = dy * scale;
+
+  stick.style.transform =
+    "translate(calc(-50% + " + knobX + "px), calc(-50% + " + knobY + "px))";
+
+  if (distance < rect.width * 0.13) {
+    joypadLastDirection = null;
+    return;
+  }
+
+  const direction = Math.abs(dx) > Math.abs(dy)
+    ? (dx > 0 ? "right" : "left")
+    : (dy > 0 ? "down" : "up");
+
+  if (direction !== joypadLastDirection) {
+    joypadLastDirection = direction;
+    setDirection(direction);
+  }
+}
+
+function bindJoypad() {
+  const pad = $("joypadPad");
+
+  pad.addEventListener("pointerdown", (event) => {
+    if (controlMode !== "joypad") return;
+    event.preventDefault();
+    joypadPointerId = event.pointerId;
+    joypadLastDirection = null;
+    pad.setPointerCapture(event.pointerId);
+    moveJoypad(event);
+  });
+
+  pad.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== joypadPointerId) return;
+    event.preventDefault();
+    moveJoypad(event);
+  });
+
+  const release = (event) => {
+    if (event.pointerId !== joypadPointerId) return;
+    joypadPointerId = null;
+    joypadLastDirection = null;
+    const stick = $("joypadStick");
+    if (stick) stick.style.transform = "translate(-50%, -50%)";
+  };
+
+  pad.addEventListener("pointerup", release);
+  pad.addEventListener("pointercancel", release);
+  pad.addEventListener("lostpointercapture", release);
+}
+
+function startSoloTick() {
+  timer = setInterval(() => {
+    if (!liveState || !liveState.running) return;
+    liveState = advanceState(liveState);
+    drawGame();
+  }, TICK_MS);
+}
+
+function startOnlineTick(stateRef) {
+  timer = setInterval(() => {
+    if (!liveState || !liveState.running) return;
+    liveState = advanceState(liveState);
+    drawGame();
+    set(stateRef, liveState).catch(() => {
+      $("gameState").textContent = "Erro ao sincronizar";
+    });
+  }, TICK_MS);
+}
+
+function initGame() {
+  cleanGame();
+  liveState = initialState();
+  setupControls();
+
+  if (solo) {
+    $("switchPlayer").classList.remove("hidden");
+    $("restartSolo").classList.add("hidden");
+    drawGame();
+    startSoloTick();
+    return;
+  }
+
+  $("switchPlayer").classList.add("hidden");
+  $("restartSolo").classList.add("hidden");
+
+  const stateRef = ref(db, "rooms/" + room + "/game");
+  stopGame = onValue(stateRef, (snapshot) => {
+    liveState = snapshot.val() || initialState();
+    drawGame();
+  });
+
+  if (player === 1) {
+    const stopP1 = onValue(inputRef(1), (snapshot) => {
+      const direction = snapshot.val()?.dir;
+      if (direction && DIR[direction] && liveState?.p1 &&
+          OPP[liveState.p1.dir] !== direction) {
+        liveState.p1.dir = direction;
+      }
+    });
+    const stopP2 = onValue(inputRef(2), (snapshot) => {
+      const direction = snapshot.val()?.dir;
+      if (direction && DIR[direction] && liveState?.p2 &&
+          OPP[liveState.p2.dir] !== direction) {
+        liveState.p2.dir = direction;
+      }
+    });
+    inputStops.push(stopP1, stopP2);
+
+    set(stateRef, initialState())
+      .then(() => startOnlineTick(stateRef))
+      .catch(() => {
+        $("gameState").textContent = "Erro ao iniciar partida";
+      });
+  }
+}
+
+function beginGame() {
+  gameStarted = true;
+  show(game);
+  $("gameRoom").textContent = solo ? "Modo solo" : "Sala " + room;
+  initGame();
+}
+
+function resetSolo() {
+  cleanGame();
+  solo = true;
+  soloPlayer = 1;
+  gameStarted = true;
+  $("gameState").textContent = "Preparando teste...";
+  $("switchPlayer").textContent = "Controlar P2";
+  liveState = initialState();
+  setupControls();
+  drawGame();
+  startSoloTick();
+}
+
+function resetLocal() {
+  cleanGame();
+  if (stopRoom) {
+    stopRoom();
+    stopRoom = null;
+  }
+  room = "";
+  player = 0;
+  solo = false;
+  soloPlayer = 1;
+  gameStarted = false;
+  $("switchPlayer").classList.add("hidden");
+  $("restartSolo").classList.add("hidden");
+  show(home);
+  statusText.textContent = "";
+}
+
+async function enterRoom(create) {
+  const roomSnapshot = await get(roomRef());
+
+  if (create) {
+    if (roomSnapshot.exists()) {
+      room = makeCode();
+      return enterRoom(true);
+    }
+    await set(roomRef(), {
+      status: "waiting",
+      player1: { connected: true }
+    });
+  } else {
+    if (!roomSnapshot.exists()) {
+      fail("Sala não encontrada.");
+      return;
+    }
+    if (roomSnapshot.val().player2) {
+      fail("Essa sala já está cheia.");
+      return;
+    }
+    await update(roomRef(), {
+      player2: { connected: true },
+      status: "ready"
+    });
+  }
+
+  const disconnectRef = player === 1 ? roomRef() : playerRef(2);
+  await onDisconnect(disconnectRef).remove();
+
+  $("roomCode").textContent = room;
+  $("gameRoom").textContent = "Sala " + room;
+  show(lobby);
+  watchRoom();
+}
+
+function watchRoom() {
+  if (stopRoom) stopRoom();
+
+  stopRoom = onValue(roomRef(), (snapshot) => {
+    if (!snapshot.exists()) {
+      resetLocal();
+      return;
+    }
+
+    const value = snapshot.val();
+    $("p1State").textContent = value.player1 ? "Conectado!" : "Desconectado";
+    $("p2State").textContent = value.player2 ? "Conectado!" : "Aguardando...";
+    $("lobbyStatus").textContent = value.status === "ready"
+      ? "Os dois jogadores estão conectados!"
+      : "Envie o código para seu irmão.";
+
+    $("startGame").classList.toggle(
+      "hidden",
+      !(player === 1 && value.status === "ready")
+    );
+
+    if (value.status === "playing" && !gameStarted) {
+      beginGame();
+    }
+  });
+}
+
+async function leave() {
+  const oldRoom = room;
+  const oldPlayer = player;
+
+  cleanGame();
+  if (stopRoom) {
+    stopRoom();
+    stopRoom = null;
+  }
+
+  try {
+    if (oldRoom && oldPlayer === 1) {
+      await remove(ref(db, "rooms/" + oldRoom));
+    } else if (oldRoom && oldPlayer === 2) {
+      await update(ref(db, "rooms/" + oldRoom), {
+        player2: null,
+        "input/player2": null,
+        game: null,
+        status: "waiting"
+      });
+    }
+  } catch (error) {
+    console.warn("Não foi possível limpar a sala:", error);
+  }
+
+  resetLocal();
+}
+
+$("showJoin").onclick = () => {
+  $("joinBox").classList.toggle("hidden");
+  $("roomInput").focus();
+};
+
+$("createRoom").onclick = async () => {
+  try {
+    cleanGame();
+    room = makeCode();
+    player = 1;
+    solo = false;
+    await enterRoom(true);
+  } catch (error) {
+    fail("Não foi possível criar a sala. Verifique o Firebase.");
+    console.error(error);
+  }
+};
+
+$("joinRoom").onclick = async () => {
+  const code = $("roomInput").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) {
+    fail("Digite um código de 6 caracteres.");
+    return;
+  }
+
+  try {
+    cleanGame();
+    room = code;
+    player = 2;
+    solo = false;
+    await enterRoom(false);
+  } catch (error) {
+    fail("Não foi possível entrar. Verifique o Firebase.");
+    console.error(error);
+  }
+};
+
+$("soloGame").onclick = () => {
+  try {
+    cleanGame();
+    if (stopRoom) {
+      stopRoom();
+      stopRoom = null;
+    }
+    room = "";
+    player = 1;
+    solo = true;
+    soloPlayer = 1;
+    gameStarted = false;
+    $("switchPlayer").textContent = "P1 ↔ P2";
+    $("switchPlayer").classList.remove("hidden");
+    $("restartSolo").classList.add("hidden");
+    show(game);
+    $("gameRoom").textContent = "Modo solo";
+    beginGame();
+  } catch (error) {
+    console.error(error);
+    fail("Não foi possível iniciar o modo solo.");
+    show(home);
+  }
+};
+
+$("switchPlayer").onclick = () => {
+  if (!solo || !liveState || !liveState.running) return;
+  soloPlayer = soloPlayer === 1 ? 2 : 1;
+  drawGame();
+};
+
+$("switchControl").onclick = () => {
+  controlMode = controlMode === "buttons" ? "joypad" : "buttons";
+  joypadPointerId = null;
+  joypadLastDirection = null;
+  applyControlMode();
+};
+
+$("restartSolo").onclick = resetSolo;
+$("startGame").onclick = () => {
+  update(roomRef(), { status: "playing" }).catch(() => {
+    fail("Não foi possível iniciar a partida.");
+  });
+};
+$("leaveRoom").onclick = leave;
+$("backHome").onclick = leave;
+
+show(home);
+applyControlMode();
+bindJoypad();
+
+// Pede tela cheia na primeira interação, que é uma exigência dos navegadores.
+let fullscreenActive = false;
+async function requestImmersiveMode() {
+  const root = document.documentElement;
+
+  if (!document.fullscreenElement && root.requestFullscreen) {
+    try {
+      await root.requestFullscreen({ navigationUI: "hide" });
+      fullscreenActive = true;
+    } catch (error) {
+      // O navegador pode bloquear fullscreen em abas comuns.
+    }
+  }
+
+}
+
+document.addEventListener("fullscreenchange", () => {
+  fullscreenActive = Boolean(document.fullscreenElement);
+});
+document.addEventListener("pointerdown", requestImmersiveMode);
+document.addEventListener("contextmenu", (event) => event.preventDefault());
+document.addEventListener("dragstart", (event) => event.preventDefault());
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js?v=5", { updateViaCache: "none" }).catch(() => {});
+  });
+}

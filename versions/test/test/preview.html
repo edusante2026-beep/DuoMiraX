@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#080d13">
+  <title>DuoMiraX — Teste de HUD</title>
+  <link rel="stylesheet" href="preview.css?v=1">
+  <script src="preview.js?v=1" defer></script>
+</head>
+<body>
+  <main class="preview-app">
+    <header class="preview-header">
+      <a class="back-link" href="index.html">← HUDs</a>
+      <div class="preview-heading">
+        <span class="eyebrow">TESTE DE VERSÃO</span>
+        <strong id="versionTitle">Carregando HUD...</strong>
+      </div>
+      <div class="preview-actions"><button type="button" id="fullscreenPreview" class="fullscreen-button">⛶ Tela cheia</button><div class="preview-actions"><button type="button" id="practicalTest" class="fullscreen-button">▶ Ver na prática</button><button type="button" id="fullscreenTest" class="fullscreen-button">⛶ Tela cheia</button><span class="branch-tag">TEST</span></div></div>
+    </header>
+    <nav class="mode-grid" aria-label="Quatro modos de HUD">
+      <button type="button" data-mode="portrait-closed" class="active"><strong>EM PÉ</strong><small>SEM CÓDIGO</small></button>
+      <button type="button" data-mode="portrait-open"><strong>EM PÉ</strong><small>COM CÓDIGO</small></button>
+      <button type="button" data-mode="landscape-closed"><strong>DEITADO</strong><small>SEM CÓDIGO</small></button>
+      <button type="button" data-mode="landscape-open"><strong>DEITADO</strong><small>COM CÓDIGO</small></button>
+    </nav>
+    <section class="preview-stage" id="previewStage">
+      <iframe id="gamePreview" src="../index.html" title="Prévia interativa do HUD selecionado" loading="eager"></iframe>
+      <div class="loading-layer" id="loadingLayer">Carregando a versão selecionada...</div>
+    </section>
+    <footer class="preview-footer">Você também pode abrir o campo de código diretamente dentro da prévia.</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="DuoMiraX">
+  <link rel="manifest" href="manifest.webmanifest?v=5">
+  <title>DuoMiraX | Snake Duel</title>
+  <link rel="stylesheet" href="style.css?v=19">
+</head>
+<body>
+  <div id="fullscreenGate">
+    <div class="fullscreen-gate-card">
+      <span class="eyebrow">DUOMIRAX</span>
+      <h1>Tela cheia necessária</h1>
+      <p>Para usar o jogo, entre em tela cheia. O menu e os controles ficam bloqueados até lá.</p>
+      <button id="enterFullscreen">Entrar em tela cheia</button>
+    </div>
+  </div>
+
+  <div id="orientationGate" class="orientation-gate hidden">
+    <div class="orientation-gate-card">
+      <span class="eyebrow">DUOMIRAX</span>
+      <h1>Use o celular em pé</h1>
+      <p>O DuoMiraX agora funciona somente no modo retrato. Gire o celular para continuar.</p>
+      <div class="orientation-icon" aria-hidden="true">↕</div>
+    </div>
+  </div>
+
+  <main class="app">
+    <header class="site-header">
+      <div class="logo">Duo<span>MiraX</span></div>
+      <div class="site-tag">JOGUE JUNTO · SNAKE DUEL</div>
+    </header>
+
+    <section class="screen-card portal-screen main-menu-screen" id="mainMenu">
+      <div class="portal-content">
+        <div class="portal-heading">
+          <span class="eyebrow">MENU PRINCIPAL</span>
+          <h1>DuoMiraX</h1>
+          <p>Escolha o que deseja acessar.</p>
+        </div>
+
+        <div class="portal-actions">
+          <button id="openSnake" class="portal-option portal-primary">
+            <span class="portal-icon">🐍</span>
+            <span class="portal-copy">
+              <strong>Snake Duel</strong>
+              <small>Jogar o jogo da cobra</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+
+          <button id="openBomberman" class="portal-option">
+            <span class="portal-icon">💣</span>
+            <span class="portal-copy">
+              <strong>Bomberman</strong>
+              <small>Battle Royale clássico</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+
+          <button id="openSettings" class="portal-option">
+            <span class="portal-icon">⚙</span>
+            <span class="portal-copy">
+              <strong>Configurações</strong>
+              <small>Opções do DuoMiraX</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen-card home-screen bomberman-screen hidden" id="bomberman">
+      <div class="home-intro">
+        <span class="eyebrow">JOGO EM DESTAQUE</span>
+        <h1>Bomberman</h1>
+        <p class="home-description">Coloque bombas, abra caminho pelos blocos e tente vencer o outro jogador. Jogue com outra pessoa ou teste os dois jogadores no mesmo aparelho.</p>
+        <div class="feature-list">
+          <span><i class="feature-dot green-dot"></i> 2 jogadores</span>
+          <span><i class="feature-dot blue-dot"></i> Multiplayer online</span>
+          <span><i class="feature-dot red-dot"></i> Modo solo</span>
+        </div>
+      </div>
+
+      <div class="home-menu">
+        <button id="backBomberman" class="page-back">← Menu principal</button>
+        <div class="menu-actions">
+          <button id="createBombermanRoom" class="menu-option primary">
+            <span class="option-icon">＋</span>
+            <span class="option-copy">
+              <strong>Criar sala</strong>
+              <small>Comece uma partida multiplayer</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+
+          <button id="showBombermanJoin" class="menu-option secondary">
+            <span class="option-icon">⇥</span>
+            <span class="option-copy">
+              <strong>Entrar em uma sala</strong>
+              <small>Use o código de outro jogador</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+
+          <div id="bombermanJoinBox" class="join-box hidden">
+            <label for="bombermanRoomInput">Código da sala</label>
+            <div class="join-row">
+              <input id="bombermanRoomInput" maxlength="6" placeholder="EX: A1B2C3" autocomplete="off" inputmode="text">
+              <button id="joinBombermanRoom" class="primary join-button">Entrar</button>
+            </div>
+          </div>
+
+          <button id="startBombermanGame" class="menu-option solo-option secondary">
+            <span class="option-icon">⌁</span>
+            <span class="option-copy">
+              <strong>Testar sozinho</strong>
+              <small>Alterne entre P1 e P2 no mesmo aparelho</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+        </div>
+        <p id="bombermanStatus" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+        <section class="screen-card bomberman-play-screen hidden" id="bombermanPlay">
+      <div class="bomberman-play-header">
+        <div>
+          <span class="eyebrow">DUOMIRAX · BOMBERMAN 5</span>
+          <h1 id="bmGameTitle">Teste local</h1>
+        </div>
+        <div class="bomberman-header-actions">
+          <button id="restartBomberman" class="bomberman-small-button">↻ Reiniciar</button>
+          <button id="backBombermanGame" class="bomberman-small-button">← Voltar</button>
+        </div>
+      </div>
+
+      <div class="bomberman-scoreline">
+        <div class="bomberman-player-score p1">
+          <strong>JOGADOR 1</strong><span id="bmPlayer1Lives">1 vida</span>
+          <small id="bmPlayer1Stats">B 1 · F 2 · S 4.0</small>
+        </div>
+        <div class="bomberman-player-score p2">
+          <strong>JOGADOR 2</strong><span id="bmPlayer2Lives">1 vida</span>
+          <small id="bmPlayer2Stats">B 1 · F 2 · S 4.0</small>
+        </div>
+        <div class="bomberman-round-info">
+          <strong id="bmTimer">3:00</strong><span id="bmStatus">Estágio 1 · Arena clássica</span>
+        </div>
+      </div>
+
+      <div class="bomberman-game-layout">
+        <div class="bomberman-arena">
+          <canvas id="bombermanBoard" width="624" height="528" aria-label="Arena clássica de Bomberman para dois jogadores"></canvas>
+        </div>
+
+        <section class="bm-touch-panel" aria-label="Controles de toque do Bomberman">
+          <div class="bm-touch-toolbar">
+            <button id="bmSwitchPlayer" class="bm-tool-button">Controlar P2</button>
+            <button id="bmSwitchControl" class="bm-tool-button">Usar joystick</button>
+          </div>
+          <div class="bm-touch-controls">
+            <div id="bmDpadControl" class="bm-dpad-control">
+              <button class="bm-up" data-bm-dir="up" aria-label="Mover para cima">▲</button>
+              <div class="bm-dpad-row">
+                <button class="bm-left" data-bm-dir="left" aria-label="Mover para esquerda">◀</button>
+                <button class="bm-down" data-bm-dir="down" aria-label="Mover para baixo">▼</button>
+                <button class="bm-right" data-bm-dir="right" aria-label="Mover para direita">▶</button>
+              </div>
+            </div>
+            <div id="bmJoypadControl" class="joypadControls hidden">
+              <div id="bmJoypadPad" class="joypadPad" role="group" aria-label="Joystick direcional do Bomberman">
+                <div class="joypadMark up"></div><div class="joypadMark right"></div>
+                <div class="joypadMark down"></div><div class="joypadMark left"></div>
+                <div id="bmJoypadStick" class="joypadStick"></div>
+              </div>
+              <span class="joypadLabel">Deslize para mover</span>
+            </div>
+            <div class="bm-action-buttons">
+              <button id="bmBombButton" class="bm-action-button bm-bomb-action">💣 Bomba P1</button>
+              <button id="bmActionButton" class="bm-action-button">AÇÃO P1</button>
+            </div>
+          </div>
+          <p class="bomberman-footnote">Alterne entre setas e joystick. No modo local, escolha P1 ou P2. Teclado: P1 setas + Espaço/Shift direito; P2 WASD + Ctrl/E.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="screen-card home-screen hidden" id="home">
+      <div class="home-intro">
+        <span class="eyebrow">JOGO EM DESTAQUE</span>
+        <h1>Snake Duel</h1>
+        <p class="home-description">Duas cobras, uma arena e uma disputa. Jogue com outra pessoa ou teste os dois jogadores no mesmo celular.</p>
+        <div class="feature-list">
+          <span><i class="feature-dot green-dot"></i> 2 jogadores</span>
+          <span><i class="feature-dot blue-dot"></i> Multiplayer online</span>
+          <span><i class="feature-dot red-dot"></i> Modo solo</span>
+        </div>
+      </div>
+
+      <div class="home-menu">
+        <button id="backMainMenu" class="page-back">← Menu principal</button>
+        <div class="menu-actions">
+          <button id="createRoom" class="menu-option primary">
+            <span class="option-icon">＋</span>
+            <span class="option-copy">
+              <strong>Criar sala</strong>
+              <small>Comece uma partida multiplayer</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+
+          <button id="showJoin" class="menu-option secondary">
+            <span class="option-icon">⇥</span>
+            <span class="option-copy">
+              <strong>Entrar em uma sala</strong>
+              <small>Use o código de outro jogador</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+
+          <div id="joinBox" class="join-box hidden">
+            <label for="roomInput">Código da sala</label>
+            <div class="join-row">
+              <input id="roomInput" maxlength="6" placeholder="EX: A1B2C3" autocomplete="off" inputmode="text">
+              <button id="joinRoom" class="primary join-button">Entrar</button>
+            </div>
+          </div>
+
+          <button id="soloGame" class="menu-option solo-option secondary">
+            <span class="option-icon">⌁</span>
+            <span class="option-copy">
+              <strong>Testar sozinho</strong>
+              <small>Alterne entre P1 e P2 no mesmo aparelho</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="screen-card portal-screen settings-screen hidden" id="settings">
+      <div class="settings-content">
+        <span class="eyebrow">DUOMIRAX</span>
+        <h1>Configurações</h1>
+        <div class="settings-color-options">
+          <label class="settings-color-card" for="myColorInput">
+            <span class="settings-color-chip my-color-chip">EU</span>
+            <span class="settings-color-copy">
+              <strong>Sua cor</strong>
+              <small>Cor da sua cobra, seja P1 ou P2</small>
+            </span>
+            <input id="myColorInput" type="color" value="#00e676" aria-label="Escolher minha cor">
+          </label>
+        </div>
+        <p class="settings-note">Sua cor fica salva neste aparelho e acompanha você no multiplayer. Se o outro jogador não escolher uma cor, a cobra dele mantém a cor padrão.</p>
+        <button id="backSettings" class="page-back">← Voltar ao menu principal</button>
+      </div>
+    </section>
+
+    <section class="screen-card lobby-screen hidden" id="lobby">
+      <div class="lobby-top">
+        <div>
+          <span class="eyebrow">MULTIPLAYER</span>
+          <h1 id="lobbyTitle">Sala de jogo</h1>
+          <p id="lobbyStatus" class="muted">Aguardando o segundo jogador...</p>
+        </div>
+        <div class="room-code-card">
+          <span>CÓDIGO DA SALA</span>
+          <strong id="roomCode">------</strong>
+          <small>Compartilhe com seu amigo</small>
+        </div>
+      </div>
+
+      <div class="players">
+        <div class="player p1">
+          <div class="player-avatar">P1</div>
+          <div class="player-info">
+            <b>Jogador 1</b>
+            <span id="p1State">Você</span>
+          </div>
+          <span class="connection-dot"></span>
+        </div>
+        <div class="player p2">
+          <div class="player-avatar">P2</div>
+          <div class="player-info">
+            <b>Jogador 2</b>
+            <span id="p2State">Aguardando...</span>
+          </div>
+          <span class="connection-dot"></span>
+        </div>
+      </div>
+
+      <div class="lobby-actions">
+        <button id="startGame" class="primary large-action hidden"><span id="startGameLabel">Começar partida</span> <span>→</span></button>
+        <button id="leaveRoom" class="secondary large-action">Sair da sala</button>
+      </div>
+    </section>
+
+    <section class="game-screen hidden" id="game">
+      <div class="game-topbar">
+        <div class="game-identity">
+          <span class="eyebrow">DUOMIRAX · SNAKE DUEL</span>
+          <strong id="gameRoom">Modo de jogo</strong>
+        </div>
+
+        <div class="scoreboard" aria-label="Placar">
+          <div class="score-card p1-score">
+            <span class="score-player">JOGADOR 1 <b>P1</b></span>
+            <strong id="score1">0</strong>
+          </div>
+          <div class="score-versus">VS</div>
+          <div class="score-card p2-score">
+            <span class="score-player">JOGADOR 2 <b>P2</b></span>
+            <strong id="score2">0</strong>
+          </div>
+        </div>
+
+        <div class="game-status">
+          <span class="status-light"></span>
+          <span id="gameState">Conectando...</span>
+        </div>
+      </div>
+
+      <div class="play-layout">
+        <aside class="control-panel">
+          <div class="panel-heading">
+            <span>CONTROLES</span>
+            <small>Movimento</small>
+          </div>
+
+          <div id="buttonControls" class="dpad-control">
+            <button data-dir="up" aria-label="Mover para cima">▲</button>
+            <div class="dpad-row">
+              <button data-dir="left" aria-label="Mover para esquerda">◀</button>
+              <button data-dir="down" aria-label="Mover para baixo">▼</button>
+              <button data-dir="right" aria-label="Mover para direita">▶</button>
+            </div>
+          </div>
+
+          <div id="joypadControls" class="joypadControls hidden">
+            <div id="joypadPad" class="joypadPad" role="group" aria-label="Joystick direcional">
+              <div class="joypadMark up"></div>
+              <div class="joypadMark right"></div>
+              <div class="joypadMark down"></div>
+              <div class="joypadMark left"></div>
+              <div id="joypadStick" class="joypadStick"></div>
+            </div>
+            <span class="joypadLabel">Deslize para mover</span>
+          </div>
+
+          <p class="control-help">Use os botões ou o joystick para guiar sua cobra.</p>
+
+          <div class="dev-actions">
+            <span class="dev-title">DEV</span>
+            <button id="switchPlayer" class="dev-button hidden"><span>⇄</span> P1 ↔ P2</button>
+            <button id="switchControl" class="dev-button"><span>⌖</span> Trocar controle</button>
+            <button id="restartSolo" class="dev-button hidden"><span>↻</span> Reiniciar</button>
+            <button id="backHome" class="dev-button exit-dev"><span>←</span> Sair</button>
+          </div>
+        </aside>
+
+        <div class="arena-panel">
+          <div class="arena-heading">
+            <span>ARENA</span>
+            <small>18 × 18</small>
+          </div>
+          <canvas id="board" width="360" height="360" aria-label="Tabuleiro quadrado do Snake"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/fullscreen.js?v=1"></script>
+  <script type="module" src="js/app.js?v=18"></script>
+</body>
+</html>

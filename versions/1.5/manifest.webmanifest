@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "DuoMiraX",
+  "short_name": "DuoMiraX",
+  "description": "Jogue Snake Duel com outra pessoa ou teste sozinho.",
+  "start_url": "./?v=5",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "./assets/duomirax-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

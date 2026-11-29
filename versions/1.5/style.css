@@ -1,0 +1,2422 @@
+:root {
+  --bg: #080d13;
+  --panel: #111a24;
+  --panel-raised: #172330;
+  --panel-soft: #0d151e;
+  --line: #293847;
+  --text: #f3f7fb;
+  --muted: #a3b0bd;
+  --muted-2: #718294;
+  --green: #00e676;
+  --green-dark: #0a3c2b;
+  --red: #ff5265;
+  --red-dark: #421e29;
+  --blue: #58adff;
+  --p1-color: #00e676;
+  --p2-color: #ff3b4d;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, #152332 0%, transparent 58%),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+button, input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font: inherit;
+}
+button {
+  color: var(--text);
+  background: #1c2a38;
+  font-weight: 750;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .12s ease, filter .12s ease, border-color .12s ease, background .12s ease;
+}
+button:active {
+  transform: scale(.985);
+  filter: brightness(1.16);
+}
+button:focus-visible, input:focus-visible {
+  outline: 3px solid #58adff;
+  outline-offset: 2px;
+}
+input {
+  min-width: 0;
+  padding: 0 14px;
+  background: #09111a;
+  color: var(--text);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.app {
+  position: relative;
+  width: 100vw;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 14px clamp(14px, 3vw, 42px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+}
+.site-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 1180px);
+  margin: 0 auto;
+}
+.logo {
+  font-size: clamp(26px, 4vh, 36px);
+  line-height: 1;
+  font-weight: 950;
+  letter-spacing: -1.8px;
+}
+.logo span { color: var(--green); }
+.site-tag {
+  color: var(--muted-2);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.eyebrow {
+  display: inline-block;
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.7px;
+}
+h1, h2, p { margin-top: 0; }
+h1 {
+  margin-bottom: 12px;
+  font-size: clamp(32px, 6vh, 54px);
+  line-height: 1.02;
+  letter-spacing: -1.4px;
+}
+h2 { margin-bottom: 8px; }
+p { margin-bottom: 8px; }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+
+/* Main menu */
+.screen-card {
+  border: 1px solid #2b3b4b;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #172432, #101923 68%);
+  box-shadow: 0 24px 70px #0007;
+}
+.home-screen {
+  width: min(100%, 1000px);
+  min-height: min(68vh, 480px);
+  max-height: calc(100dvh - 78px);
+  padding: clamp(22px, 4vw, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, .95fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 52px);
+}
+.home-intro {
+  padding: 8px 0;
+}
+.home-intro h1 {
+  margin: 12px 0;
+  font-size: clamp(42px, 7vh, 66px);
+}
+.home-description {
+  max-width: 440px;
+  color: #b3c0cc;
+  font-size: clamp(15px, 2vh, 18px);
+  line-height: 1.6;
+}
+.feature-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 26px;
+}
+.feature-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c2ced8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.feature-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.green-dot { background: var(--green); box-shadow: 0 0 10px #00e67688; }
+.blue-dot { background: var(--blue); box-shadow: 0 0 10px #58adff88; }
+.red-dot { background: var(--red); box-shadow: 0 0 10px #ff526588; }
+.home-menu {
+  width: 100%;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid #2a3a49;
+  border-radius: 20px;
+  background: #0a121b88;
+}
+.menu-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.menu-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.menu-actions {
+  display: grid;
+  gap: 10px;
+}
+.menu-option {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 10px 14px;
+  text-align: left;
+  border-radius: 15px;
+}
+.menu-option.primary {
+  color: #06130c;
+  background: linear-gradient(135deg, #00e676, #00c96b);
+  border-color: #00e676;
+  box-shadow: 0 8px 22px #00e67622;
+}
+.menu-option.secondary {
+  background: #1a2937;
+}
+.menu-option:hover {
+  border-color: #6992b5;
+  filter: brightness(1.08);
+}
+.option-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ffffff18;
+  font-size: 25px;
+  line-height: 1;
+}
+.secondary .option-icon {
+  color: #9fcfff;
+  background: #58adff18;
+}
+.solo-option .option-icon {
+  color: #9cf5c7;
+  background: #00e67618;
+}
+.option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.option-copy strong {
+  font-size: 15px;
+  font-weight: 850;
+}
+.option-copy small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: .76;
+}
+.option-arrow {
+  font-size: 28px;
+  line-height: 1;
+}
+.join-box {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid #314354;
+  border-radius: 14px;
+  background: #080f17;
+}
+.join-box label {
+  color: #afbdca;
+  font-size: 12px;
+  font-weight: 800;
+}
+.join-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 8px;
+}
+#roomInput {
+  min-height: 48px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-weight: 850;
+}
+.join-button {
+  min-height: 48px;
+}
+.status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: var(--red);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Lobby */
+.lobby-screen {
+  width: min(100%, 820px);
+  max-height: calc(100dvh - 72px);
+  padding: clamp(22px, 4vw, 42px);
+}
+.lobby-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+.lobby-top h1 {
+  margin: 9px 0 8px;
+  font-size: clamp(30px, 5vh, 44px);
+}
+.lobby-top p {
+  margin: 0;
+  font-size: 14px;
+}
+.room-code-card {
+  min-width: 210px;
+  padding: 16px 20px;
+  border: 1px solid #31506c;
+  border-radius: 16px;
+  background: #0a1724;
+  text-align: center;
+}
+.room-code-card span,
+.room-code-card small {
+  display: block;
+  color: #9fb3c5;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1.2px;
+}
+.room-code-card strong {
+  display: block;
+  margin: 7px 0 5px;
+  color: var(--blue);
+  font-size: clamp(28px, 5vh, 40px);
+  font-weight: 950;
+  letter-spacing: 5px;
+}
+.room-code-card small {
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 26px 0;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #2b3a48;
+  border-left: 4px solid;
+  border-radius: 16px;
+  background: #0c151e;
+}
+.player.p1 { border-left-color: var(--p1-color); }
+.player.p2 { border-left-color: var(--p2-color); }
+.player-avatar {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  border-radius: 15px;
+  font-size: 17px;
+  font-weight: 950;
+}
+.p1 .player-avatar {
+  color: var(--p1-color);
+  background: color-mix(in srgb, var(--p1-color) 12%, transparent);
+}
+.p2 .player-avatar {
+  color: var(--p2-color);
+  background: color-mix(in srgb, var(--p2-color) 12%, transparent);
+}
+.player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.player-info b { font-size: 15px; }
+.player-info span { color: var(--muted); font-size: 12px; }
+.connection-dot {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #738294;
+}
+.lobby-actions {
+  display: flex;
+  gap: 10px;
+}
+.large-action {
+  min-height: 56px;
+  padding: 10px 18px;
+  font-size: 15px;
+}
+#startGame {
+  color: #06130c;
+  background: var(--green);
+  border-color: var(--green);
+}
+#startGame span { margin-left: 8px; font-size: 20px; }
+#leaveRoom { max-width: 220px; }
+
+/* In-game HUD */
+body.in-game .site-header { display: none; }
+
+.game-screen {
+  width: min(100%, 1280px);
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+.game-topbar {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(120px, .75fr) auto minmax(120px, .75fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 6px 12px;
+  border: 1px solid #293a49;
+  border-radius: 15px;
+  background: #111d28;
+}
+.game-identity { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.game-identity .eyebrow { font-size:8px; }
+.game-identity strong { overflow:hidden; color:#e5edf4; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.scoreboard { display:flex; align-items:center; justify-content:center; gap:7px; }
+.score-card {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  min-width:100px; padding:5px 9px; border:1px solid; border-radius:11px;
+}
+.p1-score {
+  border-color: color-mix(in srgb, var(--p1-color) 35%, transparent);
+  background: color-mix(in srgb, var(--p1-color) 8%, transparent);
+}
+.p2-score {
+  border-color: color-mix(in srgb, var(--p2-color) 35%, transparent);
+  background: color-mix(in srgb, var(--p2-color) 8%, transparent);
+}
+.score-player { display:flex; flex-direction:column; gap:2px; font-size:8px; font-weight:900; letter-spacing:.5px; }
+.score-player b { font-size:9px; }
+.p1-score .score-player { color:var(--p1-color); }
+.p2-score .score-player { color:var(--p2-color); }
+.score-card strong { font-size:24px; line-height:1; font-weight:950; font-variant-numeric:tabular-nums; }
+.p1-score strong { color:var(--p1-color); }
+.p2-score strong { color:var(--p2-color); }
+.score-versus { color:#728397; font-size:9px; font-weight:950; }
+.game-status {
+  display:inline-flex; align-items:center; justify-self:end; gap:6px;
+  max-width:100%; padding:7px 10px; border:1px solid #314354; border-radius:999px;
+  background:#0a141e; color:#c2cfda; font-size:10px; font-weight:800;
+}
+.status-light { width:7px; height:7px; flex:0 0 auto; border-radius:50%; background:var(--green); box-shadow:0 0 8px #00e67680; }
+
+.play-layout {
+  flex:1 1 auto;
+  display:grid;
+  grid-template-columns: minmax(145px, 190px) minmax(0, 1fr);
+  align-items:stretch;
+  gap:12px;
+  min-height:0;
+}
+.control-panel {
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:14px;
+  padding:12px;
+  border:1px solid #293a49;
+  border-radius:16px;
+  background:#111d28;
+}
+.arena-panel {
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  border:1px solid #293a49;
+  border-radius:16px;
+  padding:6px;
+  background:radial-gradient(circle at center,#1b2a38 0%,#0f1822 72%);
+}
+.arena-heading {
+  display:flex; justify-content:space-between; align-items:center;
+  width:min(100%, 760px); color:#b6c5d2; font-size:9px; font-weight:900; letter-spacing:1px;
+}
+.arena-heading small { color:#75879a; font-size:9px; letter-spacing:0; }
+
+#board {
+  display:block;
+  width:min(100%, 78vh, 72vw, 680px);
+  height:auto;
+  aspect-ratio:1 / 1;
+  flex:0 1 auto;
+  margin:0 auto;
+  border:2px solid #35495d;
+  border-radius:12px;
+  background:#080c10;
+  image-rendering:pixelated;
+  box-shadow:0 12px 32px #0008,0 0 0 5px #ffffff05;
+}
+
+/* PC keyboard-style arrows */
+.dpad-control, .joypadControls {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:100%;
+  touch-action:none;
+}
+.dpad-control button, .joypad-unused-button {
+  width:52px;
+  min-height:52px;
+  padding:0;
+  border:1px solid #40566b;
+  border-radius:10px;
+  background:#1d3042;
+  color:#eef6fc;
+  font-size:20px;
+  box-shadow:0 3px 0 #080f16;
+}
+.dpad-row, .joypad-unused-row { display:flex; gap:6px; }
+.dpad-control button:active, .joypad-unused-button:active {
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #080f16;
+}
+.joypadLabel {
+  color:var(--muted-2);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+}
+.control-help {
+  max-width:160px;
+  margin:0;
+  color:var(--muted);
+  font-size:9px;
+  line-height:1.4;
+  text-align:center;
+}
+
+/* Compact developer controls */
+.dev-actions {
+  width:100%;
+  padding-top:10px;
+  border-top:1px solid #263746;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+}
+.dev-title {
+  grid-column:1 / -1;
+  color:#66798b;
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:1.5px;
+  text-align:center;
+}
+.dev-button {
+  min-height:34px;
+  padding:5px 7px;
+  border:1px solid #304252;
+  border-radius:8px;
+  background:#162532;
+  color:#9fb0bf;
+  font-size:9px;
+  font-weight:800;
+}
+.dev-button span { margin-right:4px; color:#7eb7e8; }
+.exit-dev { color:#d99aa4; border-color:#493039; background:#21161b; }
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .app { padding:6px 10px; gap:7px; }
+  .game-screen { gap:6px; }
+  .game-topbar { min-height:50px; padding:4px 8px; }
+  .play-layout { grid-template-columns:minmax(130px,175px) minmax(0,1fr); gap:8px; }
+  .control-panel { padding:7px; gap:8px; }
+  #board { width:min(100%,82vh,72vw,560px); }
+  .dpad-control button,.joypad-unused-button { width:45px; min-height:45px; font-size:18px; }
+  .dpad-row,.joypad-unused-row { gap:4px; }
+  .dev-actions { padding-top:6px; gap:4px; }
+  .dev-button { min-height:29px; font-size:8px; padding:3px 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .app { padding-left:6px; padding-right:6px; }
+  .game-topbar { grid-template-columns:minmax(80px,1fr) auto minmax(80px,1fr); gap:6px; }
+  .score-card { min-width:88px; padding:4px 7px; }
+  .score-card strong { font-size:21px; }
+  .play-layout { grid-template-columns:minmax(112px,150px) minmax(0,1fr); gap:6px; }
+  .control-panel { padding:6px; gap:7px; }
+  #board { width:min(100%,84vh,74vw,500px); }
+  .dpad-control button,.joypad-unused-button { width:42px; min-height:42px; font-size:17px; }
+  .dpad-row,.joypad-unused-row { gap:3px; }
+  .control-help { font-size:8px; }
+  .dev-button { min-height:27px; font-size:7px; }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .app { padding-top:4px; padding-bottom:4px; gap:4px; }
+  .game-screen { gap:4px; }
+  .game-topbar { min-height:43px; padding:3px 6px; }
+  .play-layout { grid-template-columns:minmax(100px,132px) minmax(0,1fr); gap:5px; }
+  .control-panel { padding:4px; gap:5px; }
+  .dpad-control button,.joypad-unused-button { width:38px; min-height:38px; }
+  .dev-button { min-height:24px; font-size:7px; }
+  #board { width:min(100%,85vh,75vw,460px); }
+}
+
+@media (display-mode: fullscreen), (display-mode: standalone) {
+  html, body, .app {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+
+/* Menu principal com o layout do print enviado */
+@media (min-width: 701px) and (orientation: landscape) {
+  .app {
+    width: 100vw;
+    padding: 24px clamp(16px, 1.7vw, 28px);
+    gap: 18px;
+    justify-content: flex-start;
+  }
+
+  .site-header {
+    width: 100%;
+    max-width: 1700px;
+  }
+
+  .logo {
+    font-size: clamp(34px, 6.4vh, 46px);
+    letter-spacing: -2.5px;
+  }
+
+  .site-tag {
+    font-size: 16px;
+    letter-spacing: 2px;
+  }
+
+  .home-screen {
+    width: min(100%, 1700px);
+    min-height: min(83vh, 600px);
+    max-height: calc(100dvh - 110px);
+    padding: clamp(26px, 3vw, 42px);
+    grid-template-columns: minmax(0, 1.05fr) minmax(480px, 1fr);
+    gap: clamp(30px, 3.2vw, 54px);
+    border-radius: 44px;
+  }
+
+  .home-intro {
+    padding: 8px 0;
+  }
+
+  .home-intro > .eyebrow {
+    font-size: 20px;
+    letter-spacing: 2.5px;
+  }
+
+  .home-intro h1 {
+    margin: 18px 0;
+    font-size: clamp(48px, 8.8vh, 66px);
+    letter-spacing: -2.5px;
+  }
+
+  .home-description {
+    max-width: 740px;
+    font-size: clamp(19px, 3.5vh, 27px);
+    line-height: 1.5;
+  }
+
+  .feature-list {
+    gap: 12px 18px;
+    margin-top: 32px;
+  }
+
+  .feature-list span {
+    gap: 9px;
+    font-size: 17px;
+  }
+
+  .feature-dot {
+    width: 15px;
+    height: 15px;
+  }
+
+  .home-menu {
+    padding: 24px;
+    border-radius: 36px;
+  }
+
+  .menu-heading {
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .menu-heading .eyebrow {
+    font-size: 20px;
+  }
+
+  .menu-hint {
+    font-size: 24px;
+  }
+
+  .menu-actions {
+    gap: 12px;
+  }
+
+  .menu-option {
+    grid-template-columns: 72px minmax(0, 1fr) 28px;
+    min-height: 111px;
+    padding: 12px 20px;
+    gap: 22px;
+    border-radius: 28px;
+  }
+
+  .option-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 21px;
+    font-size: 40px;
+  }
+
+  .option-copy strong {
+    font-size: 24px;
+  }
+
+  .option-copy small {
+    font-size: 18px;
+  }
+
+  .option-arrow {
+    font-size: 42px;
+  }
+
+  .home-menu .status {
+    min-height: 24px;
+    margin-top: 8px;
+    font-size: 21px;
+  }
+}
+
+/* O site continua utilizável com o celular na vertical */
+@media (orientation: portrait) {
+  html, body {
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .app {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: none;
+    padding: 12px;
+    gap: 12px;
+    justify-content: flex-start;
+    align-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  .site-header {
+    width: 100%;
+    flex: 0 0 auto;
+    gap: 8px;
+  }
+
+  .logo {
+    font-size: clamp(25px, 7vw, 32px);
+    letter-spacing: -1.5px;
+  }
+
+  .site-tag {
+    font-size: 8px;
+    letter-spacing: 1px;
+    text-align: right;
+  }
+
+  .home-screen {
+    width: 100%;
+    min-height: 0;
+    max-height: none;
+    padding: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    border-radius: 20px;
+  }
+
+  .home-intro {
+    padding: 0;
+  }
+
+  .home-intro > .eyebrow {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+  }
+
+  .home-intro h1 {
+    margin: 8px 0;
+    font-size: clamp(36px, 10vw, 46px);
+    letter-spacing: -1.5px;
+  }
+
+  .home-description {
+    max-width: none;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .feature-list {
+    gap: 8px 12px;
+    margin-top: 14px;
+  }
+
+  .feature-list span {
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .feature-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .home-menu {
+    padding: 13px;
+    border-radius: 17px;
+  }
+
+  .menu-heading {
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+
+  .menu-heading .eyebrow {
+    font-size: 12px;
+  }
+
+  .menu-hint {
+    font-size: 14px;
+  }
+
+  .menu-actions {
+    gap: 8px;
+  }
+
+  .menu-option {
+    grid-template-columns: 42px minmax(0, 1fr) 16px;
+    min-height: 62px;
+    padding: 8px 10px;
+    gap: 10px;
+    border-radius: 13px;
+  }
+
+  .option-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 22px;
+  }
+
+  .option-copy {
+    gap: 3px;
+  }
+
+  .option-copy strong {
+    font-size: 13px;
+  }
+
+  .option-copy small {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .option-arrow {
+    font-size: 24px;
+  }
+
+  .home-menu .status {
+    min-height: 16px;
+    margin-top: 7px;
+    font-size: 11px;
+  }
+
+  .lobby-screen {
+    width: 100%;
+    max-height: none;
+    padding: 18px;
+  }
+
+  .lobby-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .room-code-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .players {
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .player {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .player-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+
+  .player-info b {
+    font-size: 12px;
+  }
+
+  .player-info span {
+    font-size: 10px;
+  }
+
+  .lobby-actions {
+    flex-direction: column;
+  }
+
+  #leaveRoom {
+    max-width: none;
+  }
+
+  .game-screen {
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    max-height: none;
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  .game-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 7px;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  .game-identity {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .game-status {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+
+  .scoreboard {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .score-card {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .play-layout {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .arena-panel {
+    order: 1;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  #board {
+    width: min(82vw, 42vh, 460px);
+    max-width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .control-panel {
+    order: 2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px;
+  }
+
+  .panel-heading {
+    display: none;
+  }
+
+  .dpad-control,
+  .joypadControls {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    gap: 4px;
+  }
+
+  .dpad-control button,
+  .joypad-unused-button {
+    width: 38px;
+    min-height: 38px;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+
+  .dpad-row,
+  .joypad-unused-row {
+    gap: 4px;
+  }
+
+  .control-help {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: none;
+    font-size: 10px;
+    text-align: left;
+  }
+
+  .dev-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 8px;
+  }
+
+  .dev-button {
+    min-height: 34px;
+    font-size: 9px;
+  }
+}
+
+
+/* Joystick circular restaurado da versão funcional */
+.joypadControls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  touch-action: none;
+}
+
+.joypadPad {
+  position: relative;
+  width: clamp(112px, 25vh, 170px);
+  height: clamp(112px, 25vh, 170px);
+  flex: 0 0 auto;
+  border: 2px solid #3a4a5b;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #263545 0 27%, #1a2632 28% 62%, #111a23 63% 100%);
+  box-shadow: inset 0 0 18px #0008, 0 7px 20px #0005;
+  touch-action: none;
+  user-select: none;
+}
+
+.joypadStick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 39%;
+  height: 39%;
+  border: 2px solid #74b7f5;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #5baeff, #2466a7);
+  box-shadow: 0 4px 12px #0008, inset 0 1px 4px #ffffff66;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.joypadMark {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: .65;
+  pointer-events: none;
+}
+.joypadMark.up {
+  top: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 9px solid #9aabba;
+}
+.joypadMark.right {
+  right: 11%;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 9px solid #9aabba;
+}
+.joypadMark.down {
+  bottom: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid #9aabba;
+}
+.joypadMark.left {
+  left: 11%;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 9px solid #9aabba;
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .joypadPad {
+    width: min(22vh, 120px);
+    height: min(22vh, 120px);
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .joypadPad {
+    width: min(24vh, 130px);
+    height: min(24vh, 130px);
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .joypadPad {
+    width: min(22vh, 92px);
+    height: min(22vh, 92px);
+  }
+}
+@media (orientation: portrait) {
+  .joypadPad {
+    width: clamp(104px, 28vw, 126px);
+    height: clamp(104px, 28vw, 126px);
+  }
+  .joypadLabel {
+    font-size: 9px;
+  }
+}
+
+
+/* =========================================================
+   HUD PORTRAIT + HUD LANDSCAPE
+   Mantém os dois modos sem alterar a lógica do jogo.
+   ========================================================= */
+
+/* HUD vertical: compacto e limitado à altura real da tela */
+@media (orientation: portrait) {
+  .app {
+    padding: 10px;
+    gap: 10px;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .home-screen {
+    width: 100%;
+    max-width: 560px;
+    min-height: 0;
+    max-height: none;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .home-intro h1 {
+    font-size: clamp(34px, 10vw, 48px);
+  }
+
+  .home-description {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .feature-list {
+    margin-top: 12px;
+  }
+
+  .home-menu {
+    padding: 12px;
+  }
+
+  .menu-option {
+    min-height: 60px;
+  }
+
+  .game-screen {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .play-layout {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .arena-panel {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  #board {
+    width: min(82vw, 42vh, 460px, calc(100dvh - 285px));
+    max-height: calc(100dvh - 285px);
+  }
+}
+
+/* HUD deitado em celulares: NÃO usa o layout vertical.
+   Este bloco corrige o antigo max-width:700px que também
+   atingia celulares na horizontal. */
+@media (orientation: landscape) and (max-height: 600px) {
+  html, body {
+    overflow: hidden;
+  }
+
+  .app {
+    width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    padding: 7px;
+    gap: 7px;
+    justify-content: flex-start;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .site-header {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  .logo {
+    font-size: clamp(24px, 7vh, 34px);
+  }
+
+  .site-tag {
+    font-size: 8px;
+  }
+
+  /* Menu horizontal */
+  .home-screen {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    height: calc(100dvh - 62px);
+    max-height: calc(100dvh - 62px);
+    padding: clamp(12px, 3vh, 22px);
+    grid-template-columns: minmax(0, 1fr) minmax(250px, .82fr);
+    gap: clamp(12px, 3vw, 26px);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .home-intro {
+    min-width: 0;
+  }
+
+  .home-intro > .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.3px;
+  }
+
+  .home-intro h1 {
+    margin: 7px 0;
+    font-size: clamp(30px, 9vh, 48px);
+  }
+
+  .home-description {
+    max-width: 100%;
+    font-size: clamp(11px, 2.5vh, 15px);
+    line-height: 1.4;
+  }
+
+  .feature-list {
+    gap: 6px 10px;
+    margin-top: 10px;
+  }
+
+  .feature-list span {
+    font-size: 9px;
+  }
+
+  .feature-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .home-menu {
+    min-width: 0;
+    max-height: 100%;
+    padding: 11px;
+    border-radius: 15px;
+    overflow: hidden;
+  }
+
+  .menu-heading {
+    margin-bottom: 8px;
+  }
+
+  .menu-heading .eyebrow {
+    font-size: 10px;
+  }
+
+  .menu-hint {
+    font-size: 11px;
+  }
+
+  .menu-actions {
+    gap: 6px;
+  }
+
+  .menu-option {
+    grid-template-columns: 34px minmax(0, 1fr) 14px;
+    min-height: 0;
+    height: clamp(48px, 14vh, 68px);
+    padding: 6px 8px;
+    gap: 7px;
+    border-radius: 10px;
+  }
+
+  .option-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 18px;
+  }
+
+  .option-copy {
+    gap: 2px;
+  }
+
+  .option-copy strong {
+    font-size: clamp(10px, 2.2vh, 13px);
+  }
+
+  .option-copy small {
+    font-size: clamp(8px, 1.7vh, 10px);
+    line-height: 1.2;
+  }
+
+  .option-arrow {
+    font-size: 20px;
+  }
+
+  .home-menu .status {
+    min-height: 12px;
+    margin-top: 5px;
+    font-size: 9px;
+  }
+
+  /* HUD do jogo horizontal */
+  .game-screen {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .game-topbar {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 4px 7px;
+  }
+
+  .play-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(112px, 150px) minmax(0, 1fr);
+    gap: 7px;
+    overflow: hidden;
+  }
+
+  .control-panel {
+    min-height: 0;
+    padding: 5px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .arena-panel {
+    min-height: 0;
+    padding: 4px;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .arena-heading {
+    flex: 0 0 auto;
+  }
+
+  #board {
+    width: min(100%, 78vh, 500px);
+    max-width: 100%;
+    max-height: calc(100% - 18px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    flex: 0 1 auto;
+  }
+
+  .dpad-control button,
+  .joypad-unused-button {
+    width: 40px;
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .joypadPad {
+    width: min(23vh, 116px);
+    height: min(23vh, 116px);
+  }
+
+  .dev-actions {
+    padding-top: 5px;
+    gap: 4px;
+  }
+
+  .dev-button {
+    min-height: 27px;
+    font-size: 7px;
+    padding: 3px 4px;
+  }
+}
+
+/* HUD deitado em telas maiores: mantém o menu amplo */
+@media (orientation: landscape) and (min-width: 701px) and (min-height: 601px) {
+  .home-screen {
+    min-height: 0;
+    height: min(600px, calc(100dvh - 110px));
+    max-height: calc(100dvh - 110px);
+    overflow: hidden;
+  }
+
+  .game-screen {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  #board {
+    max-height: calc(100% - 18px);
+  }
+}
+
+
+/* Ajustes finais do modo horizontal compacto: cobre celulares largos e estreitos. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .lobby-screen {
+    width: min(100%, 820px);
+    max-height: calc(100dvh - 14px);
+    padding: clamp(10px, 2.5vh, 18px);
+    overflow-y: auto;
+  }
+
+  .lobby-top {
+    gap: 12px;
+  }
+
+  .lobby-top h1 {
+    margin: 6px 0;
+    font-size: clamp(22px, 4.8vh, 34px);
+  }
+
+  .lobby-top p {
+    font-size: clamp(10px, 2.5vh, 13px);
+  }
+
+  .room-code-card {
+    min-width: 150px;
+    padding: 9px 12px;
+  }
+
+  .room-code-card strong {
+    margin: 4px 0;
+    font-size: clamp(22px, 5vh, 32px);
+  }
+
+  .players {
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .player {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .player-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+
+  .player-info b {
+    font-size: 12px;
+  }
+
+  .player-info span {
+    font-size: 10px;
+  }
+
+  .lobby-actions {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .large-action {
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  #leaveRoom {
+    max-width: 180px;
+  }
+
+  .game-screen {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .play-layout {
+    min-height: 0;
+    grid-template-columns: minmax(104px, clamp(112px, 18vw, 150px)) minmax(0, 1fr);
+  }
+
+  .arena-panel {
+    min-height: 0;
+  }
+
+  #board {
+    width: min(100%, 72vh, 500px);
+    max-width: 100%;
+    max-height: calc(100% - 18px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    flex: 0 1 auto;
+  }
+}
+
+
+/* =========================================================
+   MENU PRINCIPAL DEITADO — base visual da versão 844810
+   Aplicado somente ao menu principal, sem alterar o HUD do jogo.
+   ========================================================= */
+@media (min-width: 701px) and (orientation: landscape) {
+  .app {
+    width: 100vw;
+    padding: 24px clamp(16px, 1.7vw, 28px);
+    gap: 18px;
+    justify-content: flex-start;
+  }
+
+  .site-header {
+    width: 100%;
+    max-width: 1700px;
+  }
+
+  .logo {
+    font-size: clamp(34px, 6.4vh, 46px);
+    letter-spacing: -2.5px;
+  }
+
+  .site-tag {
+    font-size: 16px;
+    letter-spacing: 2px;
+  }
+
+  .home-screen {
+    width: min(100%, 1700px);
+    min-height: min(83vh, 600px);
+    max-height: calc(100dvh - 110px);
+    padding: clamp(26px, 3vw, 42px);
+    grid-template-columns: minmax(0, 1.05fr) minmax(480px, 1fr);
+    gap: clamp(30px, 3.2vw, 54px);
+    border-radius: 44px;
+  }
+
+  .home-intro {
+    padding: 8px 0;
+  }
+
+  .home-intro > .eyebrow {
+    font-size: 20px;
+    letter-spacing: 2.5px;
+  }
+
+  .home-intro h1 {
+    margin: 18px 0;
+    font-size: clamp(48px, 8.8vh, 66px);
+    letter-spacing: -2.5px;
+  }
+
+  .home-description {
+    max-width: 740px;
+    font-size: clamp(19px, 3.5vh, 27px);
+    line-height: 1.5;
+  }
+
+  .feature-list {
+    gap: 12px 18px;
+    margin-top: 32px;
+  }
+
+  .feature-list span {
+    gap: 9px;
+    font-size: 17px;
+  }
+
+  .feature-dot {
+    width: 15px;
+    height: 15px;
+  }
+
+  .home-menu {
+    padding: 24px;
+    border-radius: 36px;
+  }
+
+  .menu-heading {
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .menu-heading .eyebrow {
+    font-size: 20px;
+  }
+
+  .menu-hint {
+    font-size: 24px;
+  }
+
+  .menu-actions {
+    gap: 12px;
+  }
+
+  .menu-option {
+    grid-template-columns: 72px minmax(0, 1fr) 28px;
+    min-height: 111px;
+    padding: 12px 20px;
+    gap: 22px;
+    border-radius: 28px;
+  }
+
+  .option-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 21px;
+    font-size: 40px;
+  }
+
+  .option-copy strong {
+    font-size: 24px;
+  }
+
+  .option-copy small {
+    font-size: 18px;
+  }
+
+  .option-arrow {
+    font-size: 42px;
+  }
+
+  .home-menu .status {
+    min-height: 24px;
+    margin-top: 8px;
+    font-size: 21px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .app { padding: 8px 14px; gap: 8px; }
+  .site-header { min-height: 28px; }
+  .logo { font-size: 25px; }
+  .site-tag { font-size: 9px; }
+  .home-screen {
+    min-height: 0;
+    max-height: calc(100dvh - 46px);
+    padding: 18px 22px;
+    gap: 18px;
+  }
+  .home-intro h1 { font-size: clamp(34px, 8vh, 46px); }
+  .home-description { font-size: 13px; line-height: 1.4; }
+  .feature-list { gap: 8px; margin-top: 15px; }
+  .feature-list span { font-size: 10px; }
+  .home-menu { padding: 12px; }
+  .menu-heading { margin-bottom: 8px; }
+  .menu-actions { gap: 7px; }
+  .menu-option {
+    min-height: 58px;
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
+    padding: 7px 10px;
+    gap: 9px;
+  }
+  .option-icon { width: 38px; height: 38px; font-size: 21px; }
+  .option-copy strong { font-size: 13px; }
+  .option-copy small { font-size: 10px; }
+}
+
+@media (orientation: landscape) and (max-width: 700px) {
+  .app { padding-left: 8px; padding-right: 8px; }
+  .home-screen {
+    padding: 16px;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  }
+  .home-menu { padding: 10px; }
+  .menu-option {
+    grid-template-columns: 34px minmax(0, 1fr) 12px;
+    gap: 7px;
+    padding: 6px 8px;
+  }
+  .option-icon { width: 32px; height: 32px; font-size: 18px; }
+  .option-copy small { font-size: 9px; }
+}
+
+/* Tela cheia obrigatória */
+#fullscreenGate {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+#fullscreenGate.hidden { display: none; }
+.fullscreen-gate-card {
+  width: min(100%, 430px);
+  padding: 28px;
+  border: 1px solid #2b3b4b;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #172432, #101923 68%);
+  box-shadow: 0 24px 70px #0007;
+  text-align: center;
+}
+.fullscreen-gate-card h1 {
+  margin: 12px 0 10px;
+  font-size: clamp(28px, 6vh, 44px);
+}
+.fullscreen-gate-card p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#enterFullscreen {
+  min-height: 56px;
+  color: #06130c;
+  background: var(--green);
+  border-color: var(--green);
+}
+body:not(.fullscreen-ready) .app { display: none !important; }
+
+
+/* =========================================================
+   NAVEGAÇÃO PRINCIPAL — DuoMiraX
+   Menu principal, tela vazia de configurações e acesso ao Snake.
+   ========================================================= */
+.portal-screen {
+  width: min(100%, 1100px);
+  min-height: min(68vh, 540px);
+  max-height: calc(100dvh - 110px);
+  padding: clamp(24px, 4vw, 52px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.portal-content {
+  width: min(100%, 920px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(20px, 3.5vh, 34px);
+  text-align: center;
+}
+
+.portal-heading h1,
+.settings-content h1 {
+  margin: 13px 0 10px;
+  font-size: clamp(38px, 7vh, 66px);
+}
+
+.portal-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(14px, 2.2vh, 18px);
+}
+
+.portal-actions {
+  width: min(100%, 820px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 20px);
+}
+
+.portal-option {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 16px;
+  min-height: 112px;
+  padding: 16px 20px;
+  border: 1px solid #34495d;
+  border-radius: 22px;
+  background: #172635;
+  text-align: left;
+}
+
+.portal-option:hover {
+  border-color: #6992b5;
+  filter: brightness(1.08);
+}
+
+.portal-option.portal-primary {
+  color: #06130c;
+  border-color: var(--green);
+  background: linear-gradient(135deg, #00e676, #00c96b);
+  box-shadow: 0 8px 22px #00e67622;
+}
+
+.portal-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #ffffff18;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.portal-option:not(.portal-primary) .portal-icon {
+  color: #9fcfff;
+  background: #58adff18;
+}
+
+.portal-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.portal-copy strong {
+  font-size: clamp(16px, 2.5vh, 23px);
+  font-weight: 900;
+}
+
+.portal-copy small {
+  font-size: clamp(11px, 1.8vh, 14px);
+  font-weight: 650;
+  opacity: .78;
+}
+
+.portal-arrow {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.settings-content {
+  width: min(100%, 680px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.settings-content h1 {
+  margin-bottom: 0;
+}
+
+.settings-empty {
+  width: 100%;
+  padding: 24px;
+  border: 1px dashed #34495d;
+  border-radius: 16px;
+  background: #0a121b88;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.page-back {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid #34495d;
+  border-radius: 11px;
+  background: #132231;
+  color: #c5d9e9;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.home-menu > .page-back {
+  margin-bottom: 10px;
+}
+
+@media (orientation: portrait) {
+  .portal-screen {
+    width: min(100%, 620px);
+    min-height: min(64vh, 500px);
+    max-height: calc(100dvh - 88px);
+    padding: clamp(18px, 5vw, 30px);
+  }
+
+  .portal-content {
+    gap: 24px;
+  }
+
+  .portal-actions {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+  }
+
+  .portal-option {
+    min-height: 86px;
+    grid-template-columns: 54px minmax(0, 1fr) 20px;
+    gap: 13px;
+    padding: 12px 15px;
+    border-radius: 17px;
+  }
+
+  .portal-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 28px;
+  }
+
+  .portal-arrow {
+    font-size: 30px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .portal-screen {
+    min-height: 0;
+    max-height: calc(100dvh - 62px);
+    padding: 14px 20px;
+  }
+
+  .portal-content {
+    gap: 14px;
+  }
+
+  .portal-heading h1,
+  .settings-content h1 {
+    margin: 7px 0 5px;
+    font-size: clamp(26px, 7vh, 38px);
+  }
+
+  .portal-heading p,
+  .settings-empty {
+    font-size: 11px;
+  }
+
+  .portal-actions {
+    gap: 10px;
+  }
+
+  .portal-option {
+    min-height: 66px;
+    grid-template-columns: 42px minmax(0, 1fr) 16px;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 14px;
+  }
+
+  .portal-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 22px;
+  }
+
+  .portal-copy {
+    gap: 3px;
+  }
+
+  .portal-copy strong {
+    font-size: 13px;
+  }
+
+  .portal-copy small {
+    font-size: 9px;
+  }
+
+  .portal-arrow {
+    font-size: 23px;
+  }
+
+  .settings-content {
+    gap: 9px;
+  }
+
+  .settings-empty {
+    padding: 10px;
+  }
+
+  .page-back {
+    min-height: 29px;
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+
+  .home-menu > .page-back {
+    margin-bottom: 5px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 700px) {
+  .portal-screen {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .portal-actions {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
+}
+
+
+/* Submenu Snake: espaço reservado para as opções, sem cabeçalho extra. */
+.home-screen.join-open .menu-actions {
+  gap: 8px;
+}
+
+.home-screen.join-open .menu-option {
+  min-height: 92px;
+  padding: 9px 15px;
+  grid-template-columns: 60px minmax(0, 1fr) 22px;
+  gap: 14px;
+}
+
+.home-screen.join-open .option-icon {
+  width: 56px;
+  height: 56px;
+  font-size: 30px;
+}
+
+.home-screen.join-open .join-box {
+  gap: 6px;
+  padding: 10px;
+}
+
+.home-screen.join-open .join-row {
+  grid-template-columns: minmax(0, 1fr) 98px;
+  gap: 7px;
+}
+
+.home-screen.join-open #roomInput,
+.home-screen.join-open .join-button {
+  min-height: 42px;
+}
+
+@media (orientation: portrait) {
+  .home-screen.join-open .menu-option {
+    min-height: 72px;
+    grid-template-columns: 48px minmax(0, 1fr) 18px;
+    gap: 10px;
+    padding: 8px 11px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .home-screen.join-open .menu-actions {
+    gap: 5px;
+  }
+
+  .home-screen.join-open .menu-option {
+    height: 50px;
+    min-height: 50px;
+    padding: 5px 8px;
+    grid-template-columns: 36px minmax(0, 1fr) 14px;
+    gap: 7px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 19px;
+  }
+
+  .home-screen.join-open .option-copy {
+    gap: 2px;
+  }
+
+  .home-screen.join-open .option-copy strong {
+    font-size: clamp(9px, 2vh, 12px);
+  }
+
+  .home-screen.join-open .option-copy small {
+    font-size: clamp(7px, 1.5vh, 9px);
+  }
+
+  .home-screen.join-open .join-box {
+    gap: 4px;
+    padding: 7px;
+  }
+
+  .home-screen.join-open .join-box label {
+    font-size: 10px;
+  }
+
+  .home-screen.join-open .join-row {
+    grid-template-columns: minmax(0, 1fr) 82px;
+    gap: 5px;
+  }
+
+  .home-screen.join-open #roomInput,
+  .home-screen.join-open .join-button {
+    min-height: 36px;
+  }
+}
+
+
+/* Compactação extra apenas no Snake em horizontal com código da sala aberto. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .home-screen.join-open .home-menu {
+    padding: 8px;
+  }
+
+  .home-screen.join-open .menu-actions {
+    gap: 4px;
+  }
+
+  .home-screen.join-open .menu-option {
+    height: 46px;
+    min-height: 46px;
+    padding: 4px 7px;
+    grid-template-columns: 31px minmax(0, 1fr) 13px;
+    gap: 5px;
+    border-radius: 9px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+    font-size: 17px;
+  }
+
+  .home-screen.join-open .option-copy {
+    gap: 1px;
+  }
+
+  .home-screen.join-open .option-copy strong {
+    font-size: clamp(8px, 1.8vh, 10px);
+    line-height: 1.1;
+  }
+
+  .home-screen.join-open .option-copy small {
+    font-size: clamp(6px, 1.3vh, 8px);
+    line-height: 1.1;
+  }
+
+  .home-screen.join-open .join-box {
+    gap: 3px;
+    padding: 5px;
+    border-radius: 10px;
+  }
+
+  .home-screen.join-open .join-box label {
+    font-size: 9px;
+  }
+
+  .home-screen.join-open .join-row {
+    grid-template-columns: minmax(0, 1fr) 74px;
+    gap: 4px;
+  }
+
+  .home-screen.join-open #roomInput,
+  .home-screen.join-open .join-button {
+    min-height: 32px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+
+  .home-screen.join-open .status {
+    min-height: 8px;
+    margin-top: 3px;
+    font-size: 8px;
+  }
+}
+
+
+/* Configuração de cores dos jogadores */
+.settings-color-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(100%, 520px);
+}
+
+.settings-color-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #34495d;
+  border-radius: 15px;
+  background: #0a121b88;
+  text-align: left;
+}
+
+.settings-color-chip {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #071018;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.my-color-chip { background: var(--p1-color); }
+
+.settings-color-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-color-copy strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.settings-color-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.settings-color-card input[type="color"] {
+  width: 52px;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px;
+  justify-self: end;
+  border: 1px solid #40566b;
+  border-radius: 10px;
+  background: #111d28;
+  cursor: pointer;
+}
+
+.settings-note {
+  max-width: 560px;
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (orientation: portrait) {
+  .settings-color-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .settings-content { gap: 10px; }
+  .settings-color-card {
+    grid-template-columns: 34px minmax(0, 1fr) 46px;
+    gap: 7px;
+    padding: 8px;
+  }
+  .settings-color-chip {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 10px;
+  }
+  .settings-color-copy { gap: 2px; }
+  .settings-color-copy strong { font-size: 11px; }
+  .settings-color-copy small { font-size: 8px; }
+  .settings-color-card input[type="color"] {
+    width: 44px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .settings-note { font-size: 9px; }
+}
+
+
+/* Snake: estado de código aberto — compacto, mas mantendo o visual do menu normal. */
+@media (min-width: 701px) and (orientation: landscape) {
+  .home-screen.join-open .menu-actions {
+    gap: 10px;
+  }
+
+  .home-screen.join-open .menu-option {
+    min-height: 86px;
+    padding: 9px 16px;
+    grid-template-columns: 58px minmax(0, 1fr) 24px;
+    gap: 16px;
+    border-radius: 24px;
+  }
+
+  .home-screen.join-open .option-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+    font-size: 30px;
+  }
+
+  .home-screen.join-open .option-copy {
+    gap: 3px;
+  }
+
+  .home-screen.join-open .option-copy strong {
+    font-size: 18px;
+  }
+
+  .home-screen.join-open .option-copy small {
+    font-size: 13px;
+  }
+
+  .home-screen.join-open .option-arrow {
+    font-size: 36px;
+  }
+
+  .home-screen.join-open .join-box {
+    gap: 6px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .home-screen.join-open .join-box label {
+    font-size: 11px;
+  }
+
+  .home-screen.join-open .join-row {
+    grid-template-columns: minmax(0, 1fr) 94px;
+    gap: 7px;
+  }
+
+  .home-screen.join-open #roomInput,
+  .home-screen.join-open .join-button {
+    min-height: 44px;
+    border-radius: 11px;
+  }
+}
