@@ -1,7 +1,7 @@
 import { db } from "./firebase.js";
 import {
   startBomberman, restartBomberman, stopBomberman
-} from "./bomberman.js?v=2";
+} from "./bomberman.js?v=3";
 import {
   ref, set, get, update, onValue, onDisconnect, remove
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
