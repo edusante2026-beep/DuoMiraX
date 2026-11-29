@@ -12,6 +12,8 @@
   --red: #ff5265;
   --red-dark: #421e29;
   --blue: #58adff;
+  --p1-color: #00e676;
+  --p2-color: #ff3b4d;
   color-scheme: dark;
 }
 * {
@@ -361,8 +363,8 @@ p { margin-bottom: 8px; }
   border-radius: 16px;
   background: #0c151e;
 }
-.player.p1 { border-left-color: var(--green); }
-.player.p2 { border-left-color: var(--red); }
+.player.p1 { border-left-color: var(--p1-color); }
+.player.p2 { border-left-color: var(--p2-color); }
 .player-avatar {
   display: grid;
   place-items: center;
@@ -373,8 +375,14 @@ p { margin-bottom: 8px; }
   font-size: 17px;
   font-weight: 950;
 }
-.p1 .player-avatar { color: var(--green); background: #00e67618; }
-.p2 .player-avatar { color: var(--red); background: #ff526518; }
+.p1 .player-avatar {
+  color: var(--p1-color);
+  background: color-mix(in srgb, var(--p1-color) 12%, transparent);
+}
+.p2 .player-avatar {
+  color: var(--p2-color);
+  background: color-mix(in srgb, var(--p2-color) 12%, transparent);
+}
 .player-info {
   display: flex;
   flex-direction: column;
@@ -439,15 +447,21 @@ body.in-game .site-header { display: none; }
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   min-width:100px; padding:5px 9px; border:1px solid; border-radius:11px;
 }
-.p1-score { border-color:#00e67655; background:#00e67612; }
-.p2-score { border-color:#ff526555; background:#ff526512; }
+.p1-score {
+  border-color: color-mix(in srgb, var(--p1-color) 35%, transparent);
+  background: color-mix(in srgb, var(--p1-color) 8%, transparent);
+}
+.p2-score {
+  border-color: color-mix(in srgb, var(--p2-color) 35%, transparent);
+  background: color-mix(in srgb, var(--p2-color) 8%, transparent);
+}
 .score-player { display:flex; flex-direction:column; gap:2px; font-size:8px; font-weight:900; letter-spacing:.5px; }
 .score-player b { font-size:9px; }
-.p1-score .score-player { color:var(--green); }
-.p2-score .score-player { color:var(--red); }
+.p1-score .score-player { color:var(--p1-color); }
+.p2-score .score-player { color:var(--p2-color); }
 .score-card strong { font-size:24px; line-height:1; font-weight:950; font-variant-numeric:tabular-nums; }
-.p1-score strong { color:var(--green); }
-.p2-score strong { color:var(--red); }
+.p1-score strong { color:var(--p1-color); }
+.p2-score strong { color:var(--p2-color); }
 .score-versus { color:#728397; font-size:9px; font-weight:950; }
 .game-status {
   display:inline-flex; align-items:center; justify-self:end; gap:6px;
@@ -2240,4 +2254,110 @@ body:not(.fullscreen-ready) .app { display: none !important; }
     margin-top: 3px;
     font-size: 8px;
   }
+}
+
+
+/* Configuração de cores dos jogadores */
+.settings-color-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.settings-color-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #34495d;
+  border-radius: 15px;
+  background: #0a121b88;
+  text-align: left;
+}
+
+.settings-color-chip {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #071018;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.p1-color-chip { background: var(--p1-color); }
+.p2-color-chip { background: var(--p2-color); }
+
+.settings-color-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-color-copy strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.settings-color-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.settings-color-card input[type="color"] {
+  width: 52px;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px;
+  justify-self: end;
+  border: 1px solid #40566b;
+  border-radius: 10px;
+  background: #111d28;
+  cursor: pointer;
+}
+
+.settings-note {
+  max-width: 560px;
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (orientation: portrait) {
+  .settings-color-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .settings-content { gap: 10px; }
+  .settings-color-card {
+    grid-template-columns: 34px minmax(0, 1fr) 46px;
+    gap: 7px;
+    padding: 8px;
+  }
+  .settings-color-chip {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 10px;
+  }
+  .settings-color-copy { gap: 2px; }
+  .settings-color-copy strong { font-size: 11px; }
+  .settings-color-copy small { font-size: 8px; }
+  .settings-color-card input[type="color"] {
+    width: 44px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .settings-note { font-size: 9px; }
 }

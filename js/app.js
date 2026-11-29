@@ -41,6 +41,77 @@ let controlMode = "buttons";
 let joypadPointerId = null;
 let joypadLastDirection = null;
 
+const DEFAULT_PLAYER_COLORS = {
+  1: "#00e676",
+  2: "#ff3b4d"
+};
+
+function loadPlayerColor(number) {
+  try {
+    const saved = localStorage.getItem("duomirax-player-" + number + "-color");
+    return /^#[0-9a-f]{6}$/i.test(saved || "")
+      ? saved.toLowerCase()
+      : DEFAULT_PLAYER_COLORS[number];
+  } catch (error) {
+    return DEFAULT_PLAYER_COLORS[number];
+  }
+}
+
+const playerColors = {
+  1: loadPlayerColor(1),
+  2: loadPlayerColor(2)
+};
+let roomPlayerColors = null;
+
+function normalizePlayerColor(value, fallback) {
+  return /^#[0-9a-f]{6}$/i.test(value || "")
+    ? value.toLowerCase()
+    : fallback;
+}
+
+function getPlayerColor(number) {
+  if (!solo && room && roomPlayerColors && roomPlayerColors[number]) {
+    return roomPlayerColors[number];
+  }
+  return playerColors[number] || DEFAULT_PLAYER_COLORS[number];
+}
+
+function applyPlayerColorTheme() {
+  document.documentElement.style.setProperty("--p1-color", getPlayerColor(1));
+  document.documentElement.style.setProperty("--p2-color", getPlayerColor(2));
+}
+
+function darkenPlayerColor(hex, factor = 0.72) {
+  const safe = normalizePlayerColor(hex, "#ffffff").slice(1);
+  const channels = [0, 2, 4].map((offset) =>
+    Math.round(parseInt(safe.slice(offset, offset + 2), 16) * factor)
+  );
+  return "#" + channels.map((value) =>
+    value.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+function savePlayerColor(number, value) {
+  const color = normalizePlayerColor(value, "");
+  if (!color) return;
+
+  playerColors[number] = color;
+  try {
+    localStorage.setItem("duomirax-player-" + number + "-color", color);
+  } catch (error) {
+    // A escolha continua ativa nesta sessão mesmo sem armazenamento local.
+  }
+
+  applyPlayerColorTheme();
+  if (liveState) drawGame();
+}
+
+function refreshColorSettings() {
+  $("p1ColorInput").value = playerColors[1];
+  $("p2ColorInput").value = playerColors[2];
+  applyPlayerColorTheme();
+}
+
 function makeCode() {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
 }
@@ -176,13 +247,16 @@ function drawGame() {
     cell - 8
   );
 
+  const p1Color = getPlayerColor(1);
+  const p2Color = getPlayerColor(2);
+
   liveState.p1.snake.forEach((part, index) => {
-    ctx.fillStyle = index ? "#00b85c" : "#00e676";
+    ctx.fillStyle = index ? darkenPlayerColor(p1Color) : p1Color;
     ctx.fillRect(part.x * cell + 2, part.y * cell + 2, cell - 4, cell - 4);
   });
 
   liveState.p2.snake.forEach((part, index) => {
-    ctx.fillStyle = index ? "#d82f42" : "#ff3b4d";
+    ctx.fillStyle = index ? darkenPlayerColor(p2Color) : p2Color;
     ctx.fillRect(part.x * cell + 2, part.y * cell + 2, cell - 4, cell - 4);
   });
 
@@ -435,7 +509,9 @@ function resetLocal() {
   room = "";
   player = 0;
   solo = false;
+  roomPlayerColors = null;
   soloPlayer = 1;
+  applyPlayerColorTheme();
   gameStarted = false;
   $("switchPlayer").classList.add("hidden");
   $("restartSolo").classList.add("hidden");
@@ -453,7 +529,7 @@ async function enterRoom(create) {
     }
     await set(roomRef(), {
       status: "waiting",
-      player1: { connected: true }
+      player1: { connected: true, color: playerColors[1] }
     });
   } else {
     if (!roomSnapshot.exists()) {
@@ -465,7 +541,7 @@ async function enterRoom(create) {
       return;
     }
     await update(roomRef(), {
-      player2: { connected: true },
+      player2: { connected: true, color: playerColors[2] },
       status: "ready"
     });
   }
@@ -489,6 +565,13 @@ function watchRoom() {
     }
 
     const value = snapshot.val();
+    roomPlayerColors = {
+      1: normalizePlayerColor(value.player1?.color, playerColors[1]),
+      2: normalizePlayerColor(value.player2?.color, playerColors[2])
+    };
+    applyPlayerColorTheme();
+    if (gameStarted && liveState) drawGame();
+
     $("p1State").textContent = value.player1 ? "Conectado!" : "Desconectado";
     $("p2State").textContent = value.player2 ? "Conectado!" : "Aguardando...";
     $("lobbyStatus").textContent = value.status === "ready"
@@ -540,8 +623,17 @@ $("openSnake").onclick = () => {
 };
 
 $("openSettings").onclick = () => {
+  refreshColorSettings();
   show(settings);
 };
+
+$("p1ColorInput").addEventListener("input", (event) => {
+  savePlayerColor(1, event.target.value);
+});
+
+$("p2ColorInput").addEventListener("input", (event) => {
+  savePlayerColor(2, event.target.value);
+});
 
 $("backMainMenu").onclick = () => {
   statusText.textContent = "";
@@ -638,6 +730,7 @@ $("leaveRoom").onclick = leave;
 $("backHome").onclick = leave;
 
 show(mainMenu);
+refreshColorSettings();
 applyControlMode();
 bindJoypad();
 
@@ -679,6 +772,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=7", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=8", { updateViaCache: "none" }).catch(() => {});
   });
 }

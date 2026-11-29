@@ -10,7 +10,7 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -116,9 +116,26 @@
       <div class="settings-content">
         <span class="eyebrow">DUOMIRAX</span>
         <h1>Configurações</h1>
-        <div class="settings-empty">
-          Ainda não há configurações disponíveis.
+        <div class="settings-color-options">
+          <label class="settings-color-card" for="p1ColorInput">
+            <span class="settings-color-chip p1-color-chip">P1</span>
+            <span class="settings-color-copy">
+              <strong>Jogador 1</strong>
+              <small>Cor da primeira cobra</small>
+            </span>
+            <input id="p1ColorInput" type="color" value="#00e676" aria-label="Escolher cor do jogador 1">
+          </label>
+
+          <label class="settings-color-card" for="p2ColorInput">
+            <span class="settings-color-chip p2-color-chip">P2</span>
+            <span class="settings-color-copy">
+              <strong>Jogador 2</strong>
+              <small>Cor da segunda cobra</small>
+            </span>
+            <input id="p2ColorInput" type="color" value="#ff3b4d" aria-label="Escolher cor do jogador 2">
+          </label>
         </div>
+        <p class="settings-note">As cores ficam salvas neste aparelho. No multiplayer, cada aparelho envia a cor do jogador que controla.</p>
         <button id="backSettings" class="page-back">← Voltar ao menu principal</button>
       </div>
     </section>
@@ -236,6 +253,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=8"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>
