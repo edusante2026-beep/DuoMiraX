@@ -117,7 +117,7 @@ function resetState() {
     powerups: [],
     gameOver: false,
     winner: "",
-    nextMoveAt: 0
+    nextMoveAt: { p1: 0, p2: 0 }
   };
 
   inputs.p1.held = null;
@@ -211,7 +211,7 @@ function placeBomb(playerId) {
   if (!running || !state || state.gameOver) return;
 
   const player = state.players[playerId];
-  if (!player.active || player.bombActive) return;
+  if (!player.active) return;
   const activeBombs = state.bombs.filter((bomb) => !bomb.exploded && bomb.owner === playerId).length;
   if (activeBombs >= player.bombLimit) return;
 
@@ -377,14 +377,15 @@ function update(now) {
 
   respawnPlayers(now);
 
-  if (now >= state.nextMoveAt) {
-    movePlayer("p1");
-    movePlayer("p2");
-    state.players.p1.walkPhase += 1;
-    state.players.p2.walkPhase += 1;
-    const speed = Math.max(65, MOVE_MS - Math.max(state.players.p1.speedLevel, state.players.p2.speedLevel) * 18);
-    state.nextMoveAt = now + speed;
-  }
+  ["p1", "p2"].forEach((playerId) => {
+    const player = state.players[playerId];
+    if (now >= state.nextMoveAt[playerId]) {
+      movePlayer(playerId);
+      player.walkPhase += 1;
+      const speed = Math.max(65, MOVE_MS - player.speedLevel * 18);
+      state.nextMoveAt[playerId] = now + speed;
+    }
+  });
 
   collectPowerups();
 
@@ -531,8 +532,10 @@ function drawPlayer(player, now) {
   if (!player.active) return;
   if (now < player.invulnerableUntil && Math.floor(now / 120) % 2 === 0) return;
 
+  const walk = Math.sin((player.walkPhase || 0) * 1.6) * 2;
+  const bob = Math.abs(Math.sin((player.walkPhase || 0) * 1.6)) * 1.5;
   const cx = player.x * TILE + TILE / 2 + walk;
-  const cy = player.y * TILE + TILE / 2;
+  const cy = player.y * TILE + TILE / 2 - bob;
 
   ctx.save();
   ctx.fillStyle = "#05090d";
