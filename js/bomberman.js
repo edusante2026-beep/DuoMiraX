@@ -140,10 +140,19 @@ function isBombAt(x, y) {
   return state.bombs.some((bomb) => bomb.x === x && bomb.y === y);
 }
 
+function isExplosionAt(x, y) {
+  const now = performance.now();
+  return state.bombs.some((bomb) =>
+    bomb.exploded &&
+    bomb.expiresAt > now &&
+    bomb.cells.some((cell) => cell.x === x && cell.y === y)
+  );
+}
+
 function canStandAt(x, y, playerId) {
   if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
   if (state.map[y][x] !== 0) return false;
-  if (isBombAt(x, y)) return false;
+  if (isBombAt(x, y) || isExplosionAt(x, y)) return false;
 
   const otherId = playerId === "p1" ? "p2" : "p1";
   const other = state.players[otherId];
