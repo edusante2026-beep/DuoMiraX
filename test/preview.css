@@ -136,3 +136,22 @@ body {
   .mode-grid button strong { font-size:8px; }
   .mode-grid button small { font-size:6px; }
 }
+
+.preview-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
+.fullscreen-button {
+  min-height:26px;
+  padding:4px 8px;
+  border:1px solid #34495d;
+  border-radius:8px;
+  background:#132231;
+  color:#c5d9e9;
+  font:inherit;
+  font-size:9px;
+  font-weight:850;
+  touch-action:manipulation;
+}
+.fullscreen-button:active { transform:scale(.97); }
+@media (orientation:landscape) and (max-height:480px) {
+  .preview-actions { gap:4px; }
+  .fullscreen-button { min-height:22px; padding:3px 6px; font-size:8px; }
+}
