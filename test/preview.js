@@ -29,6 +29,24 @@ const loading = document.getElementById("loadingLayer");
 const title = document.getElementById("versionTitle");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 const fullscreenTest = document.getElementById("fullscreenTest");
+const practicalTest = document.getElementById("practicalTest");
+let practicalMode = false;
+
+function togglePracticalMode() {
+  practicalMode = !practicalMode;
+  document.body.classList.toggle("practical-mode", practicalMode);
+  if (practicalMode) {
+    practicalTest.textContent = "↩ Voltar ao código";
+    modeButtons.forEach(button => button.disabled = true);
+  } else {
+    practicalTest.textContent = "▶ Ver na prática";
+    modeButtons.forEach(button => button.disabled = false);
+    applyModeToFrame();
+  }
+  requestAnimationFrame(fitFrameToMode);
+}
+
+practicalTest?.addEventListener("click", togglePracticalMode);
 
 async function toggleTestFullscreen() {
   if (document.fullscreenElement) {
