@@ -1,10 +1,12 @@
 import { db } from "./firebase.js";
-import { ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+import { ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 /* DuoMiraX Bomberman — Battle Royale / Stage 1. Gráficos originais em Canvas. */
 const COLS = 13, ROWS = 11, TILE = 48, PLAYER_RADIUS = 11;
 const BASE_SPEED = 256, MIN_SPEED = 128, MAX_SPEED = 512, SPEED_STEP = 32;
 const BOMB_FUSE_MS = 2500, FLAME_TIME_MS = 720, ROUND_TIME_MS = 180000;
+const ONLINE_PUBLISH_INTERVAL_MS = 100, REMOTE_RENDER_INTERVAL_MS = 1000 / 30;
+const REMOTE_STATE_SECTIONS = ["map", "drops", "powerups", "bombs", "flames", "players", "match"];
 const PLAYER_INVULNERABLE_MS = 950, ROOEY_INVULNERABLE_MS = 1150;
 const DIRS = {
   up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
@@ -48,6 +50,8 @@ const ITEM_STYLE = {
 
 let canvas = null, ctx = null, state = null, running = false, animationFrame = 0;
 let lastFrameAt = 0, lastPublishAt = 0, publishBusy = false;
+let lastRemoteDrawAt = 0, lastRemoteTimerSecond = -1, onlineReady = false, remoteStateReady = false;
+let onlineSession = 0, lastPublishedSignatures = {}, remoteSectionsReceived = new Set();
 let onlineMode = false, onlineRoom = "", onlinePlayer = 1, onlineHost = false;
 let stateUnsubscribe = null, inputUnsubscribe = null;
 let remoteBombToken = 0, remoteActionToken = 0, localBombToken = 0, localActionToken = 0;
@@ -56,9 +60,8 @@ let joypadPointerId = null, joypadLastDirection = null, joypadPad = null, joypad
 const inputs = { p1: { held: null }, p2: { held: null } };
 
 /*
- * O Realtime Database guarda arrays vazias como null.
- * Normalizamos as coleções recebidas para que o P2 consiga renderizar a
- * arena mesmo antes de aparecerem bombas, chamas ou power-ups.
+ * O Realtime Database representa arrays vazias como null.
+ * Normalizamos cada seção recebida sem baixar o estado completo da arena.
  */
 function firebaseList(value) {
   if (Array.isArray(value)) return value;
@@ -70,29 +73,46 @@ function firebaseList(value) {
   return [];
 }
 
-function normalizeRemoteState(value) {
-  if (!value || typeof value !== "object") return null;
-  const normalized = { ...value };
-  normalized.map = firebaseList(value.map).map((row) => firebaseList(row));
-  normalized.drops = firebaseList(value.drops);
-  normalized.powerups = firebaseList(value.powerups);
-  normalized.bombs = firebaseList(value.bombs);
-  normalized.flames = firebaseList(value.flames).map((flame) => ({
-    ...flame,
-    cells: firebaseList(flame && flame.cells)
-  }));
-  normalized.players = { ...(value.players || {}) };
+function normalizeRemotePlayers(value) {
+  const players = { ...(value && typeof value === "object" ? value : {}) };
   for (const id of ["p1", "p2"]) {
-    const player = normalized.players[id];
+    const player = players[id];
     if (!player || typeof player !== "object") continue;
-    normalized.players[id] = {
+    players[id] = {
       ...player,
       abilities: { ...(player.abilities || {}) },
       mount: player.mount || null,
       effect: player.effect || null
     };
   }
-  return normalized;
+  return players;
+}
+
+function normalizeRemoteSection(section, value) {
+  if (section === "map") {
+    return firebaseList(value).map((row) =>
+      firebaseList(row).map((cell) => Number(cell) || 0)
+    );
+  }
+  if (section === "players") return normalizeRemotePlayers(value);
+  if (section === "flames") {
+    return firebaseList(value).map((flame) => ({
+      ...flame,
+      cells: firebaseList(flame && flame.cells)
+    }));
+  }
+  if (section === "drops" || section === "powerups" || section === "bombs") {
+    return firebaseList(value);
+  }
+  return value && typeof value === "object" ? value : {};
+}
+
+function createRemoteState() {
+  return {
+    stage: 1, map: [], drops: [], powerups: [], bombs: [], flames: [],
+    players: {}, gameOver: false, winner: "", startedAt: 0, endsAt: 0,
+    nextBombId: 1, lastHudSecond: -1
+  };
 }
 
 
@@ -774,17 +794,129 @@ function draw(now) {
   }
 }
 function gameRef() { return ref(db, "rooms/" + onlineRoom + "/bomberman/state"); }
+function gameSectionRef(section) {
+  return ref(db, "rooms/" + onlineRoom + "/bomberman/state/" + section);
+}
 function playerInputRef(id) { return ref(db, "rooms/" + onlineRoom + "/bomberman/inputs/" + id); }
 function onlinePlayerId() { return onlinePlayer === 2 ? "p2" : "p1"; }
+
+function getOnlineStateSnapshot() {
+  return {
+    map: state.map,
+    drops: state.drops,
+    powerups: state.powerups,
+    bombs: state.bombs,
+    flames: state.flames,
+    players: state.players,
+    match: {
+      stage: state.stage,
+      gameOver: state.gameOver,
+      winner: state.winner,
+      startedAt: state.startedAt,
+      endsAt: state.endsAt,
+      nextBombId: state.nextBombId,
+      lastHudSecond: state.lastHudSecond
+    }
+  };
+}
+
+function getOnlineStateSignatures(snapshot) {
+  const signatures = {};
+  for (const section of REMOTE_STATE_SECTIONS) {
+    signatures[section] = JSON.stringify(snapshot[section]);
+  }
+  return signatures;
+}
+
+function writeFullOnlineState() {
+  const session = onlineSession;
+  const snapshot = getOnlineStateSnapshot();
+  const signatures = getOnlineStateSignatures(snapshot);
+  return set(gameRef(), snapshot).then(() => {
+    if (!running || !onlineHost || session !== onlineSession) return;
+    lastPublishedSignatures = signatures;
+    onlineReady = true;
+  });
+}
+
+function publishOnlineState() {
+  if (!onlineMode || !onlineHost || !onlineReady || !state || publishBusy) return;
+  const session = onlineSession;
+  const snapshot = getOnlineStateSnapshot();
+  const patch = {};
+  const changedSignatures = {};
+
+  for (const section of REMOTE_STATE_SECTIONS) {
+    const signature = JSON.stringify(snapshot[section]);
+    if (signature !== lastPublishedSignatures[section]) {
+      patch[section] = snapshot[section];
+      changedSignatures[section] = signature;
+    }
+  }
+  if (!Object.keys(patch).length) return;
+
+  publishBusy = true;
+  update(gameRef(), patch)
+    .then(() => {
+      if (session === onlineSession) Object.assign(lastPublishedSignatures, changedSignatures);
+    })
+    .catch(() => {
+      if (session === onlineSession) setStatus("Falha ao sincronizar a partida");
+    })
+    .finally(() => {
+      if (session === onlineSession) publishBusy = false;
+    });
+}
+
+function watchRemoteState() {
+  const session = onlineSession;
+  const unsubscribers = REMOTE_STATE_SECTIONS.map((section) =>
+    onValue(gameSectionRef(section), (snapshot) => {
+      if (!running || onlineHost || session !== onlineSession) return;
+      if (!state) state = createRemoteState();
+
+      if (section === "match") {
+        Object.assign(state, normalizeRemoteSection(section, snapshot.val()));
+      } else {
+        state[section] = normalizeRemoteSection(section, snapshot.val());
+      }
+      remoteSectionsReceived.add(section);
+
+      const playersReady = Boolean(state.players && state.players.p1 && state.players.p2);
+      if (!playersReady) {
+        remoteStateReady = false;
+        setStatus("Aguardando o tabuleiro do anfitrião...");
+        return;
+      }
+      if (remoteSectionsReceived.size !== REMOTE_STATE_SECTIONS.length) return;
+
+      if (!remoteStateReady) {
+        remoteStateReady = true;
+        updateHud();
+        setStatus("Partida sincronizada · Você é P" + onlinePlayer);
+      } else if (section === "players" || section === "match") {
+        updateHud();
+      }
+    }, (error) => {
+      if (session !== onlineSession) return;
+      console.error("Falha na seção online do Bomberman:", section, error);
+      setStatus("Sem conexão com a partida · verifique a internet");
+    })
+  );
+  stateUnsubscribe = () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+}
+
 function syncOnlineInput() {
   if (!onlineMode || onlineHost || !onlineRoom) return;
   const id = onlinePlayerId();
-  set(playerInputRef(id), { direction: inputs[id].held || "", bombToken: localBombToken,
-    actionToken: localActionToken, updatedAt: Date.now() })
-    .catch(() => setStatus("Conexão instável · tentando enviar comando"));
+  set(playerInputRef(id), {
+    direction: inputs[id].held || "",
+    bombToken: localBombToken,
+    actionToken: localActionToken
+  }).catch(() => setStatus("Conexão instável · tentando enviar comando"));
 }
 function setPlayerDirection(id, direction) {
-  if (!DIRS[direction] || !running) return;
+  if (!DIRS[direction] || !running || inputs[id].held === direction) return;
   inputs[id].held = direction;
   if (onlineMode && !onlineHost && id === onlinePlayerId()) syncOnlineInput();
 }
@@ -813,26 +945,40 @@ function watchRemoteInput() {
     if (bombToken > remoteBombToken) { remoteBombToken = bombToken; placeBomb("p2"); }
     const actionToken = Number(value.actionToken) || 0;
     if (actionToken > remoteActionToken) { remoteActionToken = actionToken; performAction("p2"); }
+  }, (error) => {
+    console.error("Falha ao receber comandos do P2:", error);
+    setStatus("Falha ao receber comandos do outro jogador");
   });
 }
 function animationLoop() {
   if (!running) return;
   const now = Date.now(), dt = lastFrameAt ? Math.min(.05, (now - lastFrameAt) / 1000) : 0;
   lastFrameAt = now;
+
   if (!onlineMode || onlineHost) {
     update(now, dt);
-    if (onlineMode && now - lastPublishAt >= 100 && !publishBusy) {
-      lastPublishAt = now; publishBusy = true;
-      set(gameRef(), state).catch(() => setStatus("Falha ao sincronizar a partida"))
-        .finally(() => { publishBusy = false; });
+    if (onlineMode && onlineReady && now - lastPublishAt >= ONLINE_PUBLISH_INTERVAL_MS && !publishBusy) {
+      lastPublishAt = now;
+      publishOnlineState();
+    }
+  } else if (remoteStateReady && state) {
+    const second = Math.ceil(Math.max(0, state.endsAt - now) / 1000);
+    if (second !== lastRemoteTimerSecond) {
+      lastRemoteTimerSecond = second;
+      updateRoundTimer(now);
     }
   }
-  if (onlineMode && !onlineHost && state) updateRoundTimer(now);
-  try {
-    draw(now);
-  } catch (error) {
-    console.error("Erro ao desenhar a arena Bomberman:", error);
-    setStatus("Erro ao desenhar a partida · aguardando atualização");
+
+  const shouldDraw = !onlineMode || onlineHost ||
+    now - lastRemoteDrawAt >= REMOTE_RENDER_INTERVAL_MS;
+  if (shouldDraw && (!onlineMode || onlineHost || remoteStateReady)) {
+    lastRemoteDrawAt = now;
+    try {
+      draw(now);
+    } catch (error) {
+      console.error("Erro ao desenhar a arena Bomberman:", error);
+      setStatus("Erro ao desenhar a partida · aguardando atualização");
+    }
   }
   animationFrame = requestAnimationFrame(animationLoop);
 }
@@ -976,38 +1122,28 @@ export function startBomberman(options = {}) {
   onlinePlayer = Number(options.player) === 2 ? 2 : 1;
   onlineHost = onlineMode && onlinePlayer === 1;
   localBombToken = 0; localActionToken = 0; remoteBombToken = 0; remoteActionToken = 0;
-  lastPublishAt = 0; lastFrameAt = 0; publishBusy = false; activeLocalPlayer = "p1";
+  lastPublishAt = 0; lastFrameAt = 0; lastRemoteDrawAt = 0;
+  lastRemoteTimerSecond = -1; publishBusy = false; onlineReady = false;
+  remoteStateReady = false; remoteSectionsReceived = new Set(); lastPublishedSignatures = {};
+  activeLocalPlayer = "p1";
   bindTouchControls(); applyOnlineControlVisibility(); running = true;
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("keyup", handleKeyUp);
-  if (!onlineMode) resetState();
-  else if (onlineHost) {
-    resetState(); setStatus("Multiplayer online · Você é P1");
+
+  if (!onlineMode) {
+    resetState();
+  } else if (onlineHost) {
+    resetState();
+    setStatus("Multiplayer online · Você é P1");
     set(playerInputRef("p2"), null).then(() => {
       if (!running) return;
-      watchRemoteInput(); return set(gameRef(), state);
+      watchRemoteInput();
+      return writeFullOnlineState();
     }).catch(() => setStatus("Não foi possível iniciar a conexão"));
   } else {
-    state = null; setStatus("Conectando à partida...");
-    stateUnsubscribe = onValue(gameRef(), (snapshot) => {
-      if (!running) return;
-      try {
-        state = normalizeRemoteState(snapshot.val());
-        if (state && state.players && state.players.p1 && state.players.p2) {
-          updateHud();
-          setStatus("Partida sincronizada · Você é P" + onlinePlayer);
-          draw(Date.now());
-        } else {
-          setStatus("Aguardando o tabuleiro do anfitrião...");
-        }
-      } catch (error) {
-        console.error("Falha ao receber o estado Bomberman:", error);
-        setStatus("Falha ao ler a partida · aguardando sincronização");
-      }
-    }, (error) => {
-      console.error("Falha na conexão Bomberman:", error);
-      setStatus("Sem conexão com a partida · verifique a internet");
-    });
+    state = createRemoteState();
+    setStatus("Conectando à partida...");
+    watchRemoteState();
   }
   animationFrame = requestAnimationFrame(animationLoop);
 }
@@ -1017,12 +1153,20 @@ export function restartBomberman() {
   resetState();
   if (onlineHost) {
     remoteBombToken = 0; remoteActionToken = 0;
-    set(playerInputRef("p2"), null).then(() => set(gameRef(), state))
+    onlineReady = false;
+    set(playerInputRef("p2"), null)
+      .then(() => {
+        if (!running) return;
+        return writeFullOnlineState();
+      })
       .catch(() => setStatus("Falha ao reiniciar a partida"));
   }
 }
 export function stopBomberman() {
+  onlineSession++;
   running = false;
+  onlineReady = false; remoteStateReady = false; publishBusy = false;
+  remoteSectionsReceived = new Set(); lastPublishedSignatures = {};
   if (animationFrame) { cancelAnimationFrame(animationFrame); animationFrame = 0; }
   if (stateUnsubscribe) { stateUnsubscribe(); stateUnsubscribe = null; }
   if (inputUnsubscribe) { inputUnsubscribe(); inputUnsubscribe = null; }

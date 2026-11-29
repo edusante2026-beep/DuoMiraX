@@ -1,7 +1,7 @@
 import { db } from "./firebase.js";
 import {
   startBomberman, restartBomberman, stopBomberman
-} from "./bomberman.js?v=5";
+} from "./bomberman.js?v=6";
 import {
   ref, set, get, update, onValue, onDisconnect, remove
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
@@ -963,6 +963,6 @@ document.addEventListener("dragstart", (event) => event.preventDefault());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=13", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=14", { updateViaCache: "none" }).catch(() => {});
   });
 }
