@@ -1,0 +1,352 @@
+/* Camada comum: cada versão histórica recebe os mesmos quatro estados de tela.
+   As cores, fontes, bordas e detalhes visuais continuam vindo do CSS histórico. */
+body.test-preview {
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  overflow:hidden !important;
+}
+body.test-preview .app {
+  width:100vw !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-height:100dvh !important;
+  margin:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  gap:7px !important;
+  padding:7px !important;
+  overflow:hidden !important;
+}
+body.test-preview .site-header {
+  width:100% !important;
+  flex:0 0 auto !important;
+  min-height:25px !important;
+}
+body.test-preview .site-tag { font-size:clamp(7px,1.5vh,10px) !important; }
+body.test-preview .screen-card { box-sizing:border-box !important; }
+body.test-preview #home,
+body.test-preview #lobby {
+  flex:0 1 auto;
+  margin:auto;
+}
+body.test-preview .home-intro,
+body.test-preview .home-menu { min-width:0 !important; }
+body.test-preview .home-menu { overflow:hidden; }
+body.test-preview .menu-option { min-width:0 !important; }
+body.test-preview .option-copy { min-width:0 !important; }
+body.test-preview .join-box { min-width:0 !important; }
+body.test-preview .join-row { min-width:0 !important; }
+body.test-preview #roomInput,
+body.test-preview .join-button { min-width:0 !important; }
+body.test-preview .status { overflow-wrap:anywhere; }
+
+/* MODO 1 e 2 — EM PÉ */
+body.test-preview.test-mode-portrait .app {
+  padding:8px !important;
+  gap:8px !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
+body.test-preview.test-mode-portrait .site-header {
+  flex:0 0 auto !important;
+}
+body.test-preview.test-mode-portrait #home {
+  width:min(100%,560px) !important;
+  min-height:0 !important;
+  height:auto !important;
+  max-height:none !important;
+  padding:clamp(12px,3vw,18px) !important;
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-template-rows:auto auto !important;
+  align-items:start !important;
+  align-content:start !important;
+  gap:clamp(9px,2vh,15px) !important;
+  overflow:visible !important;
+}
+body.test-preview.test-mode-portrait #home .home-intro { padding:0 !important; }
+body.test-preview.test-mode-portrait #home .home-intro h1 {
+  margin:7px 0 !important;
+  font-size:clamp(32px,9vw,45px) !important;
+}
+body.test-preview.test-mode-portrait #home .home-description {
+  max-width:none !important;
+  margin-bottom:6px !important;
+  font-size:clamp(12px,3.7vw,15px) !important;
+  line-height:1.4 !important;
+}
+body.test-preview.test-mode-portrait #home .feature-list {
+  gap:7px 11px !important;
+  margin-top:10px !important;
+}
+body.test-preview.test-mode-portrait #home .feature-list span { font-size:10px !important; }
+body.test-preview.test-mode-portrait #home .home-menu {
+  width:100% !important;
+  max-height:none !important;
+  padding:clamp(10px,3vw,14px) !important;
+  overflow:visible !important;
+}
+body.test-preview.test-mode-portrait #home .menu-heading { margin-bottom:8px !important; }
+body.test-preview.test-mode-portrait #home .menu-actions { gap:7px !important; }
+body.test-preview.test-mode-portrait #home .menu-option {
+  min-height:58px !important;
+  height:auto !important;
+  padding:7px 9px !important;
+  grid-template-columns:40px minmax(0,1fr) 17px !important;
+  gap:8px !important;
+}
+body.test-preview.test-mode-portrait #home .option-icon {
+  width:38px !important;
+  height:38px !important;
+  font-size:21px !important;
+}
+body.test-preview.test-mode-portrait #home .option-copy strong { font-size:12px !important; }
+body.test-preview.test-mode-portrait #home .option-copy small { font-size:9px !important; line-height:1.2 !important; }
+body.test-preview.test-mode-portrait #home .status { min-height:12px !important; margin-top:5px !important; font-size:10px !important; }
+
+/* EM PÉ + CÓDIGO ABERTO */
+body.test-preview.test-mode-portrait #home.join-open {
+  gap:8px !important;
+}
+body.test-preview.test-mode-portrait #home.join-open .menu-actions { gap:5px !important; }
+body.test-preview.test-mode-portrait #home.join-open .menu-option {
+  min-height:49px !important;
+  padding:5px 8px !important;
+  grid-template-columns:34px minmax(0,1fr) 15px !important;
+  gap:7px !important;
+}
+body.test-preview.test-mode-portrait #home.join-open .option-icon {
+  width:32px !important;
+  height:32px !important;
+  font-size:18px !important;
+}
+body.test-preview.test-mode-portrait #home.join-open .option-copy strong { font-size:11px !important; }
+body.test-preview.test-mode-portrait #home.join-open .option-copy small { font-size:8px !important; }
+body.test-preview.test-mode-portrait #home.join-open .join-box {
+  gap:5px !important;
+  padding:8px !important;
+}
+body.test-preview.test-mode-portrait #home.join-open .join-box label { font-size:10px !important; }
+body.test-preview.test-mode-portrait #home.join-open .join-row {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 86px !important;
+  gap:5px !important;
+}
+body.test-preview.test-mode-portrait #home.join-open #roomInput,
+body.test-preview.test-mode-portrait #home.join-open .join-button {
+  min-height:38px !important;
+  height:38px !important;
+  padding:0 8px !important;
+  font-size:10px !important;
+}
+body.test-preview.test-mode-portrait #home.join-open .status { min-height:10px !important; }
+
+/* EM PÉ — alturas curtas continuam sem esticar o menu */
+@media (max-height:680px) {
+  body.test-preview.test-mode-portrait #home { gap:7px !important; padding:8px !important; }
+  body.test-preview.test-mode-portrait #home .home-intro h1 { margin:4px 0 !important; font-size:clamp(27px,7vw,36px) !important; }
+  body.test-preview.test-mode-portrait #home .home-description { font-size:11px !important; line-height:1.25 !important; }
+  body.test-preview.test-mode-portrait #home .feature-list { margin-top:5px !important; gap:4px 7px !important; }
+  body.test-preview.test-mode-portrait #home .feature-list span { font-size:8px !important; }
+  body.test-preview.test-mode-portrait #home .home-menu { padding:8px !important; }
+  body.test-preview.test-mode-portrait #home .menu-option { min-height:48px !important; }
+  body.test-preview.test-mode-portrait #home.join-open .menu-option { min-height:41px !important; }
+  body.test-preview.test-mode-portrait #home.join-open #roomInput,
+  body.test-preview.test-mode-portrait #home.join-open .join-button { min-height:33px !important; height:33px !important; }
+}
+
+/* MODO 3 e 4 — DEITADO */
+body.test-preview.test-mode-landscape .app {
+  padding:5px 8px !important;
+  gap:5px !important;
+  overflow:hidden !important;
+}
+body.test-preview.test-mode-landscape .site-header { min-height:22px !important; }
+body.test-preview.test-mode-landscape .logo { font-size:clamp(21px,6vh,30px) !important; }
+body.test-preview.test-mode-landscape #home {
+  width:100% !important;
+  max-width:none !important;
+  height:calc(100dvh - 34px) !important;
+  min-height:0 !important;
+  max-height:calc(100dvh - 34px) !important;
+  padding:clamp(8px,2vh,15px) !important;
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(210px,.82fr) !important;
+  grid-template-rows:minmax(0,1fr) !important;
+  align-items:center !important;
+  gap:clamp(8px,2vw,18px) !important;
+  overflow:hidden !important;
+}
+body.test-preview.test-mode-landscape #home .home-intro { padding:0 !important; }
+body.test-preview.test-mode-landscape #home .home-intro > .eyebrow { font-size:clamp(7px,1.8vh,10px) !important; }
+body.test-preview.test-mode-landscape #home .home-intro h1 {
+  margin:5px 0 !important;
+  font-size:clamp(27px,8vh,44px) !important;
+}
+body.test-preview.test-mode-landscape #home .home-description {
+  max-width:100% !important;
+  margin-bottom:4px !important;
+  font-size:clamp(9px,2.4vh,13px) !important;
+  line-height:1.3 !important;
+}
+body.test-preview.test-mode-landscape #home .feature-list { gap:5px 9px !important; margin-top:7px !important; }
+body.test-preview.test-mode-landscape #home .feature-list span { font-size:8px !important; }
+body.test-preview.test-mode-landscape #home .feature-dot { width:6px !important; height:6px !important; }
+body.test-preview.test-mode-landscape #home .home-menu {
+  width:100% !important;
+  min-width:0 !important;
+  max-height:100% !important;
+  padding:clamp(7px,1.7vh,11px) !important;
+  overflow:hidden !important;
+}
+body.test-preview.test-mode-landscape #home .menu-heading { gap:2px !important; margin-bottom:5px !important; }
+body.test-preview.test-mode-landscape #home .menu-heading .eyebrow { font-size:8px !important; }
+body.test-preview.test-mode-landscape #home .menu-hint { font-size:9px !important; }
+body.test-preview.test-mode-landscape #home .menu-actions {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-auto-rows:clamp(39px,12vh,54px) !important;
+  gap:5px !important;
+}
+body.test-preview.test-mode-landscape #home .menu-option {
+  min-height:0 !important;
+  height:100% !important;
+  padding:4px 7px !important;
+  grid-template-columns:32px minmax(0,1fr) 13px !important;
+  gap:6px !important;
+  border-radius:9px !important;
+}
+body.test-preview.test-mode-landscape #home .option-icon { width:30px !important; height:30px !important; font-size:17px !important; }
+body.test-preview.test-mode-landscape #home .option-copy { gap:1px !important; }
+body.test-preview.test-mode-landscape #home .option-copy strong { font-size:clamp(9px,2vh,12px) !important; }
+body.test-preview.test-mode-landscape #home .option-copy small { font-size:clamp(7px,1.6vh,9px) !important; line-height:1.1 !important; }
+body.test-preview.test-mode-landscape #home .option-arrow { font-size:18px !important; }
+body.test-preview.test-mode-landscape #home .status { min-height:8px !important; margin:3px 0 0 !important; font-size:7px !important; }
+
+/* DEITADO + CÓDIGO ABERTO */
+body.test-preview.test-mode-landscape #home.join-open .menu-actions {
+  grid-auto-rows:clamp(31px,9vh,43px) !important;
+  gap:3px !important;
+}
+body.test-preview.test-mode-landscape #home.join-open .menu-option {
+  padding:3px 6px !important;
+  grid-template-columns:28px minmax(0,1fr) 12px !important;
+}
+body.test-preview.test-mode-landscape #home.join-open .option-icon { width:26px !important; height:26px !important; font-size:15px !important; }
+body.test-preview.test-mode-landscape #home.join-open .option-copy strong { font-size:clamp(8px,1.7vh,10px) !important; }
+body.test-preview.test-mode-landscape #home.join-open .option-copy small { font-size:clamp(6px,1.4vh,8px) !important; }
+body.test-preview.test-mode-landscape #home.join-open .join-box { gap:3px !important; padding:5px !important; }
+body.test-preview.test-mode-landscape #home.join-open .join-box label { font-size:8px !important; }
+body.test-preview.test-mode-landscape #home.join-open .join-row {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 72px !important;
+  gap:4px !important;
+}
+body.test-preview.test-mode-landscape #home.join-open #roomInput,
+body.test-preview.test-mode-landscape #home.join-open .join-button {
+  min-height:30px !important;
+  height:30px !important;
+  padding:0 5px !important;
+  font-size:9px !important;
+}
+body.test-preview.test-mode-landscape #home.join-open .status { min-height:6px !important; }
+
+/* HUD da partida: mantém o mesmo modo de orientação em todas as versões. */
+body.test-preview.test-mode-portrait .game-screen {
+  width:100% !important;
+  height:auto !important;
+  min-height:100% !important;
+  max-height:none !important;
+  flex:1 0 auto !important;
+  overflow:visible !important;
+}
+body.test-preview.test-mode-portrait .game-topbar {
+  grid-template-columns:minmax(0,1fr) auto !important;
+  grid-template-rows:auto auto !important;
+  gap:6px !important;
+  min-height:0 !important;
+  padding:7px !important;
+}
+body.test-preview.test-mode-portrait .game-identity { grid-column:1 !important; grid-row:1 !important; }
+body.test-preview.test-mode-portrait .game-status { grid-column:2 !important; grid-row:1 !important; }
+body.test-preview.test-mode-portrait .scoreboard { grid-column:1 / -1 !important; grid-row:2 !important; }
+body.test-preview.test-mode-portrait .play-layout {
+  display:flex !important;
+  flex-direction:column !important;
+  flex:0 0 auto !important;
+  min-height:0 !important;
+  gap:7px !important;
+  overflow:visible !important;
+}
+body.test-preview.test-mode-portrait .arena-panel { order:1 !important; min-height:0 !important; padding:6px !important; }
+body.test-preview.test-mode-portrait #board { width:min(82vw,42vh,460px) !important; max-width:100% !important; max-height:none !important; }
+body.test-preview.test-mode-portrait .control-panel {
+  order:2 !important;
+  display:grid !important;
+  grid-template-columns:auto minmax(0,1fr) !important;
+  grid-template-rows:auto auto !important;
+  justify-content:center !important;
+  align-items:center !important;
+  gap:7px 10px !important;
+  padding:9px !important;
+}
+body.test-preview.test-mode-portrait .panel-heading { display:none !important; }
+body.test-preview.test-mode-portrait .dpad-control,
+body.test-preview.test-mode-portrait .joypadControls { grid-column:1 !important; grid-row:1 !important; width:auto !important; gap:4px !important; }
+body.test-preview.test-mode-portrait .dpad-control button { width:36px !important; min-height:36px !important; }
+body.test-preview.test-mode-portrait .control-help { grid-column:2 !important; grid-row:1 !important; max-width:none !important; font-size:9px !important; text-align:left !important; }
+body.test-preview.test-mode-portrait .dev-actions { grid-column:1 / -1 !important; grid-row:2 !important; padding-top:6px !important; }
+body.test-preview.test-mode-portrait .dev-button { min-height:30px !important; font-size:8px !important; }
+body.test-preview.test-mode-landscape .game-screen {
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:100% !important;
+  overflow:hidden !important;
+}
+body.test-preview.test-mode-landscape .game-topbar { min-height:42px !important; padding:3px 6px !important; }
+body.test-preview.test-mode-landscape .play-layout {
+  display:grid !important;
+  grid-template-columns:minmax(100px,clamp(105px,18vw,145px)) minmax(0,1fr) !important;
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  gap:6px !important;
+  overflow:hidden !important;
+}
+body.test-preview.test-mode-landscape .control-panel { min-height:0 !important; padding:5px !important; gap:5px !important; overflow:hidden !important; }
+body.test-preview.test-mode-landscape .arena-panel { min-height:0 !important; padding:4px !important; gap:3px !important; overflow:hidden !important; }
+body.test-preview.test-mode-landscape .arena-heading { flex:0 0 auto !important; }
+body.test-preview.test-mode-landscape #board { width:min(100%,78vh,500px) !important; max-width:100% !important; max-height:calc(100% - 18px) !important; flex:0 1 auto !important; }
+body.test-preview.test-mode-landscape .dpad-control button { width:38px !important; min-height:38px !important; font-size:15px !important; }
+body.test-preview.test-mode-landscape .joypadPad { width:min(22vh,110px) !important; height:min(22vh,110px) !important; }
+body.test-preview.test-mode-landscape .dev-actions { padding-top:4px !important; gap:3px !important; }
+body.test-preview.test-mode-landscape .dev-button { min-height:25px !important; font-size:7px !important; padding:2px 4px !important; }
+
+/* Compatibilidade em telas muito baixas do modo deitado. */
+@media (max-height:360px) and (orientation:landscape) {
+  body.test-preview.test-mode-landscape #home .menu-actions { grid-auto-rows:clamp(30px,10vh,38px) !important; }
+  body.test-preview.test-mode-landscape #home.join-open .menu-actions { grid-auto-rows:clamp(25px,8vh,31px) !important; gap:2px !important; }
+  body.test-preview.test-mode-landscape #home .home-intro h1 { font-size:clamp(23px,7vh,32px) !important; }
+  body.test-preview.test-mode-landscape #home .home-description { font-size:8px !important; }
+  body.test-preview.test-mode-landscape #home .home-menu { padding:5px !important; }
+  body.test-preview.test-mode-landscape #home.join-open .join-box { padding:3px !important; gap:2px !important; }
+  body.test-preview.test-mode-landscape #home.join-open #roomInput,
+  body.test-preview.test-mode-landscape #home.join-open .join-button { min-height:25px !important; height:25px !important; }
+}
+
+/* Lobby permanece utilizável dentro de qualquer uma das quatro prévias. */
+body.test-preview .lobby-screen { width:min(100%,820px) !important; max-height:calc(100dvh - 40px) !important; overflow:auto !important; padding:clamp(10px,2.5vh,22px) !important; }
+body.test-preview .room-code-card { min-width:0 !important; }
+body.test-preview .players { gap:8px !important; margin:12px 0 !important; }
+body.test-preview .player { gap:8px !important; padding:10px !important; }
+body.test-preview .player-avatar { width:40px !important; height:40px !important; }
+body.test-preview .large-action { min-height:40px !important; }
+body.test-preview.test-mode-portrait .lobby-top { flex-direction:column !important; align-items:stretch !important; gap:10px !important; }
+body.test-preview.test-mode-portrait .players { grid-template-columns:1fr 1fr !important; }
+body.test-preview.test-mode-portrait .lobby-actions { flex-direction:column !important; }
+body.test-preview.test-mode-landscape .lobby-top { flex-direction:row !important; align-items:center !important; }
+body.test-preview.test-mode-landscape .players { grid-template-columns:1fr 1fr !important; }
+body.test-preview.test-mode-landscape .lobby-actions { flex-direction:row !important; }
