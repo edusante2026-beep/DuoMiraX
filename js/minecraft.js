@@ -219,7 +219,7 @@ function movePlayer(player, dt) {
   const left2 = Math.floor(player.x / TILE);
   const right2 = Math.floor((player.x + PLAYER_W - 1) / TILE);
   const top2 = Math.floor(player.y / TILE);
-  const bottom2 = Math.floor((player.y + PLAYER_H - 1) / TILE);
+  const bottom2 = Math.floor((player.y + PLAYER_H) / TILE);
   player.grounded = false;
   for (let tx = left2; tx <= right2; tx++) {
     if (player.vy > 0 && solidAtTile(tx, bottom2)) {
@@ -313,8 +313,12 @@ function placeSelected() {
 
   const px = localPlayer.x + PLAYER_W / 2;
   const py = localPlayer.y + PLAYER_H / 2;
-  const overlapsPlayer = px > x * TILE && px < (x + 1) * TILE &&
-    py > y * TILE && py < (y + 1) * TILE;
+  const blockLeft = x * TILE;
+  const blockTop = y * TILE;
+  const overlapsPlayer = localPlayer.x < blockLeft + TILE &&
+    localPlayer.x + PLAYER_W > blockLeft &&
+    localPlayer.y < blockTop + TILE &&
+    localPlayer.y + PLAYER_H > blockTop;
   if (overlapsPlayer) return;
 
   publishBlock(x, y, type);
@@ -614,14 +618,20 @@ async function launchGame() {
 async function beginOnlineWorld() {
   if (roomPlayer !== 1 || roomStarted) return;
   roomStarted = true;
-  makeWorld();
-  const playersRef = ref(db, "rooms/" + roomCode + "/players");
-  await set(playersRef, {
-    p1: spawnPlayer(10),
-    p2: spawnPlayer(15)
-  });
-  await set(worldBlocksRef(), {});
-  await update(minecraftRoomRef(), { status: "playing" });
+  try {
+    makeWorld();
+    const playersRef = ref(db, "rooms/" + roomCode + "/players");
+    await set(playersRef, {
+      p1: spawnPlayer(10),
+      p2: spawnPlayer(15)
+    });
+    await set(worldBlocksRef(), {});
+    await update(minecraftRoomRef(), { status: "playing" });
+  } catch (error) {
+    roomStarted = false;
+    setRoomStatus("Não foi possível iniciar o mundo. Verifique a conexão.");
+    console.error(error);
+  }
 }
 
 function watchRoom() {
