@@ -52,15 +52,15 @@ function makeCode() {
 }
 
 function minecraftRoomRef() {
-  return ref(db, "minecraftRooms/" + roomCode);
+  return ref(db, "rooms/" + roomCode);
 }
 
 function playerStateRef(number) {
-  return ref(db, "minecraftRooms/" + roomCode + "/players/p" + number);
+  return ref(db, "rooms/" + roomCode + "/players/p" + number);
 }
 
 function worldBlocksRef() {
-  return ref(db, "minecraftRooms/" + roomCode + "/blocks");
+  return ref(db, "rooms/" + roomCode + "/blocks");
 }
 
 function screensToHide() {
@@ -255,7 +255,7 @@ function publishBlock(x, y, type) {
   const key = blockKey(x, y);
   blockOverrides[key] = type;
   if (!soloMode && roomCode) {
-    set(ref(db, "minecraftRooms/" + roomCode + "/blocks/" + key.replace(",", "_")), type)
+    set(ref(db, "rooms/" + roomCode + "/blocks/" + key.replace(",", "_")), type)
       .catch(() => {
         $("minecraftPlayStatus").textContent = "Não foi possível sincronizar o bloco.";
       });
@@ -591,7 +591,7 @@ async function launchGame() {
       });
       blockOverrides = mapped;
     });
-    stopPlayers = onValue(ref(db, "minecraftRooms/" + roomCode + "/players"), (snapshot) => {
+    stopPlayers = onValue(ref(db, "rooms/" + roomCode + "/players"), (snapshot) => {
       const players = snapshot.val() || {};
       const otherValue = players["p" + (roomPlayer === 1 ? 2 : 1)];
       remotePlayer = otherValue ? normalizePlayer(otherValue, 14) : null;
@@ -615,7 +615,7 @@ async function beginOnlineWorld() {
   if (roomPlayer !== 1 || roomStarted) return;
   roomStarted = true;
   makeWorld();
-  const playersRef = ref(db, "minecraftRooms/" + roomCode + "/players");
+  const playersRef = ref(db, "rooms/" + roomCode + "/players");
   await set(playersRef, {
     p1: spawnPlayer(10),
     p2: spawnPlayer(15)
@@ -721,7 +721,7 @@ async function joinOnlineRoom() {
       player2: { connected: true, joinedAt: Date.now() },
       status: "ready"
     });
-    await onDisconnect(ref(db, "minecraftRooms/" + roomCode + "/player2")).remove();
+    await onDisconnect(ref(db, "rooms/" + roomCode + "/player2")).remove();
     $("minecraftRoomCode").textContent = roomCode;
     $("minecraftRoomInfo").classList.remove("hidden");
     setRoomStatus("Você entrou no mundo. Aguardando o P1 começar.");
@@ -740,9 +740,9 @@ async function leaveOnlineRoom() {
   stopRoom = null;
   try {
     if (oldCode && oldPlayer === 1) {
-      await remove(ref(db, "minecraftRooms/" + oldCode));
+      await remove(ref(db, "rooms/" + oldCode));
     } else if (oldCode && oldPlayer === 2) {
-      await update(ref(db, "minecraftRooms/" + oldCode), {
+      await update(ref(db, "rooms/" + oldCode), {
         player2: null,
         status: "waiting",
         players: null,
