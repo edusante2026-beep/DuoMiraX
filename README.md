@@ -4,8 +4,9 @@
 
 ## Site
 
-- [Abrir DuoMiraX — versão main](https://edusante2026-beep.github.io/DuoMiraX/versions/main/)
-- [Ver o código-fonte desta tree no GitHub](https://github.com/edusante2026-beep/DuoMiraX/tree/main)
+Versão **1.9** (antes da otimização):
+
+https://edusante2026-beep.github.io/DuoMiraX/versions/1.9/
 
 ## Snake Duel
 
@@ -20,7 +21,7 @@
 
 Projeto Firebase: `duoarcade`
 
-Realtime Database: `https://duoarcade-default-rtdb.firebaseio.com/`
+Realtime Database: https://duoarcade-default-rtdb.firebaseio.com/
 
 A configuração Web está em `js/firebase.js`. As regras do banco precisam permitir o teste e devem ser protegidas antes de uma publicação pública.
 

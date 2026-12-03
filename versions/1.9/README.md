@@ -4,13 +4,9 @@
 
 ## Site
 
-O repositório ainda se chama **DuoArcade**, então o Pages atual é:
+Versão **1.9** (antes da otimização):
 
-https://edusante2026-beep.github.io/DuoArcade/
-
-Depois de renomear o repositório para **DuoMiraX**, o endereço será:
-
-https://edusante2026-beep.github.io/DuoMiraX/
+https://edusante2026-beep.github.io/DuoMiraX/versions/1.9/
 
 ## Snake Duel
 

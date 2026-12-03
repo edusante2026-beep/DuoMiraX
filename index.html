@@ -10,7 +10,8 @@
   <meta name="application-name" content="DuoMiraX">
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Snake Duel</title>
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="minecraft.css?v=1">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -60,6 +61,16 @@
             <span class="portal-copy">
               <strong>Bomberman</strong>
               <small>Battle Royale clássico</small>
+            </span>
+            <span class="portal-arrow">›</span>
+          </button>
+
+
+          <button id="openMinecraft" class="portal-option">
+            <span class="portal-icon">⛏️</span>
+            <span class="portal-copy">
+              <strong>Minecraft</strong>
+              <small>Explore, mine e construa seu mundo</small>
             </span>
             <span class="portal-arrow">›</span>
           </button>
@@ -247,6 +258,114 @@
       </div>
     </section>
 
+
+    <section class="screen-card home-screen minecraft-home hidden" id="minecraftHome">
+      <div class="home-intro">
+        <span class="eyebrow">NOVO MODO · SANDBOX</span>
+        <h1>Minecraft</h1>
+        <p class="home-description">Explore um mundo de blocos em 2D, quebre materiais, colete recursos e construa o que imaginar. Você também pode jogar com outra pessoa usando um código.</p>
+        <div class="feature-list">
+          <span><i class="feature-dot green-dot"></i> Construção livre</span>
+          <span><i class="feature-dot blue-dot"></i> Mundo compartilhado</span>
+          <span><i class="feature-dot red-dot"></i> Controles mobile</span>
+        </div>
+      </div>
+
+      <div class="home-menu minecraft-home-menu">
+        <button id="backMinecraft" class="page-back">← Menu principal</button>
+        <div class="menu-actions">
+          <button id="createMinecraftRoom" class="menu-option primary">
+            <span class="option-icon">＋</span>
+            <span class="option-copy">
+              <strong>Criar mundo online</strong>
+              <small>Abra um mundo para outra pessoa entrar</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+
+          <button id="showMinecraftJoin" class="menu-option secondary">
+            <span class="option-icon">⇥</span>
+            <span class="option-copy">
+              <strong>Entrar em um mundo</strong>
+              <small>Digite o código de outro jogador</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+
+          <div id="minecraftJoinBox" class="join-box hidden">
+            <label for="minecraftRoomInput">Código do mundo</label>
+            <div class="join-row">
+              <input id="minecraftRoomInput" maxlength="6" placeholder="EX: A1B2C3" autocomplete="off" inputmode="text">
+              <button id="joinMinecraftRoom" class="primary join-button">Entrar</button>
+            </div>
+          </div>
+
+          <button id="startMinecraftSolo" class="menu-option solo-option secondary">
+            <span class="option-icon">⛏</span>
+            <span class="option-copy">
+              <strong>Jogar sozinho</strong>
+              <small>Teste mineração e construção neste aparelho</small>
+            </span>
+            <span class="option-arrow">›</span>
+          </button>
+        </div>
+
+        <div id="minecraftRoomInfo" class="minecraft-room-info hidden">
+          <div class="minecraft-room-code">
+            <span>CÓDIGO DO MUNDO</span>
+            <strong id="minecraftRoomCode">------</strong>
+          </div>
+          <p id="minecraftRoomStatus" class="status" role="status" aria-live="polite">Aguardando outro jogador...</p>
+          <div class="minecraft-room-players">
+            <span id="minecraftP1State">P1 · Você</span>
+            <span id="minecraftP2State">P2 · Aguardando</span>
+          </div>
+          <button id="startMinecraftOnline" class="primary large-action hidden">Começar mundo →</button>
+          <button id="leaveMinecraftRoom" class="secondary large-action">Sair do mundo</button>
+        </div>
+        <p id="minecraftStatus" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="screen-card minecraft-play-screen hidden" id="minecraftPlay">
+      <div class="minecraft-play-header">
+        <div>
+          <span class="eyebrow">DUOMIRAX · MUNDO DE BLOCOS</span>
+          <h1 id="minecraftGameTitle">Meu mundo</h1>
+        </div>
+        <div class="minecraft-play-actions">
+          <span id="minecraftCoordinates">X: 0</span>
+          <button id="backMinecraftGame" class="bomberman-small-button">← Sair</button>
+        </div>
+      </div>
+
+      <div class="minecraft-world-frame">
+        <canvas id="minecraftCanvas" width="960" height="540" aria-label="Mundo de blocos 2D do Minecraft"></canvas>
+        <div id="minecraftTarget" class="minecraft-target-label">Toque em um bloco para selecionar</div>
+      </div>
+
+      <div id="minecraftHotbar" class="minecraft-hotbar" aria-label="Barra de itens">
+        <button class="minecraft-slot selected" data-mc-slot="2"><span class="mc-block dirt"></span><b>Terra</b><small>20</small></button>
+        <button class="minecraft-slot" data-mc-slot="3"><span class="mc-block stone"></span><b>Pedra</b><small>12</small></button>
+        <button class="minecraft-slot" data-mc-slot="4"><span class="mc-block wood"></span><b>Madeira</b><small>10</small></button>
+        <button class="minecraft-slot" data-mc-slot="5"><span class="mc-block leaves"></span><b>Folhas</b><small>8</small></button>
+        <button class="minecraft-slot" data-mc-slot="1"><span class="mc-block grass"></span><b>Grama</b><small>0</small></button>
+      </div>
+
+      <div class="minecraft-controls">
+        <div class="minecraft-move-controls">
+          <button id="mcLeft" aria-label="Mover para esquerda">◀</button>
+          <button id="mcRight" aria-label="Mover para direita">▶</button>
+          <button id="mcJump" aria-label="Pular">▲ PULAR</button>
+        </div>
+        <div class="minecraft-action-controls">
+          <button id="mcMine">⛏ Minerar</button>
+          <button id="mcPlace">▦ Construir</button>
+        </div>
+      </div>
+      <p id="minecraftPlayStatus" class="minecraft-help">A/D ou ←/→ para andar · Espaço para pular · Clique para minerar · Clique direito para construir</p>
+    </section>
+
     <section class="screen-card portal-screen settings-screen hidden" id="settings">
       <div class="settings-content">
         <span class="eyebrow">DUOMIRAX</span>
@@ -379,7 +498,7 @@
     </section>
   </main>
 
-  <script src="js/fullscreen.js?v=4"></script>
-  <script type="module" src="js/app.js?v=22"></script>
+  <script type="module" src="js/app.js?v=16"></script>
+  <script type="module" src="js/minecraft.js?v=1"></script>
 </body>
 </html>
