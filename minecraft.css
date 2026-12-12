@@ -544,3 +544,6 @@ body.minecraft-active { overscroll-behavior: none; }
 /* Botão de conversa por voz da bolinha. */
 .mc-action-pad button[data-mc-action="mic"]{min-width:88px;border-color:#f3d45c;background:linear-gradient(145deg,#8c741d,#59480d);color:#fff8d1}
 @media(max-width:600px){.mc-action-pad button[data-mc-action="mic"]{min-width:72px}}
+
+.mc-action-pad button[data-mc-action="kick"]{min-width:76px;border-color:#e7b17c;background:linear-gradient(145deg,#8b4d2c,#58301e);color:#fff4e8}
+@media(max-width:600px){.mc-action-pad button[data-mc-action="kick"]{min-width:64px}}
