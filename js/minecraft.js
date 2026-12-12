@@ -1310,10 +1310,10 @@ function speakBall(message){
 function answerBall(message){
   const text=message.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
   let answer;
-  const math=text.match(/quanto e\s+(-?\d+(?:[.,]\d+)?)\s*([+x*]|-|÷|\/)\s*(-?\d+(?:[.,]\d+)?)/);
+  const math=text.match(/quanto e\s+(-?\d+(?:[.,]\d+)?)\s*(mais|menos|vezes|dividido por|[+x*]|-|÷|\/)\s*(-?\d+(?:[.,]\d+)?)/);
   if(math){
     const a=Number(math[1].replace(",",".")),b=Number(math[3].replace(",","."));
-    const operations={"+":()=>a+b,"-":()=>a-b,"x":()=>a*b,"*":()=>a*b,"/":()=>a/b,"÷":()=>a/b};
+    const operations={"+":()=>a+b,"mais":()=>a+b,"-":()=>a-b,"menos":()=>a-b,"x":()=>a*b,"*":()=>a*b,"vezes":()=>a*b,"/":()=>a/b,"÷":()=>a/b,"dividido por":()=>a/b};
     const result=operations[math[2]]();
     answer=Number.isFinite(result)?`A resposta é ${Number(result.toFixed(6))}!`:"Essa conta não tem um resultado definido.";
   }else if(/\b(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)\b/.test(text))answer="Oiii! Que bom que você veio conversar comigo! O que vamos fazer hoje?";
