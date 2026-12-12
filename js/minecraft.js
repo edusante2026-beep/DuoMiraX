@@ -6,6 +6,10 @@ import {
 const $ = (id) => document.getElementById(id);
 const ROOM_PATH = "rooms/";
 const WORLD_LIMIT = 80;
+const SERUM_ISLAND_MIN_X = WORLD_LIMIT + 20;
+const SERUM_ISLAND_MAX_X = SERUM_ISLAND_MIN_X + WORLD_LIMIT * 2;
+const SERUM_ISLAND_CENTER_X = (SERUM_ISLAND_MIN_X + SERUM_ISLAND_MAX_X) / 2;
+const MOB_ISLAND_CHANCE = 1 / 50000000;
 const PLAYER_HEIGHT = 1.8;
 const EYE_HEIGHT = 1.62;
 const WALK_SPEED = 5.2;
@@ -314,6 +318,100 @@ function createVoxelTerrain(){
       addStaticVoxel(x,top-1,z,"dirt");
     }
   }
+  createSyringeIslandTerrain();
+}
+function createSyringeIslandTerrain(){
+  // A ilha tem os mesmos 160 x 160 blocos do mundo principal.
+  for(let x=SERUM_ISLAND_MIN_X;x<SERUM_ISLAND_MAX_X;x++){
+    for(let z=-WORLD_LIMIT;z<WORLD_LIMIT;z++){
+      const top=Math.floor(baseTerrainHeight(x-SERUM_ISLAND_CENTER_X,z));
+      addStaticVoxel(x,top,z,"grass");
+      addStaticVoxel(x,top-1,z,"dirt");
+    }
+  }
+  // Ponte única sobre o canal: permite que jogadores e mobs alcancem a ilha.
+  for(let x=WORLD_LIMIT;x<SERUM_ISLAND_MIN_X;x++){
+    for(let z=-2;z<=2;z++)addStaticVoxel(x,4,z,"planks");
+  }
+}
+function createSyringeIslandLandmark(){
+  // Canal de água entre os dois territórios.
+  const channel=new THREE.Mesh(
+    new THREE.PlaneGeometry(SERUM_ISLAND_MIN_X-WORLD_LIMIT,WORLD_LIMIT*2),
+    new THREE.MeshBasicMaterial({color:0x238fc0,transparent:true,opacity:0.82})
+  );
+  channel.rotation.x=-Math.PI/2;
+  channel.position.set((WORLD_LIMIT+SERUM_ISLAND_MIN_X)/2,1.8,0);
+  scene.add(channel);
+
+  // Seringa gigante que identifica o novo mundo.
+  const landmark=new THREE.Group();
+  const glass=new THREE.MeshStandardMaterial({color:0xb98aff,transparent:true,opacity:0.58,roughness:0.25});
+  const serum=new THREE.MeshStandardMaterial({color:0x8b35e8,emissive:0x4d168a,emissiveIntensity:0.8});
+  const metal=new THREE.MeshStandardMaterial({color:0xcbd4df,metalness:0.65,roughness:0.3});
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,5.2,12),glass);
+  barrel.position.y=2.8;landmark.add(barrel);
+  const liquid=new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.78,2.5,12),serum);
+  liquid.position.y=2.0;landmark.add(liquid);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.18,0.35,12),metal);
+  top.position.y=5.55;landmark.add(top);
+  const plunger=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,1.8,8),metal);
+  plunger.position.y=6.6;landmark.add(plunger);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.65,0.18,12),metal);
+  grip.position.y=7.55;landmark.add(grip);
+  const needle=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.015,1.9,8),metal);
+  needle.position.y=-0.75;landmark.add(needle);
+  const floorY=getGroundHeight(SERUM_ISLAND_CENTER_X,0,terrainHeight(SERUM_ISLAND_CENTER_X,0)+2);
+  landmark.position.set(SERUM_ISLAND_CENTER_X,floorY,0);
+  landmark.traverse(object=>{if(object.isMesh)object.castShadow=true;});
+  scene.add(landmark);
+  // Pequenas seringas espalhadas deixam claro que este é o mundo da mutação.
+  for(const [dx,dz,scale] of [[-24,-22,0.42],[25,-18,0.5],[-28,24,0.38],[30,27,0.45]]){
+    const prop=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,1.5,8),glass);
+    const fluid=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.7,8),serum);
+    fluid.position.y=-0.2;
+    const needleTip=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.008,0.7,6),metal);
+    needleTip.position.y=-1.05;
+    prop.add(body,fluid,needleTip);
+    const px=SERUM_ISLAND_CENTER_X+dx,pz=dz;
+    prop.position.set(px,getGroundHeight(px,pz,terrainHeight(px,pz)+2),pz);
+    prop.scale.setScalar(scale);
+    scene.add(prop);
+  }
+}
+function isInsideSyringeIsland(x,z){
+  return x>=SERUM_ISLAND_MIN_X&&x<SERUM_ISLAND_MAX_X&&z>=-WORLD_LIMIT&&z<WORLD_LIMIT;
+}
+function mobSpecies(kind){
+  return kind.startsWith("zombie_")?kind.slice(7):kind;
+}
+function mutateMob(mob){
+  if(!mob||mob.mutant)return;
+  mob.mutant=true;
+  mob.migrationEligible=false;
+  mob.mutantHealth=5;
+  mob.mutantAttackClock=0;
+  const purple=new THREE.Color(0x9a4de0);
+  mob.group.traverse(object=>{
+    if(!object.isMesh)return;
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    object.material=materials.map(material=>{
+      const copy=material.clone();
+      if(copy.color)copy.color.lerp(purple,0.52);
+      if(copy.emissive){copy.emissive.setHex(0x32104d);copy.emissiveIntensity=0.42;}
+      return copy;
+    });
+    if(!Array.isArray(object.material))object.material=object.material[0];
+  });
+  const mark=new THREE.Mesh(
+    new THREE.TorusGeometry(0.72,0.09,6,16),
+    new THREE.MeshBasicMaterial({color:0xc56aff})
+  );
+  mark.rotation.x=Math.PI/2;
+  mark.position.y=0.12;
+  mob.group.add(mark);
+  mob.mutantMark=mark;
 }
 
 function seededRandom(seed) {
@@ -796,7 +894,8 @@ function createMobs() {
     const model = makeMob(kind);
     model.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
     scene.add(model.group);
-    const mob={kind,group:model.group,legs:model.legs,x,z,phase,radius,speed,lastX:x,lastZ:z,hits:0};
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase,radius,speed,lastX:x,lastZ:z,hits:0,
+      migrationEligible:random()<MOB_ISLAND_CHANCE,routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});
     mobs.push(mob);
   };
@@ -835,7 +934,21 @@ function updateMobs(seconds,dt) {
       if(mob.flashTimer===0&&mob.flashMaterials)mob.flashMaterials.forEach(entry=>entry.material.color.setHex(entry.color));
     }
     let x,z,angle;
-    if (mob.isNightZombie && localPlayer) {
+    if(mob.migrationEligible&&!mob.mutant){
+      const targetX=mob.routeStage===0?WORLD_LIMIT-5:SERUM_ISLAND_CENTER_X;
+      const targetZ=0;
+      const dx=targetX-mob.x,dz=targetZ-mob.z,distance=Math.hypot(dx,dz)||1;
+      if(distance>1.1){
+        const step=Math.min(distance,Math.max(0.75,mob.speed*2.2)*dt);
+        mob.x+=dx/distance*step;mob.z+=dz/distance*step;
+      }else if(mob.routeStage===0){
+        mob.routeStage=1;
+      }else{
+        mob.migrationEligible=false;
+        mob.radius=2.8;
+      }
+      x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
+    } else if (mob.isNightZombie && localPlayer) {
       const dx=localPlayer.x-mob.x,dz=localPlayer.z-mob.z,distance=Math.hypot(dx,dz)||1;
       if(distance>1.15){mob.x+=dx/distance*1.05*dt;mob.z+=dz/distance*1.05*dt;}
       x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
@@ -851,12 +964,44 @@ function updateMobs(seconds,dt) {
       x=mob.x+Math.cos(angle)*mob.radius;
       z=mob.z+Math.sin(angle*0.83)*mob.radius;
     }
+    if(isInsideSyringeIsland(x,z))mutateMob(mob);
     const dx=x-mob.lastX,dz=z-mob.lastZ;
-    mob.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
+    const groundReference=x>WORLD_LIMIT&&x<SERUM_ISLAND_MIN_X?terrainHeight(x,z)+5:terrainHeight(x,z)+1;
+    mob.group.position.set(x,getGroundHeight(x,z,groundReference),z);
     if(Math.hypot(dx,dz)>0.0005)mob.group.rotation.y=Math.atan2(dx,dz);
     const walking=Math.sin(angle*5)*0.32;
     mob.legs.forEach((leg,index)=>{leg.rotation.x=index%2?walking:-walking;});
     mob.lastX=x;mob.lastZ=z;
+  }
+  // Mutantes só perseguem e atacam criaturas da própria espécie.
+  for(const attacker of mobs){
+    if(!attacker.mutant||!attacker.group)continue;
+    let target=null,nearest=1.55;
+    const species=mobSpecies(attacker.kind);
+    for(const candidate of mobs){
+      if(candidate===attacker||!candidate.group||mobSpecies(candidate.kind)!==species)continue;
+      const distance=Math.hypot(candidate.group.position.x-attacker.group.position.x,candidate.group.position.z-attacker.group.position.z);
+      if(distance<nearest){nearest=distance;target=candidate;}
+    }
+    if(!target){attacker.mutantAttackClock=0;continue;}
+    const dx=target.group.position.x-attacker.group.position.x;
+    const dz=target.group.position.z-attacker.group.position.z;
+    const distance=Math.hypot(dx,dz)||1;
+    if(distance>0.95){
+      const step=Math.min(distance-0.85,1.35*dt);
+      attacker.x+=dx/distance*step;attacker.z+=dz/distance*step;
+    }else{
+      attacker.mutantAttackClock+=dt;
+      if(attacker.mutantAttackClock>=1.5){
+        attacker.mutantAttackClock=0;
+        target.mutantHealth=(target.mutantHealth??5)-1;
+        if(target.mutantHealth<=0){
+          scene.remove(target.group);
+          const index=mobs.indexOf(target);
+          if(index>=0)mobs.splice(index,1);
+        }
+      }
+    }
   }
 }
 
@@ -905,7 +1050,7 @@ function setupWorld() {
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
   placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
   createVoxelTerrain();createTrees();createSpawnLandmarkTree();createRiver();createCaves();createVillage();
-  flushVoxelWorld();createMobs();createFish();createBall();createKickLeg();
+  flushVoxelWorld();createSyringeIslandLandmark();createMobs();createFish();createBall();createKickLeg();
 
   sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3,10,8),new THREE.MeshBasicMaterial({color:0xfff1ae}));
   sunDisc.position.set(-35,32,-72);scene.add(sunDisc);
@@ -1231,8 +1376,10 @@ function movePlayer(dt) {
     deltaZ=(forwardZ*f+rightZ*s)*speed*dt;
   }
 
-  const candidateX=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,previousX+deltaX));
+  let candidateX=Math.max(-WORLD_LIMIT+1,Math.min(SERUM_ISLAND_MAX_X-1,previousX+deltaX));
   const candidateZ=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,previousZ+deltaZ));
+  // O canal só pode ser atravessado pela ponte central.
+  if(candidateX>WORLD_LIMIT&&candidateX<SERUM_ISLAND_MIN_X&&Math.abs(candidateZ)>2.5)candidateX=previousX;
   const blockedAt=(px,pz,playerY=localPlayer.y)=>{
     const feetY=Math.floor(playerY+0.12),headY=Math.floor(playerY+PLAYER_HEIGHT-0.12);
     for(const ox of [-0.28,0.28])for(const oz of [-0.28,0.28]){
@@ -1492,7 +1639,8 @@ function spawnNightZombies(){
     const z=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.sin(angle)*radius));
     const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
     model.group.position.set(x,y,z);scene.add(model.group);
-    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0,hits:0};
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0,hits:0,
+      migrationEligible:random()<MOB_ISLAND_CHANCE,routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});mobs.push(mob);
   });
 }
