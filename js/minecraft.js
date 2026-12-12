@@ -757,25 +757,22 @@ function detachControls() {
   resizeObserver = null;
 }
 function movePlayer(dt) {
-  const forwardAmount = (input.forward?1:0)-(input.back?1:0)-input.joyY;
-  const sideAmount = (input.right?1:0)-(input.left?1:0)+input.joyX;
-  const magnitude = Math.hypot(forwardAmount, sideAmount);
-  if (magnitude > 0) {
-    const f = forwardAmount / magnitude;
-    const s = sideAmount / magnitude;
-    const forwardX = -Math.sin(yaw);
-    const forwardZ = -Math.cos(yaw);
-    const rightX = Math.cos(yaw);
-    const rightZ = -Math.sin(yaw);
-    const speed = input.run ? RUN_SPEED : WALK_SPEED;
-    localPlayer.x += (forwardX * f + rightX * s) * speed * dt;
-    localPlayer.z += (forwardZ * f + rightZ * s) * speed * dt;
+  const previousX=localPlayer.x,previousZ=localPlayer.z;
+  const forwardAmount=(input.forward?1:0)-(input.back?1:0)-input.joyY;
+  const sideAmount=(input.right?1:0)-(input.left?1:0)+input.joyX;
+  const magnitude=Math.hypot(forwardAmount,sideAmount);
+  let deltaX=0,deltaZ=0;
+  if(magnitude>0){
+    const f=forwardAmount/magnitude,s=sideAmount/magnitude;
+    const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);
+    const rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
+    const speed=input.run?RUN_SPEED:WALK_SPEED;
+    deltaX=(forwardX*f+rightX*s)*speed*dt;
+    deltaZ=(forwardZ*f+rightZ*s)*speed*dt;
   }
 
-  localPlayer.x = Math.max(-WORLD_LIMIT + 1, Math.min(WORLD_LIMIT - 1, localPlayer.x));
-  localPlayer.z = Math.max(-WORLD_LIMIT + 1, Math.min(WORLD_LIMIT - 1, localPlayer.z));
-
-  // Colisão por células: qualquer bloco inteiro impede a passagem; ao quebrá-lo, o caminho abre.
+  const candidateX=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,previousX+deltaX));
+  const candidateZ=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,previousZ+deltaZ));
   const blockedAt=(px,pz)=>{
     const feetY=Math.floor(localPlayer.y+0.12);
     const headY=Math.floor(localPlayer.y+PLAYER_HEIGHT-0.12);
@@ -785,34 +782,32 @@ function movePlayer(dt) {
     }
     return false;
   };
-  const targetX=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,localPlayer.x));
-  const targetZ=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,localPlayer.z));
-  if(!blockedAt(targetX,localPlayer.z))localPlayer.x=targetX;
-  if(!blockedAt(localPlayer.x,targetZ))localPlayer.z=targetZ;
+  localPlayer.x=blockedAt(candidateX,previousZ)?previousX:candidateX;
+  localPlayer.z=blockedAt(localPlayer.x,candidateZ)?previousZ:candidateZ;
 
-  const groundY = getGroundHeight(localPlayer.x, localPlayer.z,localPlayer.y);
-  if (input.jump && localPlayer.grounded) {
-    localPlayer.vy = JUMP_SPEED;
-    localPlayer.grounded = false;
+  const groundY=getGroundHeight(localPlayer.x,localPlayer.z,localPlayer.y);
+  if(input.jump&&localPlayer.grounded){
+    localPlayer.vy=JUMP_SPEED;
+    localPlayer.grounded=false;
   }
-  input.jump = false;
+  input.jump=false;
 
-  if (localPlayer.y <= groundY + 0.04 && localPlayer.vy <= 0) {
-    localPlayer.y = groundY;
-    localPlayer.vy = 0;
-    localPlayer.grounded = true;
-  } else {
-    localPlayer.vy -= GRAVITY * dt;
-    localPlayer.y += localPlayer.vy * dt;
-    if (localPlayer.y <= groundY) {
-      localPlayer.y = groundY;
-      localPlayer.vy = 0;
-      localPlayer.grounded = true;
+  if(localPlayer.y<=groundY+0.04&&localPlayer.vy<=0){
+    localPlayer.y=groundY;
+    localPlayer.vy=0;
+    localPlayer.grounded=true;
+  }else{
+    localPlayer.vy-=GRAVITY*dt;
+    localPlayer.y+=localPlayer.vy*dt;
+    if(localPlayer.y<=groundY){
+      localPlayer.y=groundY;
+      localPlayer.vy=0;
+      localPlayer.grounded=true;
     }
   }
 
-  camera.position.set(localPlayer.x, localPlayer.y + EYE_HEIGHT, localPlayer.z);
-  camera.rotation.set(pitch, yaw, 0, "YXZ");
+  camera.position.set(localPlayer.x,localPlayer.y+EYE_HEIGHT,localPlayer.z);
+  camera.rotation.set(pitch,yaw,0,"YXZ");
 }
 function updateRemoteAvatar(dt) {
   if (!remoteAvatar || !remoteTarget) return;
