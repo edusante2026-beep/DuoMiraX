@@ -1223,24 +1223,45 @@ function flashMobRed(mob){
   mob.flashMaterials.forEach(entry=>entry.material.color.setHex(0xff3030));
 }
 function hitTargetMob(){
-  if(!camera||!blockRaycaster||!mobs.length||!localPlayer)return false;
-  blockRaycaster.setFromCamera(blockRayCenter,camera);
-  const hits=blockRaycaster.intersectObjects(mobs.map(m=>m.group),true);
+  if(!camera||!localPlayer||!mobs.length)return false;
   let mob=null;
-  for(const hit of hits){const found=hit.object.userData.mobEntity;if(found&&found.kind!=="villager"){mob=found;break;}}
+  // First try the center of the screen, but reject distant or villager hits.
+  if(blockRaycaster&&blockRayCenter){
+    blockRaycaster.setFromCamera(blockRayCenter,camera);
+    const hits=blockRaycaster.intersectObjects(mobs.map(candidate=>candidate.group),true);
+    for(const hit of hits){
+      const found=hit.object.userData.mobEntity;
+      if(found&&found.kind!=="villager"&&hit.distance<=6.5){mob=found;break;}
+    }
+  }
+  // Reliable mobile fallback: use the actual camera direction and each mob's live world position.
   if(!mob){
-    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let nearest=4.6;
+    const direction=camera.getWorldDirection(new THREE.Vector3());
+    direction.y=0;
+    if(direction.lengthSq()<0.0001)return false;
+    direction.normalize();
+    let nearest=6.5;
     for(const candidate of mobs){
-      if(candidate.kind==="villager")continue;
-      const dx=candidate.group.position.x-localPlayer.x,dz=candidate.group.position.z-localPlayer.z,distance=Math.hypot(dx,dz);
-      const facing=(dx*fx+dz*fz)/(distance||1);
-      if(distance<nearest&&facing>0.12){nearest=distance;mob=candidate;}
+      if(candidate.kind==="villager"||!candidate.group)continue;
+      const position=new THREE.Vector3();
+      candidate.group.getWorldPosition(position);
+      const dx=position.x-localPlayer.x,dz=position.z-localPlayer.z;
+      const distance=Math.hypot(dx,dz);
+      if(distance<0.35||distance>6.5)continue;
+      const forward=(dx*direction.x+dz*direction.z)/distance;
+      const lateral=Math.abs(dx*direction.z-dz*direction.x);
+      if(forward>0.05&&lateral<Math.max(1.65,distance*0.42)&&distance<nearest){
+        nearest=distance;mob=candidate;
+      }
     }
   }
   if(!mob)return false;
-  mob.hits=(mob.hits||0)+1;flashMobRed(mob);mobSound(mob.kind);
+  mob.hits=(mob.hits||0)+1;
+  flashMobRed(mob);
+  mobSound(mob.kind);
   if(mob.hits>=10){
-    scene.remove(mob.group);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
+    scene.remove(mob.group);
+    const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
     setPlayStatus("10 chutes! "+(mob.kind.startsWith("zombie")?"O zumbi":"O animal")+" foi derrotado.");
   }else setPlayStatus("Acerto "+mob.hits+"/10 · "+mob.kind.replace("zombie_","zumbi ")+".");
   return true;
@@ -1248,8 +1269,8 @@ function hitTargetMob(){
 function performKick(){
   if(!gameActive||!localPlayer)return;
   animateKick();
-  if(ballGroup&&ballGroup.visible&&Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z)<1.65){kickBall();return;}
-  if(!hitTargetMob())setPlayStatus("Nenhuma criatura na sua frente. Chegue mais perto e mire nela.");
+  if(ballGroup&&ballGroup.visible&&Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z)<1.9){kickBall();return;}
+  if(!hitTargetMob())setPlayStatus("Nenhum animal ou mob ao alcance. Aproxime-se e olhe na direção dele.");
 }
 function updateKickAnimation(dt){
   if(!kickLeg)return;
@@ -1310,26 +1331,25 @@ function speakBall(message){
 function answerBall(message){
   const text=message.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
   let answer;
-  const math=text.match(/quanto e\s+(-?\d+(?:[.,]\d+)?)\s*(mais|menos|vezes|dividido por|[+x*]|-|÷|\/)\s*(-?\d+(?:[.,]\d+)?)/);
+  const math=text.match(/(?:quanto e|quanto da|calcule)\s+(-?\d+(?:[.,]\d+)?)\s*(mais|menos|vezes|dividido por|[+x*]|-|÷|\/)\s*(-?\d+(?:[.,]\d+)?)/);
   if(math){
     const a=Number(math[1].replace(",",".")),b=Number(math[3].replace(",","."));
     const operations={"+":()=>a+b,"mais":()=>a+b,"-":()=>a-b,"menos":()=>a-b,"x":()=>a*b,"*":()=>a*b,"vezes":()=>a*b,"/":()=>a/b,"÷":()=>a/b,"dividido por":()=>a/b};
     const result=operations[math[2]]();
     answer=Number.isFinite(result)?`A resposta é ${Number(result.toFixed(6))}!`:"Essa conta não tem um resultado definido.";
-  }else if(/\b(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)\b/.test(text))answer="Oiii! Que bom que você veio conversar comigo! O que vamos fazer hoje?";
-  else if(/seu nome|quem e voce|quem e vc/.test(text))answer="Eu sou a Bolinha Amarela do DuoMiraX! Sou sua companheira de aventuras nesse mundo!";
-  else if(/minecraft|mundo|bloco|constru/.test(text))answer="Eu gosto desse mundo! Tem árvores, rios, cavernas, uma vila e vários animais. O que você mais gosta de construir?";
-  else if(/zumbi|zombie|monstro/.test(text))answer="Cuidado com eles quando anoitecer! Os zumbis podem perseguir você. É melhor ficar preparado!";
-  else if(/hora|horario|que horas/.test(text))answer="O dia e a noite passam em ciclos. Olhe para o céu e para o relógio da lua para acompanhar!";
-  else if(/piada|engracad|rir/.test(text))answer="Por que o creeper não gosta de festa? Porque ele sempre acaba estragando a surpresa!";
-  else if(/obrigad/.test(text))answer="De nada! Adoro conversar com você!";
-  else if(/desculp|foi mal/.test(text))answer="Tudo bem! Está tudo certo entre nós!";
-  else if(/ajuda|o que fazer|como jogar/.test(text))answer="Você pode explorar, andar com o joystick, pular, quebrar e colocar blocos. Também pode conversar comigo!";
-  else if(/tchau|ate mais/.test(text))answer="Até mais! Vou ficar aqui esperando nossa próxima aventura!";
-  else if(/como voce esta|tudo bem|como vai/.test(text))answer="Estou muito bem e animada para conversar! E você, como está?";
-  else if(/gosta de|qual seu favorito|comida favorita/.test(text))answer="Eu gosto de aventuras, de conhecer lugares novos e de conversar com você! E você?";
-  else if(/medo|assustad/.test(text))answer="Às vezes a noite desse mundo parece assustadora, mas podemos explorar com cuidado e ficar perto da vila!";
-  else answer="Hmm, essa é uma pergunta interessante! Eu ainda não tenho acesso a uma inteligência artificial conectada à internet, mas quero conversar com você. Pode me contar mais sobre isso?";
+  }else if(/\b(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)\b/.test(text))answer="Oiii! Que bom conversar com você! O que vamos fazer hoje?";
+  else if(/seu nome|quem e voce|quem e vc/.test(text))answer="Eu sou a Bolinha Amarela do DuoMiraX! Sou sua companheira de aventuras!";
+  else if(/minecraft|mundo|bloco|constru/.test(text))answer="Esse mundo tem árvores, rios, cavernas, uma vila e vários animais. Qual lugar você quer explorar comigo?";
+  else if(/zumbi|zombie|monstro/.test(text))answer="Os zumbis aparecem à noite e podem perseguir você. Fique atento e use o botão de chute para se defender!";
+  else if(/hora|horario|que horas/.test(text))answer="O mundo tem um ciclo de dia e noite. Observe o céu para acompanhar a passagem do tempo!";
+  else if(/piada|engracad|rir/.test(text))answer="Por que o creeper atravessou a rua? Para chegar do outro lado antes de explodir a surpresa!";
+  else if(/obrigad/.test(text))answer="De nada! Gosto muito das nossas conversas!";
+  else if(/desculp|foi mal/.test(text))answer="Tudo bem! Não tem problema. Vamos continuar nossa aventura!";
+  else if(/ajuda|o que fazer|como jogar/.test(text))answer="Explore o mundo, use o joystick para andar, olhe para os animais e aperte CHUTAR para acertá-los. Dez acertos derrotam um animal!";
+  else if(/tchau|ate mais/.test(text))answer="Até mais! Estarei aqui quando você voltar!";
+  else if(/como voce esta|tudo bem|como vai/.test(text))answer="Estou bem e pronta para conversar! E você, como está?";
+  else if(/gosta de|qual seu favorito|comida favorita/.test(text))answer="Eu gosto de explorar, descobrir coisas e conversar com você. Qual é a sua coisa favorita?";
+  else answer="Entendi! Me conta um pouquinho mais sobre isso. Quero continuar nossa conversa e descobrir o que você pensa!";
   setPlayStatus("Bolinha: "+answer);speakBall(answer);
 }
 function startBallListening(){
