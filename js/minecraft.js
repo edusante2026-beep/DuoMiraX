@@ -261,7 +261,9 @@ function createTrees(){
 function createRiver(){
   for(let z=-WORLD_LIMIT;z<WORLD_LIMIT;z++){
     const center=Math.floor(riverCenterX(z+0.5));
-    const waterY=Math.floor(baseTerrainHeight(center+0.5,z+0.5)-1.0);
+    const sampleX=center+0.5,sampleZ=z+0.5;
+    const floorY=Math.floor(terrainHeight(sampleX,sampleZ));
+    const waterY=Math.max(Math.floor(baseTerrainHeight(sampleX,sampleZ)-1.0),floorY+1);
     for(let dx=-2;dx<=2;dx++)addStaticVoxel(center+dx,waterY,z,"water");
   }
 }
