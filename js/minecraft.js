@@ -395,14 +395,15 @@ function mutateMob(mob){
   const purple=new THREE.Color(0x9a4de0);
   mob.group.traverse(object=>{
     if(!object.isMesh)return;
-    const materials=Array.isArray(object.material)?object.material:[object.material];
-    object.material=materials.map(material=>{
+    const wasArray=Array.isArray(object.material);
+    const materials=wasArray?object.material:[object.material];
+    const copies=materials.map(material=>{
       const copy=material.clone();
       if(copy.color)copy.color.lerp(purple,0.52);
       if(copy.emissive){copy.emissive.setHex(0x32104d);copy.emissiveIntensity=0.42;}
       return copy;
     });
-    if(!Array.isArray(object.material))object.material=object.material[0];
+    object.material=wasArray?copies:copies[0];
   });
   const mark=new THREE.Mesh(
     new THREE.TorusGeometry(0.72,0.09,6,16),
