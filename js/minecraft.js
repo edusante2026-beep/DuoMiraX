@@ -4,641 +4,436 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
-const TILE = 30;
-const WORLD_W = 100;
-const WORLD_H = 34;
-const PLAYER_W = 20;
-const PLAYER_H = 42;
-const VIEW_W = 960;
-const VIEW_H = 540;
-const BLOCKS = {
-  1: { name: "Grama", color: "#70b94a" },
-  2: { name: "Terra", color: "#93613c" },
-  3: { name: "Pedra", color: "#858e98" },
-  4: { name: "Madeira", color: "#9a683b" },
-  5: { name: "Folhas", color: "#438d43" }
-};
-const HOTBAR = [2, 3, 4, 5, 1];
+const ROOM_PATH = "rooms/";
+const WORLD_LIMIT = 46;
+const PLAYER_HEIGHT = 1.8;
+const EYE_HEIGHT = 1.62;
+const WALK_SPEED = 5.2;
+const RUN_SPEED = 8.5;
+const JUMP_SPEED = 8.4;
+const GRAVITY = 23;
+const MAX_HEALTH = 20;
+const MAX_HUNGER = 20;
 
+let THREE = null;
 let roomCode = "";
 let roomPlayer = 0;
 let soloMode = false;
-let stopRoom = null;
-let stopWorld = null;
-let stopPlayers = null;
-let gameLoop = 0;
-let lastFrame = 0;
-let lastSync = 0;
 let gameActive = false;
-let world = [];
-let surface = [];
-let blockOverrides = {};
+let launching = false;
+let roomStarted = false;
+let stopRoom = null;
+let stopRemote = null;
+let gameLoop = 0;
+let renderer = null;
+let scene = null;
+let camera = null;
 let localPlayer = null;
 let remotePlayer = null;
-let selectedBlock = 2;
-let selectedTile = null;
-let cameraX = 0;
-let cameraY = 0;
-let input = { left: false, right: false, jump: false };
+let remoteTarget = null;
+let remoteAvatar = null;
+let canvasHost = null;
+let yaw = 0;
+let pitch = 0;
+let lastFrame = 0;
+let lastSync = 0;
+let syncBusy = false;
+let resizeObserver = null;
+let lookPointer = null;
 let keyboardHandler = null;
 let keyupHandler = null;
-let roomStarted = false;
-let launching = false;
-let canvas = null;
-let ctx = null;
+let blurHandler = null;
+let health = MAX_HEALTH;
+let hunger = MAX_HUNGER;
+let input = { forward: false, back: false, left: false, right: false, jump: false, run: false };
 
 function makeCode() {
-  return Math.random().toString(36).slice(2, 8).toUpperCase();
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let value = "";
+  for (let i = 0; i < 6; i++) value += chars[Math.floor(Math.random() * chars.length)];
+  return value;
 }
-
-function minecraftRoomRef() {
-  return ref(db, "rooms/" + roomCode);
-}
-
-function playerStateRef(number) {
-  return ref(db, "rooms/" + roomCode + "/players/p" + number);
-}
-
-function worldBlocksRef() {
-  return ref(db, "rooms/" + roomCode + "/blocks");
-}
+function roomRef() { return ref(db, ROOM_PATH + roomCode); }
+function playerRef(number) { return ref(db, ROOM_PATH + roomCode + "/players/p" + number); }
+function positionRef(number) { return ref(db, ROOM_PATH + roomCode + "/positions/p" + number); }
 
 function screensToHide() {
-  [
-    "mainMenu", "home", "settings", "bomberman", "bombermanPlay",
-    "lobby", "game", "minecraftHome", "minecraftPlay"
-  ].forEach((id) => $(id)?.classList.add("hidden"));
+  ["mainMenu", "home", "settings", "bomberman", "bombermanPlay",
+   "lobby", "game", "minecraftHome", "minecraftPlay"].forEach((id) => {
+    const element = $(id);
+    if (element) element.classList.add("hidden");
+  });
 }
-
 function showScreen(id) {
   screensToHide();
-  $(id)?.classList.remove("hidden");
+  $(id).classList.remove("hidden");
   document.body.classList.toggle("minecraft-active", id === "minecraftPlay" || id === "minecraftHome");
 }
+function setHomeStatus(message) { $("minecraftStatus").textContent = message || ""; }
+function setRoomStatus(message) { $("minecraftRoomStatus").textContent = message || ""; }
+function setPlayStatus(message) { $("minecraftPlayStatus").textContent = message || ""; }
 
-function setHomeStatus(message) {
-  $("minecraftStatus").textContent = message || "";
-}
-
-function setRoomStatus(message) {
-  $("minecraftRoomStatus").textContent = message || "";
-}
-
-function seededRandom(seed) {
-  let value = seed >>> 0;
-  return () => {
-    value = (value * 1664525 + 1013904223) >>> 0;
-    return value / 4294967296;
-  };
-}
-
-function makeWorld() {
-  const random = seededRandom(68421);
-  world = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
-  surface = [];
-  let height = 18;
-
-  for (let x = 0; x < WORLD_W; x++) {
-    height += Math.round((random() - 0.5) * 1.2);
-    height += Math.sin(x * 0.17) > 0.72 ? 1 : 0;
-    height += Math.sin(x * 0.11) < -0.78 ? -1 : 0;
-    height = Math.max(15, Math.min(21, height));
-    surface[x] = height;
-
-    for (let y = height; y < WORLD_H; y++) {
-      if (y === height) world[y][x] = 1;
-      else if (y < height + 4) world[y][x] = 2;
-      else world[y][x] = 3;
-    }
+function updateStatusHud() {
+  $("mcHealthFill").style.width = (health / MAX_HEALTH * 100) + "%";
+  $("mcHungerFill").style.width = (hunger / MAX_HUNGER * 100) + "%";
+  $("mcHealthText").textContent = health + "/" + MAX_HEALTH;
+  $("mcHungerText").textContent = hunger + "/" + MAX_HUNGER;
+  if (localPlayer) {
+    $("minecraftCoordinates").textContent =
+      "X: " + localPlayer.x.toFixed(1) + " · Z: " + localPlayer.z.toFixed(1);
   }
-
-  for (let x = 5; x < WORLD_W - 4; x++) {
-    if (random() > 0.89 && Math.abs(surface[x] - surface[x - 1]) < 2) {
-      const baseY = surface[x] - 1;
-      const trunk = 3 + Math.floor(random() * 2);
-      for (let n = 0; n < trunk; n++) {
-        if (baseY - n >= 0) world[baseY - n][x] = 4;
-      }
-      const top = baseY - trunk + 1;
-      for (let oy = -2; oy <= 1; oy++) {
-        for (let ox = -2; ox <= 2; ox++) {
-          const tx = x + ox;
-          const ty = top + oy;
-          if (tx >= 0 && tx < WORLD_W && ty >= 0 && ty < WORLD_H &&
-              Math.abs(ox) + Math.abs(oy) < 4 && world[ty][tx] === 0) {
-            world[ty][tx] = 5;
-          }
-        }
-      }
-    }
-  }
+  const connection = soloMode
+    ? "Modo solo · " + (input.run ? "Correndo" : "Andando")
+    : "Online · P" + roomPlayer + " · " + (input.run ? "Correndo" : "Andando");
+  $("mcConnectionStatus").textContent = connection;
+}
+function clearInput() {
+  input = { forward: false, back: false, left: false, right: false, jump: false, run: false };
+  document.querySelectorAll(".mc-touch-controls .pressed").forEach((button) => button.classList.remove("pressed"));
 }
 
-function blockAt(x, y) {
-  if (x < 0 || x >= WORLD_W || y >= WORLD_H) return 3;
-  if (y < 0) return 0;
-  const key = x + "," + y;
-  if (Object.prototype.hasOwnProperty.call(blockOverrides, key)) {
-    return Number(blockOverrides[key]) || 0;
-  }
-  return world[y]?.[x] || 0;
+async function loadThree() {
+  if (!THREE) THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 }
-
-function isSolidPixel(x, y) {
-  return blockAt(Math.floor(x / TILE), Math.floor(y / TILE)) !== 0;
+function makeAvatar(color) {
+  const group = new THREE.Group();
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: color, roughness: 0.9 });
+  const skinMaterial = new THREE.MeshStandardMaterial({ color: 0xd9a47b, roughness: 1 });
+  const legMaterial = new THREE.MeshStandardMaterial({ color: 0x273747, roughness: 1 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.82, 0.36), bodyMaterial);
+  body.position.y = 1.08;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), skinMaterial);
+  head.position.y = 1.82;
+  const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.56, 0.3), legMaterial);
+  leg1.position.set(-0.18, 0.34, 0);
+  const leg2 = leg1.clone();
+  leg2.position.x = 0.18;
+  group.add(body, head, leg1, leg2);
+  group.traverse((object) => { if (object.isMesh) object.castShadow = true; });
+  return group;
 }
+function setupWorld() {
+  const host = $("minecraftCanvas");
+  host.innerHTML = "";
+  canvasHost = host;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87c9f0);
+  scene.fog = new THREE.Fog(0x87c9f0, 55, 125);
 
-function spawnPlayer(xTile) {
-  const x = Math.max(2, Math.min(WORLD_W - 3, xTile)) * TILE;
-  const surfaceY = (surface[Math.floor(x / TILE)] || 18) * TILE;
-  return {
-    x, y: surfaceY - PLAYER_H, vx: 0, vy: 0, grounded: true,
-    facing: 1,
-    inventory: { 1: 0, 2: 20, 3: 12, 4: 10, 5: 8 },
-    selected: 2
-  };
+  camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 180);
+  camera.rotation.order = "YXZ";
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.setAttribute("aria-label", "Visão em primeira pessoa do mundo 3D");
+  renderer.domElement.style.touchAction = "none";
+  host.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xe7f6ff, 0x64734a, 2.0));
+  const sun = new THREE.DirectionalLight(0xfff2d1, 2.1);
+  sun.position.set(-24, 38, -18);
+  scene.add(sun);
+
+  const dirt = new THREE.Mesh(
+    new THREE.BoxGeometry(96, 2, 96),
+    new THREE.MeshStandardMaterial({ color: 0x79502e, roughness: 1 })
+  );
+  dirt.position.y = -1.02;
+  dirt.receiveShadow = true;
+  scene.add(dirt);
+
+  const grass = new THREE.Mesh(
+    new THREE.PlaneGeometry(96, 96),
+    new THREE.MeshStandardMaterial({ color: 0x68a83f, roughness: 1 })
+  );
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = 0.005;
+  grass.receiveShadow = true;
+  scene.add(grass);
+
+  const grid = new THREE.GridHelper(96, 96, 0x426c31, 0x5b873f);
+  grid.position.y = 0.018;
+  const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
+  gridMaterials.forEach((material) => { material.transparent = true; material.opacity = 0.2; });
+  scene.add(grid);
+
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(4, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xfff1ae })
+  );
+  sunDisc.position.set(-35, 32, -72);
+  scene.add(sunDisc);
+
+  remoteAvatar = makeAvatar(roomPlayer === 1 ? 0xe35c5c : 0x39bd73);
+  remoteAvatar.visible = false;
+  scene.add(remoteAvatar);
+  resizeRenderer();
 }
-
-function normalizePlayer(value, fallbackX) {
-  if (!value || typeof value !== "object") return spawnPlayer(fallbackX);
-  const fresh = spawnPlayer(fallbackX);
-  return {
-    ...fresh,
-    ...value,
-    inventory: { ...fresh.inventory, ...(value.inventory || {}) },
-    x: Number.isFinite(value.x) ? value.x : fresh.x,
-    y: Number.isFinite(value.y) ? value.y : fresh.y,
-    vx: Number.isFinite(value.vx) ? value.vx : 0,
-    vy: Number.isFinite(value.vy) ? value.vy : 0
-  };
+function resizeRenderer() {
+  if (!renderer || !camera || !canvasHost) return;
+  const width = Math.max(1, canvasHost.clientWidth);
+  const height = Math.max(1, canvasHost.clientHeight);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
 }
-
-function solidAtTile(x, y) {
-  return blockAt(x, y) !== 0;
+function spawnLocalPlayer() {
+  return roomPlayer === 2 && !soloMode
+    ? { x: 4, y: 0, z: 2, vy: 0 }
+    : { x: -4, y: 0, z: 2, vy: 0 };
 }
-
-function movePlayer(player, dt) {
-  const speed = 185;
-  if (input.left && !input.right) {
-    player.vx = -speed;
-    player.facing = -1;
-  } else if (input.right && !input.left) {
-    player.vx = speed;
-    player.facing = 1;
-  } else {
-    player.vx *= Math.pow(0.001, dt);
-    if (Math.abs(player.vx) < 3) player.vx = 0;
-  }
-
-  if (input.jump && player.grounded) {
-    player.vy = -390;
-    player.grounded = false;
-  }
-  input.jump = false;
-
-  player.vy = Math.min(620, player.vy + 980 * dt);
-
-  // Horizontal collision.
-  player.x += player.vx * dt;
-  const left = Math.floor(player.x / TILE);
-  const right = Math.floor((player.x + PLAYER_W - 1) / TILE);
-  const top = Math.floor(player.y / TILE);
-  const bottom = Math.floor((player.y + PLAYER_H - 1) / TILE);
-  for (let ty = top; ty <= bottom; ty++) {
-    if (player.vx > 0 && solidAtTile(right, ty)) {
-      player.x = right * TILE - PLAYER_W;
-      player.vx = 0;
-    } else if (player.vx < 0 && solidAtTile(left, ty)) {
-      player.x = (left + 1) * TILE;
-      player.vx = 0;
-    }
-  }
-
-  // Vertical collision.
-  player.y += player.vy * dt;
-  const left2 = Math.floor(player.x / TILE);
-  const right2 = Math.floor((player.x + PLAYER_W - 1) / TILE);
-  const top2 = Math.floor(player.y / TILE);
-  const bottom2 = Math.floor((player.y + PLAYER_H) / TILE);
-  player.grounded = false;
-  for (let tx = left2; tx <= right2; tx++) {
-    if (player.vy > 0 && solidAtTile(tx, bottom2)) {
-      player.y = bottom2 * TILE - PLAYER_H;
-      player.vy = 0;
-      player.grounded = true;
-    } else if (player.vy < 0 && solidAtTile(tx, top2)) {
-      player.y = (top2 + 1) * TILE;
-      player.vy = 0;
-    }
-  }
-
-  player.x = Math.max(0, Math.min(WORLD_W * TILE - PLAYER_W, player.x));
-  if (player.y > WORLD_H * TILE) {
-    const reset = spawnPlayer(Math.floor(player.x / TILE));
-    player.y = reset.y;
-    player.vy = 0;
-  }
-}
-
-function blockKey(x, y) {
-  return x + "," + y;
-}
-
-function publishPlayer() {
-  if (!gameActive || soloMode || !roomCode || !localPlayer) return;
-  set(playerStateRef(roomPlayer), localPlayer).catch(() => {
-    $("minecraftPlayStatus").textContent = "Sem conexão para sincronizar o jogador.";
-  });
-}
-
-function publishBlock(x, y, type) {
-  const key = blockKey(x, y);
-  blockOverrides[key] = type;
-  if (!soloMode && roomCode) {
-    set(ref(db, "rooms/" + roomCode + "/blocks/" + key.replace(",", "_")), type)
-      .catch(() => {
-        $("minecraftPlayStatus").textContent = "Não foi possível sincronizar o bloco.";
-      });
-  }
-}
-
-function isInReach(x, y) {
-  if (!localPlayer) return false;
-  const px = localPlayer.x + PLAYER_W / 2;
-  const py = localPlayer.y + PLAYER_H / 2;
-  const bx = x * TILE + TILE / 2;
-  const by = y * TILE + TILE / 2;
-  return Math.hypot(px - bx, py - by) <= TILE * 5.2;
-}
-
-function selectTargetAt(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const sx = (clientX - rect.left) * (canvas.width / rect.width);
-  const sy = (clientY - rect.top) * (canvas.height / rect.height);
-  const tx = Math.floor((sx + cameraX) / TILE);
-  const ty = Math.floor((sy + cameraY) / TILE);
-  if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H || !isInReach(tx, ty)) {
-    selectedTile = null;
-    $("minecraftTarget").textContent = "Bloco fora do alcance";
-    return;
-  }
-  selectedTile = { x: tx, y: ty };
-  const type = blockAt(tx, ty);
-  $("minecraftTarget").textContent = type
-    ? "Selecionado: " + (BLOCKS[type]?.name || "Bloco")
-    : "Espaço vazio · construa aqui";
-}
-
-function mineSelected() {
-  if (!selectedTile || !isInReach(selectedTile.x, selectedTile.y)) return;
-  const { x, y } = selectedTile;
-  const type = blockAt(x, y);
-  if (!type) return;
-  publishBlock(x, y, 0);
-  localPlayer.inventory[type] = (localPlayer.inventory[type] || 0) + 1;
-  updateHotbar();
-  publishPlayer();
-}
-
-function placeSelected() {
-  if (!selectedTile || !isInReach(selectedTile.x, selectedTile.y)) return;
-  const { x, y } = selectedTile;
-  if (blockAt(x, y) !== 0) return;
-  const type = selectedBlock;
-  const count = Number(localPlayer.inventory[type] || 0);
-  if (count <= 0) {
-    $("minecraftPlayStatus").textContent = "Você não tem esse bloco no inventário.";
-    return;
-  }
-
-  const px = localPlayer.x + PLAYER_W / 2;
-  const py = localPlayer.y + PLAYER_H / 2;
-  const blockLeft = x * TILE;
-  const blockTop = y * TILE;
-  const overlapsPlayer = localPlayer.x < blockLeft + TILE &&
-    localPlayer.x + PLAYER_W > blockLeft &&
-    localPlayer.y < blockTop + TILE &&
-    localPlayer.y + PLAYER_H > blockTop;
-  if (overlapsPlayer) return;
-
-  publishBlock(x, y, type);
-  localPlayer.inventory[type] = count - 1;
-  updateHotbar();
-  publishPlayer();
-}
-
-function updateHotbar() {
-  document.querySelectorAll("[data-mc-slot]").forEach((button) => {
-    const type = Number(button.dataset.mcSlot);
-    button.classList.toggle("selected", type === selectedBlock);
-    const count = button.querySelector("small");
-    if (count) count.textContent = String(localPlayer?.inventory?.[type] || 0);
-  });
-}
-
-function drawBlock(x, y, type) {
-  const sx = x * TILE - cameraX;
-  const sy = y * TILE - cameraY;
-  const info = BLOCKS[type];
-  if (!info) return;
-  ctx.fillStyle = info.color;
-  ctx.fillRect(sx, sy, TILE, TILE);
-
-  if (type === 1) {
-    ctx.fillStyle = "#92d65a";
-    ctx.fillRect(sx, sy, TILE, 6);
-  } else if (type === 2) {
-    ctx.fillStyle = "#ad7950";
-    ctx.fillRect(sx + 4, sy + 7, 5, 4);
-    ctx.fillRect(sx + 18, sy + 19, 6, 4);
-  } else if (type === 3) {
-    ctx.fillStyle = "#aab1b9";
-    ctx.fillRect(sx + 5, sy + 6, 7, 4);
-    ctx.fillRect(sx + 17, sy + 20, 6, 5);
-  } else if (type === 4) {
-    ctx.fillStyle = "#c18b55";
-    ctx.fillRect(sx + 8, sy, 4, TILE);
-    ctx.fillRect(sx + 21, sy, 3, TILE);
-  } else if (type === 5) {
-    ctx.fillStyle = "#5cad4e";
-    ctx.fillRect(sx + 4, sy + 5, 7, 6);
-    ctx.fillRect(sx + 18, sy + 16, 7, 7);
-  }
-  ctx.strokeStyle = "rgba(20,32,28,.18)";
-  ctx.strokeRect(sx + .5, sy + .5, TILE - 1, TILE - 1);
-}
-
-function drawPlayer(player, label, color) {
-  if (!player) return;
-  const x = player.x - cameraX;
-  const y = player.y - cameraY;
-  if (x < -60 || x > VIEW_W + 60 || y < -60 || y > VIEW_H + 60) return;
-
-  ctx.fillStyle = "rgba(0,0,0,.22)";
-  ctx.fillRect(x + 1, y + PLAYER_H - 3, PLAYER_W + 3, 5);
-  ctx.fillStyle = "#e9b58c";
-  ctx.fillRect(x + 3, y, 14, 14);
-  ctx.fillStyle = "#4a3024";
-  ctx.fillRect(x + 2, y - 2, 16, 5);
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y + 15, PLAYER_W, 20);
-  ctx.fillStyle = "#273444";
-  ctx.fillRect(x + 2, y + 34, 7, 8);
-  ctx.fillRect(x + 12, y + 34, 7, 8);
-  ctx.fillStyle = "#20252b";
-  ctx.fillRect(x + (player.facing < 0 ? 4 : 12), y + 6, 3, 3);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 12px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillText(label, x + PLAYER_W / 2, y - 8);
-}
-
-function renderWorld() {
-  if (!ctx || !localPlayer) return;
-  cameraX = Math.max(0, Math.min(WORLD_W * TILE - VIEW_W,
-    localPlayer.x + PLAYER_W / 2 - VIEW_W / 2));
-  cameraY = Math.max(0, Math.min(WORLD_H * TILE - VIEW_H,
-    localPlayer.y + PLAYER_H / 2 - VIEW_H * .56));
-
-  const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  sky.addColorStop(0, "#69b8ed");
-  sky.addColorStop(1, "#c6e8f4");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-
-  ctx.fillStyle = "rgba(255,255,255,.62)";
-  for (let i = 0; i < 5; i++) {
-    const cloudX = ((i * 223 - cameraX * .22) % (VIEW_W + 180) + VIEW_W + 180) % (VIEW_W + 180) - 90;
-    const cloudY = 65 + (i % 3) * 50;
-    ctx.beginPath();
-    ctx.arc(cloudX, cloudY, 22, 0, Math.PI * 2);
-    ctx.arc(cloudX + 24, cloudY - 8, 27, 0, Math.PI * 2);
-    ctx.arc(cloudX + 52, cloudY + 1, 19, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const startX = Math.max(0, Math.floor(cameraX / TILE) - 1);
-  const endX = Math.min(WORLD_W - 1, Math.ceil((cameraX + VIEW_W) / TILE) + 1);
-  const startY = Math.max(0, Math.floor(cameraY / TILE) - 1);
-  const endY = Math.min(WORLD_H - 1, Math.ceil((cameraY + VIEW_H) / TILE) + 1);
-  for (let y = startY; y <= endY; y++) {
-    for (let x = startX; x <= endX; x++) {
-      const type = blockAt(x, y);
-      if (type) drawBlock(x, y, type);
-    }
-  }
-
-  if (selectedTile) {
-    ctx.strokeStyle = "#fff36a";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(
-      selectedTile.x * TILE - cameraX + 2,
-      selectedTile.y * TILE - cameraY + 2,
-      TILE - 4,
-      TILE - 4
-    );
-    ctx.lineWidth = 1;
-  }
-
-  if (soloMode) {
-    drawPlayer(localPlayer, "P1", "#00b969");
-  } else {
-    const myColor = roomPlayer === 1 ? "#00b969" : "#ed5367";
-    const remoteColor = roomPlayer === 1 ? "#ed5367" : "#00b969";
-    if (remotePlayer) {
-      drawPlayer(remotePlayer, roomPlayer === 1 ? "P2" : "P1", remoteColor);
-    }
-    drawPlayer(localPlayer, "P" + roomPlayer, myColor);
-  }
-
-  $("minecraftCoordinates").textContent = "X: " + Math.floor(localPlayer.x / TILE);
-}
-
-function bindMovementButton(id, direction) {
-  const button = $(id);
-  const start = (event) => {
-    event.preventDefault();
-    try { button.setPointerCapture(event.pointerId); } catch (error) {}
-    if (direction === "jump") input.jump = true;
-    else input[direction] = true;
-  };
-  const end = () => {
-    if (direction !== "jump") input[direction] = false;
-  };
-  button.addEventListener("pointerdown", start);
-  button.addEventListener("pointerup", end);
-  button.addEventListener("pointercancel", end);
-  button.addEventListener("lostpointercapture", end);
-}
-
-function attachControls() {
-  bindMovementButton("mcLeft", "left");
-  bindMovementButton("mcRight", "right");
-  bindMovementButton("mcJump", "jump");
-
-  $("mcMine").onclick = mineSelected;
-  $("mcPlace").onclick = placeSelected;
-  document.querySelectorAll("[data-mc-slot]").forEach((button) => {
-    button.onclick = () => {
-      selectedBlock = Number(button.dataset.mcSlot);
-      localPlayer.selected = selectedBlock;
-      updateHotbar();
-    };
-  });
-
-  canvas.onpointerdown = (event) => {
-    event.preventDefault();
-    selectTargetAt(event.clientX, event.clientY);
-    if (event.pointerType === "mouse") {
-      if (event.button === 2) placeSelected();
-      else mineSelected();
-    }
-  };
-  canvas.oncontextmenu = (event) => event.preventDefault();
-
+function setupControls() {
   keyboardHandler = (event) => {
     if (!gameActive) return;
-    if (["ArrowLeft", "a", "A"].includes(event.key)) input.left = true;
-    if (["ArrowRight", "d", "D"].includes(event.key)) input.right = true;
-    if ([" ", "ArrowUp", "w", "W"].includes(event.key)) {
+    const key = event.key.toLowerCase();
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "shift"].includes(key)) {
       event.preventDefault();
-      input.jump = true;
     }
-    if (event.key.toLowerCase() === "f") mineSelected();
-    if (event.key.toLowerCase() === "e") placeSelected();
-    if (/^[1-5]$/.test(event.key)) {
-      selectedBlock = HOTBAR[Number(event.key) - 1];
-      updateHotbar();
-    }
+    if (key === "w" || key === "arrowup") input.forward = true;
+    if (key === "s" || key === "arrowdown") input.back = true;
+    if (key === "a" || key === "arrowleft") input.left = true;
+    if (key === "d" || key === "arrowright") input.right = true;
+    if (key === " " && !event.repeat) input.jump = true;
+    if (key === "shift") input.run = true;
   };
   keyupHandler = (event) => {
-    if (["ArrowLeft", "a", "A"].includes(event.key)) input.left = false;
-    if (["ArrowRight", "d", "D"].includes(event.key)) input.right = false;
+    const key = event.key.toLowerCase();
+    if (key === "w" || key === "arrowup") input.forward = false;
+    if (key === "s" || key === "arrowdown") input.back = false;
+    if (key === "a" || key === "arrowleft") input.left = false;
+    if (key === "d" || key === "arrowright") input.right = false;
+    if (key === "shift") input.run = false;
   };
-  document.addEventListener("keydown", keyboardHandler);
+  blurHandler = clearInput;
+  document.addEventListener("keydown", keyboardHandler, { passive: false });
   document.addEventListener("keyup", keyupHandler);
-}
+  window.addEventListener("blur", blurHandler);
 
+  document.querySelectorAll("[data-mc-move]").forEach((button) => {
+    const direction = button.dataset.mcMove;
+    const start = (event) => {
+      event.preventDefault();
+      button.classList.add("pressed");
+      input[direction] = true;
+      try { button.setPointerCapture(event.pointerId); } catch (error) {}
+    };
+    const end = (event) => {
+      if (event) event.preventDefault();
+      button.classList.remove("pressed");
+      input[direction] = false;
+    };
+    button.addEventListener("pointerdown", start);
+    button.addEventListener("pointerup", end);
+    button.addEventListener("pointercancel", end);
+    button.addEventListener("lostpointercapture", end);
+  });
+  document.querySelectorAll("[data-mc-action]").forEach((button) => {
+    const action = button.dataset.mcAction;
+    const start = (event) => {
+      event.preventDefault();
+      button.classList.add("pressed");
+      input[action] = true;
+      try { button.setPointerCapture(event.pointerId); } catch (error) {}
+    };
+    const end = (event) => {
+      if (event) event.preventDefault();
+      button.classList.remove("pressed");
+      input[action] = false;
+    };
+    button.addEventListener("pointerdown", start);
+    button.addEventListener("pointerup", end);
+    button.addEventListener("pointercancel", end);
+    button.addEventListener("lostpointercapture", end);
+  });
+
+  const canvas = renderer.domElement;
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!gameActive) return;
+    if (event.pointerType === "mouse") {
+      if (canvas.requestPointerLock) canvas.requestPointerLock();
+    } else {
+      lookPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      try { canvas.setPointerCapture(event.pointerId); } catch (error) {}
+    }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch" && lookPointer && lookPointer.id === event.pointerId) {
+      const dx = event.clientX - lookPointer.x;
+      const dy = event.clientY - lookPointer.y;
+      lookPointer.x = event.clientX;
+      lookPointer.y = event.clientY;
+      applyLook(dx, dy, 0.006);
+    }
+  });
+  const releaseLook = (event) => {
+    if (lookPointer && (!event || lookPointer.id === event.pointerId)) lookPointer = null;
+  };
+  canvas.addEventListener("pointerup", releaseLook);
+  canvas.addEventListener("pointercancel", releaseLook);
+  document.addEventListener("mousemove", (event) => {
+    if (document.pointerLockElement === canvas) applyLook(event.movementX, event.movementY, 0.0022);
+  });
+  if (resizeObserver) resizeObserver.disconnect();
+  resizeObserver = new ResizeObserver(resizeRenderer);
+  resizeObserver.observe(canvasHost);
+}
+function applyLook(dx, dy, sensitivity) {
+  yaw -= dx * sensitivity;
+  pitch -= dy * sensitivity;
+  pitch = Math.max(-1.35, Math.min(1.35, pitch));
+}
 function detachControls() {
   if (keyboardHandler) document.removeEventListener("keydown", keyboardHandler);
   if (keyupHandler) document.removeEventListener("keyup", keyupHandler);
+  if (blurHandler) window.removeEventListener("blur", blurHandler);
   keyboardHandler = null;
   keyupHandler = null;
-  ["mcLeft", "mcRight", "mcJump"].forEach((id) => {
-    const button = $(id);
-    button.replaceWith(button.cloneNode(true));
+  blurHandler = null;
+  document.querySelectorAll(".mc-touch-controls button").forEach((button) => {
+    const clone = button.cloneNode(true);
+    button.replaceWith(clone);
   });
-  $("mcMine").onclick = null;
-  $("mcPlace").onclick = null;
-  document.querySelectorAll("[data-mc-slot]").forEach((button) => button.onclick = null);
-  if (canvas) {
-    canvas.onpointerdown = null;
-    canvas.oncontextmenu = null;
+  if (document.pointerLockElement) {
+    try { document.exitPointerLock(); } catch (error) {}
+  }
+  lookPointer = null;
+  if (resizeObserver) resizeObserver.disconnect();
+  resizeObserver = null;
+}
+function movePlayer(dt) {
+  const forwardAmount = (input.forward ? 1 : 0) - (input.back ? 1 : 0);
+  const sideAmount = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const magnitude = Math.hypot(forwardAmount, sideAmount);
+  if (magnitude > 0) {
+    const f = forwardAmount / magnitude;
+    const s = sideAmount / magnitude;
+    const forwardX = -Math.sin(yaw);
+    const forwardZ = -Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const speed = input.run ? RUN_SPEED : WALK_SPEED;
+    localPlayer.x += (forwardX * f + rightX * s) * speed * dt;
+    localPlayer.z += (forwardZ * f + rightZ * s) * speed * dt;
+  }
+  if (input.jump && localPlayer.y <= 0.001) localPlayer.vy = JUMP_SPEED;
+  input.jump = false;
+  localPlayer.vy -= GRAVITY * dt;
+  localPlayer.y += localPlayer.vy * dt;
+  if (localPlayer.y < 0) {
+    localPlayer.y = 0;
+    localPlayer.vy = 0;
+  }
+  localPlayer.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, localPlayer.x));
+  localPlayer.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, localPlayer.z));
+  camera.position.set(localPlayer.x, localPlayer.y + EYE_HEIGHT, localPlayer.z);
+  camera.rotation.set(pitch, yaw, 0, "YXZ");
+}
+function updateRemoteAvatar(dt) {
+  if (!remoteAvatar || !remoteTarget) return;
+  remoteAvatar.visible = true;
+  const target = new THREE.Vector3(remoteTarget.x, remoteTarget.y || 0, remoteTarget.z);
+  remoteAvatar.position.lerp(target, Math.min(1, dt * 12));
+  remoteAvatar.rotation.y = Number.isFinite(remoteTarget.yaw) ? remoteTarget.yaw : 0;
+}
+function publishPosition() {
+  if (soloMode || !roomCode || !localPlayer || syncBusy) return;
+  syncBusy = true;
+  const payload = {
+    x: localPlayer.x, y: localPlayer.y, z: localPlayer.z,
+    yaw: yaw, updatedAt: Date.now()
+  };
+  set(positionRef(roomPlayer), payload)
+    .catch(() => setPlayStatus("Falha ao sincronizar sua posição. Verifique a conexão."))
+    .finally(() => { syncBusy = false; });
+}
+function frame(now) {
+  if (!gameActive) return;
+  const dt = Math.min(0.05, Math.max(0.001, (now - (lastFrame || now)) / 1000));
+  lastFrame = now;
+  movePlayer(dt);
+  updateRemoteAvatar(dt);
+  if (!soloMode && now - lastSync >= 120) {
+    lastSync = now;
+    publishPosition();
+  }
+  if (renderer && scene && camera) renderer.render(scene, camera);
+  if (now % 250 < 20) updateStatusHud();
+  gameLoop = requestAnimationFrame(frame);
+}
+async function launchGame() {
+  if (gameActive || launching) return;
+  launching = true;
+  try {
+    await loadThree();
+    if (!soloMode && !roomCode) throw new Error("A sala do mundo não está selecionada.");
+    health = MAX_HEALTH;
+    hunger = MAX_HUNGER;
+    yaw = soloMode || roomPlayer === 1 ? 0 : Math.PI;
+    pitch = 0;
+    localPlayer = spawnLocalPlayer();
+    remoteTarget = null;
+    setupWorld();
+    if (!soloMode) {
+      const otherNumber = roomPlayer === 1 ? 2 : 1;
+      stopRemote = onValue(positionRef(otherNumber), (snapshot) => {
+        const value = snapshot.val();
+        remoteTarget = value && Number.isFinite(value.x) && Number.isFinite(value.z) ? value : null;
+        if (remoteAvatar) remoteAvatar.visible = Boolean(remoteTarget);
+        if (remoteTarget) setPlayStatus("Multiplayer online · Jogador " + otherNumber + " conectado ao mundo.");
+        else setPlayStatus("Online · Aguardando o outro jogador aparecer.");
+      });
+    }
+    showScreen("minecraftPlay");
+    $("minecraftGameTitle").textContent = soloMode ? "Mundo plano · Solo" : "Mundo plano · " + roomCode;
+    $("mcWorldLabel").textContent = soloMode ? "MUNDO PLANO · SOLO" : "MUNDO ONLINE · " + roomCode;
+    $("minecraftCoordinates").textContent = "X: 0 · Z: 0";
+    setPlayStatus(soloMode
+      ? "Mundo 3D local · WASD ou setas para andar · Espaço para pular · Shift para correr."
+      : "Mundo 3D compartilhado · P" + roomPlayer + " conectado.");
+    setupControls();
+    gameActive = true;
+    launching = false;
+    lastFrame = 0;
+    lastSync = 0;
+    updateStatusHud();
+    if (!soloMode) publishPosition();
+    gameLoop = requestAnimationFrame(frame);
+  } catch (error) {
+    launching = false;
+    console.error("Erro ao iniciar o mundo 3D:", error);
+    setHomeStatus("Não foi possível iniciar o 3D. Verifique se o navegador permite WebGL e se a conexão está ativa.");
+    showScreen("minecraftHome");
+    stopEngine();
   }
 }
-
 function stopEngine() {
   gameActive = false;
   launching = false;
   if (gameLoop) cancelAnimationFrame(gameLoop);
   gameLoop = 0;
-  if (stopWorld) stopWorld();
-  if (stopPlayers) stopPlayers();
-  stopWorld = null;
-  stopPlayers = null;
+  if (stopRemote) stopRemote();
+  stopRemote = null;
   detachControls();
-  input = { left: false, right: false, jump: false };
-  remotePlayer = null;
+  clearInput();
+  if (renderer) {
+    renderer.dispose();
+    if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+  }
+  renderer = null;
+  scene = null;
+  camera = null;
   localPlayer = null;
+  remoteAvatar = null;
+  remoteTarget = null;
+  canvasHost = null;
+  syncBusy = false;
 }
-
-function frame(now) {
-  if (!gameActive) return;
-  const dt = Math.min(.045, Math.max(.001, (now - (lastFrame || now)) / 1000));
-  lastFrame = now;
-  movePlayer(localPlayer, dt);
-
-  if (!soloMode && now - lastSync > 120) {
-    lastSync = now;
-    publishPlayer();
-  }
-
-  renderWorld();
-  gameLoop = requestAnimationFrame(frame);
-  launching = false;
-}
-
-async function launchGame() {
-  if (gameActive || launching) return;
-  launching = true;
-  makeWorld();
-  blockOverrides = {};
-  selectedTile = null;
-  selectedBlock = 2;
-  remotePlayer = null;
-  canvas = $("minecraftCanvas");
-  ctx = canvas.getContext("2d");
-
-  if (soloMode) {
-    localPlayer = spawnPlayer(10);
-  } else {
-    const mine = await get(playerStateRef(roomPlayer));
-    const other = await get(playerStateRef(roomPlayer === 1 ? 2 : 1));
-    localPlayer = normalizePlayer(mine.val(), roomPlayer === 1 ? 10 : 14);
-    remotePlayer = other.exists() ? normalizePlayer(other.val(), 14) : null;
-
-    stopWorld = onValue(worldBlocksRef(), (snapshot) => {
-      const value = snapshot.val() || {};
-      const mapped = {};
-      Object.entries(value).forEach(([key, type]) => {
-        mapped[key.replace("_", ",")] = Number(type) || 0;
-      });
-      blockOverrides = mapped;
-    });
-    stopPlayers = onValue(ref(db, "rooms/" + roomCode + "/players"), (snapshot) => {
-      const players = snapshot.val() || {};
-      const otherValue = players["p" + (roomPlayer === 1 ? 2 : 1)];
-      remotePlayer = otherValue ? normalizePlayer(otherValue, 14) : null;
-    });
-  }
-
-  updateHotbar();
-  showScreen("minecraftPlay");
-  $("minecraftGameTitle").textContent = soloMode ? "Mundo solo" : "Mundo " + roomCode;
-  $("minecraftPlayStatus").textContent = soloMode
-    ? "Modo solo · Quebre blocos e construa seu próprio caminho."
-    : "Multiplayer online · Mundo compartilhado com P" + (roomPlayer === 1 ? "2" : "1") + ".";
-  attachControls();
-  gameActive = true;
-  lastFrame = 0;
-  lastSync = 0;
-  gameLoop = requestAnimationFrame(frame);
-}
-
-async function beginOnlineWorld() {
-  if (roomPlayer !== 1 || roomStarted) return;
-  roomStarted = true;
-  try {
-    makeWorld();
-    const playersRef = ref(db, "rooms/" + roomCode + "/players");
-    await set(playersRef, {
-      p1: spawnPlayer(10),
-      p2: spawnPlayer(15)
-    });
-    await set(worldBlocksRef(), {});
-    await update(minecraftRoomRef(), { status: "playing" });
-  } catch (error) {
-    roomStarted = false;
-    setRoomStatus("Não foi possível iniciar o mundo. Verifique a conexão.");
-    console.error(error);
-  }
-}
-
 function watchRoom() {
   if (stopRoom) stopRoom();
-  stopRoom = onValue(minecraftRoomRef(), async (snapshot) => {
+  stopRoom = onValue(roomRef(), async (snapshot) => {
     if (!snapshot.exists()) {
-      if (gameActive) stopEngine();
+      stopEngine();
       roomCode = "";
       roomPlayer = 0;
       roomStarted = false;
@@ -648,58 +443,63 @@ function watchRoom() {
       return;
     }
     const data = snapshot.val();
-    const hasTwo = Boolean(data.player1 && data.player2);
-    $("minecraftP1State").textContent = data.player1 ? "P1 · Conectado" : "P1 · Desconectado";
-    $("minecraftP2State").textContent = data.player2 ? "P2 · Conectado" : "P2 · Aguardando";
+    const players = data.players || {};
+    const hasTwo = Boolean(players.p1 && players.p2);
+    $("minecraftP1State").textContent = players.p1 ? "P1 · Conectado" : "P1 · Desconectado";
+    $("minecraftP2State").textContent = players.p2 ? "P2 · Conectado" : "P2 · Aguardando";
     $("startMinecraftOnline").classList.toggle("hidden", !(roomPlayer === 1 && hasTwo && data.status === "ready"));
-    if (data.status === "ready" && hasTwo) {
-      setRoomStatus("Dois jogadores conectados. O P1 pode começar o mundo.");
-    } else if (data.status === "ready" || data.status === "waiting") {
+    if (data.status === "waiting") {
       setRoomStatus("Compartilhe o código para outra pessoa entrar.");
+    } else if (data.status === "ready" && hasTwo) {
+      setRoomStatus("Dois jogadores conectados. O P1 pode começar o mundo.");
+    } else if (data.status === "playing") {
+      setRoomStatus("Mundo em andamento.");
+      if (!gameActive && !launching) await launchGame();
     }
-    if (data.status === "playing" && !gameActive) {
-      await launchGame();
-    }
-    if (roomPlayer === 1 && !data.player2 && gameActive) {
+    if (roomPlayer === 1 && !players.p2 && gameActive) {
       stopEngine();
       roomStarted = false;
       showScreen("minecraftHome");
       $("minecraftRoomInfo").classList.remove("hidden");
       setRoomStatus("O outro jogador saiu. O mundo voltou para a sala.");
-      await update(minecraftRoomRef(), { status: "waiting", players: null, blocks: null });
+      await update(roomRef(), { status: "waiting" });
     }
+  }, (error) => {
+    setRoomStatus("Erro ao acompanhar a sala: " + error.message);
   });
 }
-
 async function createOnlineRoom() {
   stopAll();
-  roomCode = makeCode();
-  roomPlayer = 1;
   soloMode = false;
+  roomPlayer = 1;
   roomStarted = false;
+  setHomeStatus("");
   try {
-    const roomRef = minecraftRoomRef();
-    const existing = await get(roomRef);
-    if (existing.exists()) {
+    let found = false;
+    for (let attempt = 0; attempt < 8; attempt++) {
       roomCode = makeCode();
-      return createOnlineRoom();
+      const existing = await get(roomRef());
+      if (!existing.exists()) { found = true; break; }
     }
-    await set(roomRef, {
-      gameType: "minecraft",
+    if (!found) throw new Error("Não foi possível gerar um código livre.");
+    await set(roomRef(), {
+      gameType: "minecraft3d",
       status: "waiting",
-      player1: { connected: true, joinedAt: Date.now() }
+      players: { p1: { online: true, joinedAt: Date.now() } }
     });
-    await onDisconnect(roomRef).remove();
+    await onDisconnect(playerRef(1)).remove();
     $("minecraftRoomCode").textContent = roomCode;
     $("minecraftRoomInfo").classList.remove("hidden");
-    setRoomStatus("Compartilhe o código com o outro jogador.");
+    $("minecraftJoinBox").classList.add("hidden");
+    setRoomStatus("Compartilhe o código. Quando P2 entrar, P1 poderá começar.");
     watchRoom();
   } catch (error) {
-    setHomeStatus("Não foi possível criar o mundo. Verifique o Firebase.");
+    roomCode = "";
+    roomPlayer = 0;
+    setHomeStatus("Não foi possível criar o mundo. Verifique o Firebase e as regras do banco.");
     console.error(error);
   }
 }
-
 async function joinOnlineRoom() {
   const code = $("minecraftRoomInput").value.trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) {
@@ -707,41 +507,44 @@ async function joinOnlineRoom() {
     return;
   }
   stopAll();
+  soloMode = false;
   roomCode = code;
   roomPlayer = 2;
-  soloMode = false;
   roomStarted = false;
   try {
-    const roomRef = minecraftRoomRef();
-    const snapshot = await get(roomRef);
-    if (!snapshot.exists()) {
-      setHomeStatus("Mundo não encontrado.");
-      return;
-    }
+    const snapshot = await get(roomRef());
+    if (!snapshot.exists()) throw new Error("Mundo não encontrado.");
     const data = snapshot.val();
-    if (data.gameType !== "minecraft") {
-      setHomeStatus("Esse código não pertence a um mundo Minecraft.");
-      return;
-    }
-    if (data.player2) {
-      setHomeStatus("Esse mundo já tem dois jogadores.");
-      return;
-    }
-    await update(roomRef, {
-      player2: { connected: true, joinedAt: Date.now() },
+    if (data.gameType !== "minecraft3d") throw new Error("Esse código não pertence a um mundo Minecraft 3D.");
+    if (data.players && data.players.p2) throw new Error("Esse mundo já tem dois jogadores.");
+    await update(roomRef(), {
+      players: { p2: { online: true, joinedAt: Date.now() } },
       status: "ready"
     });
-    await onDisconnect(ref(db, "rooms/" + roomCode + "/player2")).remove();
+    await onDisconnect(playerRef(2)).remove();
     $("minecraftRoomCode").textContent = roomCode;
     $("minecraftRoomInfo").classList.remove("hidden");
+    $("minecraftJoinBox").classList.add("hidden");
     setRoomStatus("Você entrou no mundo. Aguardando o P1 começar.");
     watchRoom();
   } catch (error) {
-    setHomeStatus("Não foi possível entrar. Verifique o Firebase.");
+    roomCode = "";
+    roomPlayer = 0;
+    setHomeStatus(error.message || "Não foi possível entrar. Verifique a conexão.");
     console.error(error);
   }
 }
-
+async function beginOnlineWorld() {
+  if (roomPlayer !== 1 || roomStarted || !roomCode) return;
+  roomStarted = true;
+  try {
+    await update(roomRef(), { status: "playing", startedAt: Date.now() });
+  } catch (error) {
+    roomStarted = false;
+    setRoomStatus("Não foi possível iniciar o mundo. Verifique a conexão.");
+    console.error(error);
+  }
+}
 async function leaveOnlineRoom() {
   const oldCode = roomCode;
   const oldPlayer = roomPlayer;
@@ -750,13 +553,12 @@ async function leaveOnlineRoom() {
   stopRoom = null;
   try {
     if (oldCode && oldPlayer === 1) {
-      await remove(ref(db, "rooms/" + oldCode));
+      await remove(ref(db, ROOM_PATH + oldCode));
     } else if (oldCode && oldPlayer === 2) {
-      await update(ref(db, "rooms/" + oldCode), {
-        player2: null,
-        status: "waiting",
-        players: null,
-        blocks: null
+      await update(ref(db, ROOM_PATH + oldCode), {
+        "players/p2": null,
+        "positions/p2": null,
+        status: "waiting"
       });
     }
   } catch (error) {
@@ -768,7 +570,6 @@ async function leaveOnlineRoom() {
   $("minecraftRoomInfo").classList.add("hidden");
   showScreen("minecraftHome");
 }
-
 function stopAll() {
   stopEngine();
   if (stopRoom) stopRoom();
@@ -778,44 +579,47 @@ function stopAll() {
   roomStarted = false;
   $("minecraftRoomInfo").classList.add("hidden");
 }
-
 function startSolo() {
   stopAll();
   soloMode = true;
-  showScreen("minecraftPlay");
+  setHomeStatus("");
   launchGame();
 }
-
 $("openMinecraft").addEventListener("click", () => {
   stopAll();
+  soloMode = false;
   $("minecraftJoinBox").classList.add("hidden");
   $("minecraftRoomInfo").classList.add("hidden");
   setHomeStatus("");
   showScreen("minecraftHome");
 });
-
 $("backMinecraft").addEventListener("click", async () => {
   if (roomCode && !soloMode) await leaveOnlineRoom();
   else stopAll();
   soloMode = false;
   showScreen("mainMenu");
-  document.body.classList.remove("minecraft-active");
 });
-
 $("createMinecraftRoom").addEventListener("click", createOnlineRoom);
 $("showMinecraftJoin").addEventListener("click", () => {
   $("minecraftJoinBox").classList.toggle("hidden");
   if (!$("minecraftJoinBox").classList.contains("hidden")) $("minecraftRoomInput").focus();
 });
 $("joinMinecraftRoom").addEventListener("click", joinOnlineRoom);
+$("minecraftRoomInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") joinOnlineRoom();
+});
 $("startMinecraftSolo").addEventListener("click", startSolo);
 $("startMinecraftOnline").addEventListener("click", beginOnlineWorld);
 $("leaveMinecraftRoom").addEventListener("click", leaveOnlineRoom);
-$("backMinecraftGame").addEventListener("click", () => {
-  if (!soloMode && roomCode) leaveOnlineRoom();
+$("backMinecraftGame").addEventListener("click", async () => {
+  if (!soloMode && roomCode) await leaveOnlineRoom();
   else {
     stopAll();
     soloMode = false;
     showScreen("minecraftHome");
   }
+});
+window.addEventListener("beforeunload", () => {
+  if (stopRoom) stopRoom();
+  if (stopRemote) stopRemote();
 });
