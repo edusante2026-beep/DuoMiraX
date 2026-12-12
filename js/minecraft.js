@@ -61,6 +61,7 @@ let stopBlocks = null;
 let stopFish = null;
 let fishEntities = [];
 let fishAngry = false;
+let lastFishBiteAt = 0;
 let fishRaycastTargets = [];
 let seenBlockEdits = new Map();
 let blockMaterials = {};
@@ -453,7 +454,6 @@ function removeFishEntity(id){
 function updateFish(seconds,dt=0.016){
   const worldAge=Math.max(0,seconds-worldStartedAt/1000);
   const chasing=fishAngry&&isUnderwater()&&localPlayer;
-  let bitten=false;
   for(const fish of fishEntities){
     if(fish.caught||!fish.group)continue;
 
@@ -502,12 +502,11 @@ function updateFish(seconds,dt=0.016){
       }
       fish.group.position.y+=(localPlayer.y+0.48-fish.group.position.y)*Math.min(1,dt*3);
       if(fish.tail)fish.tail.rotation.y=Math.sin(seconds*13+fish.phase)*0.48;
-      if(distance<1.15&&seconds-fish.lastBiteAt>=1.35){
-        fish.lastBiteAt=seconds;
+      if(distance<1.15&&seconds-lastFishBiteAt>=1.2){
+        lastFishBiteAt=seconds;
         health=Math.max(0,health-1);
         updateStatusHud();
         setPlayStatus("Os peixes estão mordendo você! - Meio coração.");
-        bitten=true;
       }
       continue;
     }
@@ -1487,6 +1486,7 @@ async function launchGame() {
     health = MAX_HEALTH;
     hunger = MAX_HUNGER;
     fishAngry=false;
+    lastFishBiteAt=0;
     oxygen=10;hungerClock=0;oxygenClock=0;damageClock=0;
     yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
     pitch = -0.24;
@@ -1541,7 +1541,7 @@ function stopEngine() {
   stopBlocks=null;
   if(stopFish)stopFish();
   stopFish=null;
-  fishEntities=[];fishRaycastTargets=[];fishAngry=false;
+  fishEntities=[];fishRaycastTargets=[];fishAngry=false;lastFishBiteAt=0;
   detachControls();
   clearInput();
   bubbles=[];
