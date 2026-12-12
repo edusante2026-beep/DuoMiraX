@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Jogos multiplayer</title>
   <link rel="stylesheet" href="style.css?v=19">
-  <link rel="stylesheet" href="minecraft.css?v=1">
+  <link rel="stylesheet" href="minecraft.css?v=2">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -261,12 +261,12 @@
 
     <section class="screen-card home-screen minecraft-home hidden" id="minecraftHome">
       <div class="home-intro">
-        <span class="eyebrow">NOVO MODO · SANDBOX</span>
+        <span class="eyebrow">NOVO MODO · MUNDO 3D</span>
         <h1>Minecraft</h1>
-        <p class="home-description">Explore um mundo de blocos em 2D, quebre materiais, colete recursos e construa o que imaginar. Você também pode jogar com outra pessoa usando um código.</p>
+        <p class="home-description">Entre em um mundo plano em 3D, explore em primeira pessoa, pule e corra. Jogue sozinho ou compartilhe o mundo com outra pessoa usando um código.</p>
         <div class="feature-list">
-          <span><i class="feature-dot green-dot"></i> Construção livre</span>
-          <span><i class="feature-dot blue-dot"></i> Mundo compartilhado</span>
+          <span><i class="feature-dot green-dot"></i> Mundo 3D plano</span>
+          <span><i class="feature-dot blue-dot"></i> Multiplayer online</span>
           <span><i class="feature-dot red-dot"></i> Controles mobile</span>
         </div>
       </div>
@@ -304,7 +304,7 @@
             <span class="option-icon">⛏</span>
             <span class="option-copy">
               <strong>Jogar sozinho</strong>
-              <small>Teste mineração e construção neste aparelho</small>
+              <small>Explore o mundo plano em 3D</small>
             </span>
             <span class="option-arrow">›</span>
           </button>
@@ -330,40 +330,52 @@
     <section class="screen-card minecraft-play-screen hidden" id="minecraftPlay">
       <div class="minecraft-play-header">
         <div>
-          <span class="eyebrow">DUOMIRAX · MUNDO DE BLOCOS</span>
+          <span class="eyebrow">DUOMIRAX · MUNDO 3D</span>
           <h1 id="minecraftGameTitle">Meu mundo</h1>
         </div>
         <div class="minecraft-play-actions">
-          <span id="minecraftCoordinates">X: 0</span>
+          <span id="minecraftCoordinates">X: 0 · Z: 0</span>
           <button id="backMinecraftGame" class="bomberman-small-button">← Sair</button>
         </div>
       </div>
 
       <div class="minecraft-world-frame">
-        <canvas id="minecraftCanvas" width="960" height="540" aria-label="Mundo de blocos 2D do Minecraft"></canvas>
-        <div id="minecraftTarget" class="minecraft-target-label">Toque em um bloco para selecionar</div>
-      </div>
+        <div id="minecraftCanvas" class="minecraft-canvas-host" aria-label="Mundo plano 3D do Minecraft"></div>
+        <div class="mc-crosshair" aria-hidden="true"><i></i><b></b></div>
 
-      <div id="minecraftHotbar" class="minecraft-hotbar" aria-label="Barra de itens">
-        <button class="minecraft-slot selected" data-mc-slot="2"><span class="mc-block dirt"></span><b>Terra</b><small>20</small></button>
-        <button class="minecraft-slot" data-mc-slot="3"><span class="mc-block stone"></span><b>Pedra</b><small>12</small></button>
-        <button class="minecraft-slot" data-mc-slot="4"><span class="mc-block wood"></span><b>Madeira</b><small>10</small></button>
-        <button class="minecraft-slot" data-mc-slot="5"><span class="mc-block leaves"></span><b>Folhas</b><small>8</small></button>
-        <button class="minecraft-slot" data-mc-slot="1"><span class="mc-block grass"></span><b>Grama</b><small>0</small></button>
-      </div>
+        <div class="mc-hud">
+          <div class="mc-status-card">
+            <div class="mc-status-row">
+              <span>VIDA</span>
+              <div class="mc-status-track"><i id="mcHealthFill"></i></div>
+              <strong id="mcHealthText">20/20</strong>
+            </div>
+            <div class="mc-status-row">
+              <span>FOME</span>
+              <div class="mc-status-track hunger"><i id="mcHungerFill"></i></div>
+              <strong id="mcHungerText">20/20</strong>
+            </div>
+            <small id="mcConnectionStatus">Modo solo</small>
+          </div>
+          <div class="mc-world-badge" id="mcWorldLabel">MUNDO PLANO</div>
+        </div>
 
-      <div class="minecraft-controls">
-        <div class="minecraft-move-controls">
-          <button id="mcLeft" aria-label="Mover para esquerda">◀</button>
-          <button id="mcRight" aria-label="Mover para direita">▶</button>
-          <button id="mcJump" aria-label="Pular">▲ PULAR</button>
-        </div>
-        <div class="minecraft-action-controls">
-          <button id="mcMine">⛏ Minerar</button>
-          <button id="mcPlace">▦ Construir</button>
+        <div class="mc-touch-controls" aria-label="Controles de toque do Minecraft">
+          <div class="mc-dpad">
+            <button data-mc-move="forward" aria-label="Andar para frente">▲</button>
+            <div>
+              <button data-mc-move="left" aria-label="Andar para esquerda">◀</button>
+              <button data-mc-move="back" aria-label="Andar para trás">▼</button>
+              <button data-mc-move="right" aria-label="Andar para direita">▶</button>
+            </div>
+          </div>
+          <div class="mc-action-pad">
+            <button data-mc-action="jump">⤒ PULAR</button>
+            <button data-mc-action="run">⚡ CORRER</button>
+          </div>
         </div>
       </div>
-      <p id="minecraftPlayStatus" class="minecraft-help">A/D ou ←/→ para andar · Espaço para pular · Clique para minerar · Clique direito para construir</p>
+      <p id="minecraftPlayStatus" class="minecraft-help">PC: WASD ou setas · Espaço: pular · Shift: correr · Arraste para olhar. Celular: use os controles na tela e arraste a visão.</p>
     </section>
 
     <section class="screen-card portal-screen settings-screen hidden" id="settings">
@@ -499,6 +511,6 @@
   </main>
 
   <script type="module" src="js/app.js?v=16"></script>
-  <script type="module" src="js/minecraft.js?v=1"></script>
+  <script type="module" src="js/minecraft.js?v=2"></script>
 </body>
 </html>
