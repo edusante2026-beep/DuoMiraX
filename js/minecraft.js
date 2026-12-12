@@ -171,13 +171,15 @@ function respawnMinecraft() {
   updateStatusHud();
   gameActive = true;
   lastFrame = 0;
+  if (!soloMode) publishPosition();
   gameLoop = requestAnimationFrame(frame);
 }
-function returnToMinecraftStart() {
+async function returnToMinecraftStart() {
   deathScreenOpen = false;
   deathReason = "";
   $("mcDeathOverlay")?.classList.add("hidden");
-  stopAll();
+  if (roomCode && !soloMode) await leaveOnlineRoom();
+  else stopAll();
   soloMode = false;
   showScreen("mainMenu");
 }
