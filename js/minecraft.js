@@ -55,6 +55,7 @@ let oxygen=10,hungerClock=0,oxygenClock=0,bubbleClock=0,damageClock=0;
 let bubbles=[];
 let sunLight=null,worldHemisphere=null,sunDisc=null,moonDisc=null;
 let ballGroup=null,ballVelocity={x:0,z:0},ballSpeech=null,nightIsActive=false,ballKickCooldown=0;
+let kickLeg=null,kickAnimation=0;
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
 let stopFish = null;
@@ -638,6 +639,15 @@ function makeMob(kind) {
       const leg = box(dark, 0.25, 0.62, 0.28, side * 0.19, 0.31, 0);
       legs.push(leg);
     }
+  } else if (kind === "chicken") {
+    box(bodyMaterial,0.62,0.68,0.72,0,0.78,0);
+    box(headMaterial,0.42,0.42,0.42,0,1.32,0.34);
+    box(new THREE.MeshStandardMaterial({color:0xe4b93c}),0.25,0.13,0.22,0,1.24,0.62);
+    box(new THREE.MeshStandardMaterial({color:0xb83a32}),0.13,0.18,0.1,0,1.59,0.3);
+    for(const side of [-1,1]){
+      box(new THREE.MeshStandardMaterial({color:0xf1eee5}),0.16,0.3,0.42,side*0.35,0.86,0);
+      const leg=box(new THREE.MeshStandardMaterial({color:0xb7833f}),0.1,0.32,0.1,side*0.15,0.2,0.08);legs.push(leg);
+    }
   } else if (kind === "zombie_chicken") {
     box(bodyMaterial, 0.62, 0.72, 0.72, 0, 0.82, 0);
     box(headMaterial, 0.48, 0.48, 0.48, 0, 1.42, 0.34);
@@ -681,7 +691,9 @@ function createMobs() {
     const model = makeMob(kind);
     model.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
     scene.add(model.group);
-    mobs.push({ kind, group: model.group, legs: model.legs, x, z, phase, radius, speed, lastX: x, lastZ: z });
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase,radius,speed,lastX:x,lastZ:z,hits:0};
+    model.group.traverse(object=>{object.userData.mobEntity=mob;});
+    mobs.push(mob);
   };
 
   const nearby = [
@@ -689,7 +701,7 @@ function createMobs() {
   ];
   nearby.forEach((entry, index) => addMob(entry[0], entry[1], entry[2], index * 1.7, 2.4 + index, 0.38));
 
-  const wildKinds = ["cow", "pig", "sheep", "cow", "pig", "sheep", "cow", "sheep", "cow", "sheep"];
+  const wildKinds = ["cow","pig","chicken","sheep","cow","pig","chicken","sheep","cow","pig"];
   let added = 0;
   for (let attempt = 0; attempt < 900 && added < wildKinds.length; attempt++) {
     const x = -WORLD_LIMIT + 12 + random() * (WORLD_LIMIT * 2 - 24);
@@ -784,7 +796,7 @@ function setupWorld() {
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
   placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
   createVoxelTerrain();createTrees();createSpawnLandmarkTree();createRiver();createCaves();createVillage();
-  flushVoxelWorld();createMobs();createFish();createBall();
+  flushVoxelWorld();createMobs();createFish();createBall();createKickLeg();
 
   sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3,10,8),new THREE.MeshBasicMaterial({color:0xfff1ae}));
   sunDisc.position.set(-35,32,-72);scene.add(sunDisc);
@@ -985,6 +997,7 @@ function setupControls() {
     if(/^[1-9]$/.test(key)){selectedSlot=Number(key)-1;renderHotbar();}
     if(key==="e"&&!event.repeat)toggleCrafting();
     if(key==="f"&&!event.repeat)startBallListening();
+    if(key==="g"&&!event.repeat)performKick();
   };
   keyupHandler = (event) => {
     const key = event.key.toLowerCase();
@@ -1024,6 +1037,7 @@ function setupControls() {
       else if(action==="break")breakTargetBlock();
       else if(action==="place")placeTargetBlock();
       else if(action==="mic")startBallListening();
+      else if(action==="kick")performKick();
     };
     const end=event=>{if(event)event.preventDefault();button.classList.remove("pressed");if(action==="run")input.run=false;};
     button.addEventListener("pointerdown",start);button.addEventListener("pointerup",end);
@@ -1110,17 +1124,25 @@ function movePlayer(dt) {
 
   const candidateX=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,previousX+deltaX));
   const candidateZ=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,previousZ+deltaZ));
-  const blockedAt=(px,pz)=>{
-    const feetY=Math.floor(localPlayer.y+0.12);
-    const headY=Math.floor(localPlayer.y+PLAYER_HEIGHT-0.12);
+  const blockedAt=(px,pz,playerY=localPlayer.y)=>{
+    const feetY=Math.floor(playerY+0.12),headY=Math.floor(playerY+PLAYER_HEIGHT-0.12);
     for(const ox of [-0.28,0.28])for(const oz of [-0.28,0.28]){
       const bx=Math.floor(px+ox),bz=Math.floor(pz+oz);
       if(isVoxelSolid(bx,feetY,bz)||isVoxelSolid(bx,headY,bz))return true;
     }
     return false;
   };
-  localPlayer.x=blockedAt(candidateX,previousZ)?previousX:candidateX;
-  localPlayer.z=blockedAt(localPlayer.x,candidateZ)?previousZ:candidateZ;
+  const canMoveOrStep=(px,pz)=>{
+    if(!blockedAt(px,pz))return true;
+    if(!localPlayer.grounded||localPlayer.vy>0)return false;
+    const stepY=getGroundHeight(px,pz,localPlayer.y+1.6);
+    if(stepY>localPlayer.y+0.05&&stepY<=localPlayer.y+1.05&&!blockedAt(px,pz,stepY)){
+      localPlayer.y=stepY;localPlayer.vy=0;return true;
+    }
+    return false;
+  };
+  localPlayer.x=canMoveOrStep(candidateX,previousZ)?candidateX:previousX;
+  localPlayer.z=canMoveOrStep(localPlayer.x,candidateZ)?candidateZ:previousZ;
 
   const groundY=getGroundHeight(localPlayer.x,localPlayer.z,localPlayer.y);
   if(input.jump&&localPlayer.grounded){
@@ -1165,6 +1187,47 @@ function publishPosition() {
     .finally(() => { syncBusy = false; });
 }
 function isUnderwater(){return Boolean(localPlayer&&camera&&camera.position.y<riverWaterLevel(localPlayer.z)+1.25&&Math.abs(localPlayer.x-riverCenterX(localPlayer.z))<3.5);}
+function createKickLeg(){
+  if(!camera||kickLeg)return;
+  const pivot=new THREE.Group();pivot.position.set(0.28,-0.48,-0.72);
+  const pants=new THREE.MeshStandardMaterial({color:0x344b63,roughness:1});
+  const boot=new THREE.MeshStandardMaterial({color:0x26313b,roughness:1});
+  const shin=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.58,0.22),pants);shin.position.y=-0.25;
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.16,0.42),boot);foot.position.set(0,-0.52,-0.1);
+  pivot.add(shin,foot);camera.add(pivot);pivot.visible=false;kickLeg=pivot;
+}
+function animateKick(){if(!kickLeg)return;kickLeg.visible=true;kickAnimation=0.32;kickLeg.rotation.x=-0.95;}
+function hitTargetMob(){
+  if(!camera||!blockRaycaster||!mobs.length)return false;
+  blockRaycaster.setFromCamera(blockRayCenter,camera);
+  const hits=blockRaycaster.intersectObjects(mobs.map(m=>m.group),true);
+  let mob=null;for(const hit of hits){mob=hit.object.userData.mobEntity;if(mob)break;}
+  if(!mob){
+    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let nearest=3.2;
+    for(const candidate of mobs){
+      if(candidate.kind==="villager")continue;
+      const dx=candidate.x-localPlayer.x,dz=candidate.z-localPlayer.z,distance=Math.hypot(dx,dz);
+      if(distance<nearest&&(dx*fx+dz*fz)/(distance||1)>0.35){nearest=distance;mob=candidate;}
+    }
+  }
+  if(!mob||mob.kind==="villager")return false;
+  mob.hits=(mob.hits||0)+1;
+  if(mob.hits>=10){
+    scene.remove(mob.group);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
+    setPlayStatus("10 acertos! "+(mob.kind.startsWith("zombie")?"O zumbi":"O animal")+" foi derrotado.");
+  }else setPlayStatus("Acerto "+mob.hits+"/10 · "+mob.kind.replace("zombie_","zumbi ")+".");
+  return true;
+}
+function performKick(){
+  if(!gameActive||!localPlayer)return;
+  animateKick();
+  if(ballGroup&&ballGroup.visible&&Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z)<2){kickBall();return;}
+  if(!hitTargetMob())setPlayStatus("Nenhuma criatura na sua frente. Chegue mais perto e mire nela.");
+}
+function updateKickAnimation(dt){
+  if(!kickLeg)return;
+  if(kickAnimation>0){kickAnimation=Math.max(0,kickAnimation-dt);const t=1-kickAnimation/0.32;kickLeg.rotation.x=-0.95+Math.sin(t*Math.PI)*1.35;if(kickAnimation===0){kickLeg.visible=false;kickLeg.rotation.x=0;}}
+}
 function createBall(){
   const group=new THREE.Group();
   const yellow=new THREE.MeshStandardMaterial({color:0xffd52a,roughness:0.55});
@@ -1175,8 +1238,8 @@ function createBall(){
   const eye2=eye1.clone();eye1.position.set(-0.16,0.12,0.39);eye2.position.set(0.16,0.12,0.39);
   const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.035,0.035),dark);mouth.position.set(0,-0.08,0.46);
   group.add(eye1,eye2,mouth);
-  const x=-1,z=6;group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1)+0.48,z);
-  scene.add(group);ballGroup=group;ballVelocity={x:0,z:0};
+  const x=-4,z=-5;group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1)+0.48,z);
+  scene.add(group);ballGroup=group;ballVelocity={x:0,z:0};ballGroup.visible=true;
 }
 function kickBall(){
   if(!ballGroup||!localPlayer)return;
@@ -1188,20 +1251,27 @@ function kickBall(){
   const moveZ=-Math.cos(yaw)*(-input.joyY/length)-Math.sin(yaw)*(input.joyX/length);
   const away=distance>0.1?{x:dx/distance,z:dz/distance}:{x:moveX,z:moveZ};
   ballVelocity.x=away.x*5.2+moveX*1.2;ballVelocity.z=away.z*5.2+moveZ*1.2;ballKickCooldown=0.65;
-  setPlayStatus("A bolinha: Ai! Não chuta tão forte! 😵");
+  setPlayStatus("A bolinha: Ai! 😵");speakBall("Ai!");
 }
 function updateBall(dt){
   if(!ballGroup||!localPlayer)return;
   ballKickCooldown=Math.max(0,ballKickCooldown-dt);
-  const distance=Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z);
-  const moving=input.forward||input.back||input.left||input.right||Math.hypot(input.joyX,input.joyY)>0.12;
-  if(distance<1.12&&moving&&ballKickCooldown===0)kickBall();
+  const dx=ballGroup.position.x-localPlayer.x,dz=ballGroup.position.z-localPlayer.z;
+  const distance=Math.hypot(dx,dz);
+  const forwardAmount=(input.forward?1:0)-(input.back?1:0)-input.joyY;
+  const sideAmount=(input.right?1:0)-(input.left?1:0)+input.joyX;
+  if(distance<1.05&&Math.hypot(forwardAmount,sideAmount)>0.12&&ballKickCooldown===0){
+    const fx=-Math.sin(yaw)*forwardAmount+Math.cos(yaw)*sideAmount;
+    const fz=-Math.cos(yaw)*forwardAmount-Math.sin(yaw)*sideAmount;
+    const len=Math.hypot(fx,fz)||1;
+    ballVelocity.x=fx/len*3.8;ballVelocity.z=fz/len*3.8;ballKickCooldown=0.35;
+    setPlayStatus("A bolinha está rolando!");
+  }
   ballGroup.position.x+=ballVelocity.x*dt;ballGroup.position.z+=ballVelocity.z*dt;
   ballVelocity.x*=Math.pow(0.12,dt);ballVelocity.z*=Math.pow(0.12,dt);
   const floor=getGroundHeight(ballGroup.position.x,ballGroup.position.z,ballGroup.position.y+1);
   ballGroup.position.y=floor+0.48;
-  ballGroup.rotation.z+=ballVelocity.x*dt*1.8;
-  ballGroup.rotation.x+=ballVelocity.z*dt*1.8;
+  ballGroup.rotation.z+=ballVelocity.x*dt*1.8;ballGroup.rotation.x+=ballVelocity.z*dt*1.8;
 }
 function speakBall(message){
   if(!("speechSynthesis" in window))return;
@@ -1256,7 +1326,8 @@ function spawnNightZombies(){
     const z=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.sin(angle)*radius));
     const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
     model.group.position.set(x,y,z);scene.add(model.group);
-    mobs.push({kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0});
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0,hits:0};
+    model.group.traverse(object=>{object.userData.mobEntity=mob;});mobs.push(mob);
   });
 }
 function removeNightZombies(){
@@ -1277,6 +1348,7 @@ function updateDayNight(seconds){
   if(worldHemisphere)worldHemisphere.intensity=0.35+daylight*1.65;
   if(sunDisc){sunDisc.visible=!isNight;sunDisc.position.set(Math.cos(phase*Math.PI*2)*52,10+daylight*43,Math.sin(phase*Math.PI*2)*52);}
   if(moonDisc){moonDisc.visible=isNight;moonDisc.position.set(-Math.cos(phase*Math.PI*2)*48,24,-Math.sin(phase*Math.PI*2)*48);}
+  if(ballGroup)ballGroup.visible=!isNight;
   const totalMinutes=Math.floor(phase*24*60),hours=String(Math.floor(totalMinutes/60)).padStart(2,"0"),minutes=String(totalMinutes%60).padStart(2,"0");
   const label=$("mcWorldLabel");if(label)label.textContent=(isNight?"🌙 NOITE · ":"☀ DIA · ")+hours+":"+minutes;
   if(isNight&&!nightIsActive)spawnNightZombies();
@@ -1292,6 +1364,7 @@ function frame(now) {
   updateRemoteAvatar(dt);
   updateDayNight(Date.now()/1000);
   updateBall(dt);
+  updateKickAnimation(dt);
   updateMobs(Date.now()/1000,dt);
   updateFish(Date.now() / 1000);
   if (!soloMode && now - lastSync >= 120) {
@@ -1371,6 +1444,8 @@ function stopEngine() {
   bubbles=[];
   if(ballSpeech){try{ballSpeech.stop();}catch(error){}ballSpeech=null;}
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  if(kickLeg&&camera)camera.remove(kickLeg);
+  kickLeg=null;kickAnimation=0;
   ballGroup=null;ballVelocity={x:0,z:0};ballKickCooldown=0;sunLight=null;worldHemisphere=null;sunDisc=null;moonDisc=null;nightIsActive=false;
   if (scene) {
     scene.traverse((object) => {
