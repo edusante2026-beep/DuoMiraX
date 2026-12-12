@@ -5,7 +5,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const ROOM_PATH = "rooms/";
-const WORLD_LIMIT = 128;
+const WORLD_LIMIT = 80;
 const PLAYER_HEIGHT = 1.8;
 const EYE_HEIGHT = 1.62;
 const WALK_SPEED = 5.2;
@@ -14,8 +14,8 @@ const JUMP_SPEED = 8.4;
 const GRAVITY = 23;
 const MAX_HEALTH = 20;
 const MAX_HUNGER = 20;
-const VILLAGE_CENTER = { x: 78, z: -72 };
-const CAVES = [{ x: -68, z: -48 }, { x: 82, z: 72 }];
+const VILLAGE_CENTER = { x: 50, z: -48 };
+const CAVES = [{ x: -48, z: -38 }, { x: -48, z: 48 }];
 const RIVER_WIDTH = 4.6;
 
 let THREE = null;
@@ -52,6 +52,7 @@ let treeColliders = [];
 let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
 let oxygen=10,hungerClock=0,oxygenClock=0,bubbleClock=0,damageClock=0;
+let bubbles=[];
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
 let stopFish = null;
@@ -135,7 +136,16 @@ function clearInput(){
 }
 
 async function loadThree() {
-  if (!THREE) THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+  if (THREE) return;
+  try {
+    THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+  } catch (firstError) {
+    try {
+      THREE = await import("https://unpkg.com/three@0.160.0/build/three.module.js");
+    } catch (fallbackError) {
+      throw new Error("Não foi possível carregar o motor 3D. Confira a conexão e tente novamente.", { cause: fallbackError });
+    }
+  }
 }
 
 // Altura determinística: os dois aparelhos calculam a mesma superfície sem enviar o mapa inteiro.
@@ -246,7 +256,7 @@ function seededRandom(seed) {
 function createTrees(){
   const random=seededRandom(73291);treeColliders=[];
   let created=0;
-  for(let attempt=0;attempt<5200&&created<260;attempt++){
+  for(let attempt=0;attempt<3600&&created<180;attempt++){
     const x=-WORLD_LIMIT+5+random()*(WORLD_LIMIT*2-10);
     const z=-WORLD_LIMIT+5+random()*(WORLD_LIMIT*2-10);
     if(Math.hypot(x+4,z-2)<13||Math.hypot(x-4,z-2)<13)continue;
@@ -381,7 +391,7 @@ function createFish(){
   fishEntities=[];
   fishRaycastTargets=[];
   const random=seededRandom(59017);
-  const count=35;
+  const count=20;
   for(let index=0;index<count;index++){
     const z=-WORLD_LIMIT+12+index*((WORLD_LIMIT*2-24)/(count-1));
     const center=Math.floor(riverCenterX(z+0.5));
@@ -727,8 +737,8 @@ function setupWorld() {
   camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 360);
   camera.rotation.order = "YXZ";
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.setAttribute("aria-label", "Visão em primeira pessoa do mundo 3D");
   renderer.domElement.style.touchAction = "none";
@@ -739,6 +749,7 @@ function setupWorld() {
   sun.position.set(-24, 38, -18);
   scene.add(sun);
 
+  bubbles=[];
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
   placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
   createVoxelTerrain();createTrees();createSpawnLandmarkTree();createRiver();createCaves();createVillage();
@@ -1208,6 +1219,7 @@ function stopEngine() {
   fishEntities=[];fishRaycastTargets=[];
   detachControls();
   clearInput();
+  bubbles=[];
   if (scene) {
     scene.traverse((object) => {
       if (object.geometry) object.geometry.dispose();
