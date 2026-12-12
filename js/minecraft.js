@@ -881,7 +881,7 @@ async function launchGame() {
     showScreen("minecraftPlay");
     resizeRenderer();
     $("minecraftGameTitle").textContent = soloMode ? "Mundo aberto · Solo" : "Mundo aberto · " + roomCode;
-    $("mcWorldLabel").textContent = soloMode ? "RIOS · CAVERNAS · VILAS · MOBS" : "ONLINE · MUNDO ABERTO";
+    $("mcWorldLabel").textContent = soloMode ? "BLOCOS · ITENS · FABRICAÇÃO" : "ONLINE · BLOCOS COMPARTILHADOS";
     $("minecraftCoordinates").textContent = "X: 0 · Z: 0";
     setPlayStatus(soloMode
       ? "Celular: joystick + arraste a tela para olhar. Use QUEBRAR, COLOCAR e FABRICAR."
