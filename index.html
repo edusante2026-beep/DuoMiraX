@@ -342,6 +342,15 @@
       <div class="minecraft-world-frame">
         <div id="minecraftCanvas" class="minecraft-canvas-host" aria-label="Mundo 3D com rios, cavernas, vila e mobs do Minecraft"></div>
         <div class="mc-crosshair" aria-hidden="true"><i></i><b></b></div>
+        <div id="mcDeathOverlay" class="mc-death-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mcDeathTitle">
+          <div class="mc-death-card">
+            <span class="mc-death-eyebrow">FIM DE JOGO</span>
+            <h2 id="mcDeathTitle">Você morreu.</h2>
+            <p>O que deseja fazer agora?</p>
+            <button id="mcRespawn" class="mc-death-respawn" type="button">↻ Renascer</button>
+            <button id="mcDeathHome" class="mc-death-home" type="button">⌂ Voltar ao início</button>
+          </div>
+        </div>
 
         <div class="mc-hud">
           <div class="mc-status-card">
@@ -556,6 +565,6 @@
   </main>
 
   <script type="module" src="js/app.js?v=16"></script>
-  <script type="module" src="js/minecraft.js?v=18"></script>
+  <script type="module" src="js/minecraft.js?v=19"></script>
 </body>
 </html>
