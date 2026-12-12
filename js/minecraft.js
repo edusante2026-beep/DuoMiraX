@@ -309,13 +309,6 @@ function createCaves() {
     addWorldBox(caveGroup, new THREE.BoxGeometry(8.9, 1.0, length), darkRock, 0, roofY, 0);
     addWorldBox(caveGroup, new THREE.BoxGeometry(8.6, 5.0, 0.8), darkRock, 0, base - 2.05, 13.1);
 
-    const mouth = addWorldBox(
-      caveGroup,
-      new THREE.PlaneGeometry(7.1, 4.6),
-      new THREE.MeshBasicMaterial({ color: 0x090c12, side: THREE.DoubleSide }),
-      0, base - 2.25, -13.48
-    );
-    mouth.rotation.y = Math.PI;
     addWorldBox(caveGroup, new THREE.BoxGeometry(1.2, 5.2, 2.0), caveRim, -4.55, base - 1.9, -12.4);
     addWorldBox(caveGroup, new THREE.BoxGeometry(1.2, 5.2, 2.0), caveRim, 4.55, base - 1.9, -12.4);
 
