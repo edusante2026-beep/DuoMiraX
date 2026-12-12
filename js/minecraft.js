@@ -53,6 +53,8 @@ let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
 let oxygen=10,hungerClock=0,oxygenClock=0,bubbleClock=0,damageClock=0;
 let bubbles=[];
+let sunLight=null,worldHemisphere=null,sunDisc=null,moonDisc=null;
+let ballGroup=null,ballVelocity={x:0,z:0},ballSpeech=null,nightIsActive=false;
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
 let stopFish = null;
@@ -604,7 +606,13 @@ function makeMob(kind) {
   let bodyMaterial;
   let headMaterial;
 
-  if (kind === "pig") {
+  if (kind === "zombie_chicken") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x568b55, roughness: 1 });
+    headMaterial = new THREE.MeshStandardMaterial({ color: 0x78a66a, roughness: 1 });
+  } else if (kind === "zombie_pig") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x718b58, roughness: 1 });
+    headMaterial = new THREE.MeshStandardMaterial({ color: 0xb27b7b, roughness: 1 });
+  } else if (kind === "pig") {
     bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe58c9c, roughness: 1 });
     headMaterial = bodyMaterial;
   } else if (kind === "sheep") {
@@ -630,6 +638,16 @@ function makeMob(kind) {
       const leg = box(dark, 0.25, 0.62, 0.28, side * 0.19, 0.31, 0);
       legs.push(leg);
     }
+  } else if (kind === "zombie_chicken") {
+    box(bodyMaterial, 0.62, 0.72, 0.72, 0, 0.82, 0);
+    box(headMaterial, 0.48, 0.48, 0.48, 0, 1.42, 0.34);
+    box(new THREE.MeshStandardMaterial({color:0xe4b93c}),0.28,0.16,0.28,0,1.32,0.66);
+    box(new THREE.MeshStandardMaterial({color:0x9d3338}),0.16,0.22,0.12,0,1.72,0.3);
+    for (const side of [-1,1]) {
+      box(new THREE.MeshStandardMaterial({color:0x7d9b6c}),0.18,0.42,0.52,side*0.37,0.92,0);
+      const leg=box(new THREE.MeshStandardMaterial({color:0x8b6b39}),0.12,0.34,0.12,side*0.17,0.22,0.08);
+      legs.push(leg);
+    }
   } else {
     box(bodyMaterial, 0.95, 0.72, 1.35, 0, 0.92, 0);
     box(headMaterial, 0.62, 0.65, 0.62, 0, 1.25, 0.82);
@@ -637,8 +655,8 @@ function makeMob(kind) {
       box(dark, 0.28, 0.18, 0.1, -0.22, 1.67, 0.8);
       box(dark, 0.28, 0.18, 0.1, 0.22, 1.67, 0.8);
     }
-    if (kind === "pig") {
-      box(new THREE.MeshStandardMaterial({ color: 0xc76d80, roughness: 1 }), 0.35, 0.25, 0.12, 0, 1.17, 1.15);
+    if (kind === "pig" || kind === "zombie_pig") {
+      box(new THREE.MeshStandardMaterial({ color: kind === "zombie_pig" ? 0x8b5d62 : 0xc76d80, roughness: 1 }), 0.35, 0.25, 0.12, 0, 1.17, 1.15);
     }
     if (kind === "sheep") {
       for (const offset of [-0.42, 0, 0.42]) {
@@ -671,7 +689,7 @@ function createMobs() {
   ];
   nearby.forEach((entry, index) => addMob(entry[0], entry[1], entry[2], index * 1.7, 2.4 + index, 0.38));
 
-  const wildKinds = ["cow", "pig", "sheep", "cow", "pig", "sheep", "zombie", "zombie", "cow", "sheep"];
+  const wildKinds = ["cow", "pig", "sheep", "cow", "pig", "sheep", "cow", "sheep", "cow", "sheep"];
   let added = 0;
   for (let attempt = 0; attempt < 900 && added < wildKinds.length; attempt++) {
     const x = -WORLD_LIMIT + 12 + random() * (WORLD_LIMIT * 2 - 24);
@@ -693,19 +711,31 @@ function createMobs() {
   villagers.forEach((point, index) => addMob("villager", point[0], point[1], index * 1.4, 2.1, 0.24));
 }
 
-function updateMobs(seconds) {
+function updateMobs(seconds,dt) {
   for (const mob of mobs) {
-    const angle = seconds * mob.speed + mob.phase;
-    const x = mob.x + Math.cos(angle) * mob.radius;
-    const z = mob.z + Math.sin(angle * 0.83) * mob.radius;
-    const dx = x - mob.lastX;
-    const dz = z - mob.lastZ;
+    let x,z,angle;
+    if (mob.isNightZombie && localPlayer) {
+      const dx=localPlayer.x-mob.x,dz=localPlayer.z-mob.z,distance=Math.hypot(dx,dz)||1;
+      if(distance>1.15){mob.x+=dx/distance*1.05*dt;mob.z+=dz/distance*1.05*dt;}
+      x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
+      if(distance<1.55){
+        mob.attackClock=(mob.attackClock||0)+dt;
+        if(mob.attackClock>=1.6){
+          mob.attackClock=0;health=Math.max(0,health-1);updateStatusHud();
+          setPlayStatus("Um zumbi acertou você! Afaste-se!");
+        }
+      }else mob.attackClock=0;
+    } else {
+      angle=seconds*mob.speed+mob.phase;
+      x=mob.x+Math.cos(angle)*mob.radius;
+      z=mob.z+Math.sin(angle*0.83)*mob.radius;
+    }
+    const dx=x-mob.lastX,dz=z-mob.lastZ;
     mob.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
-    if (Math.hypot(dx, dz) > 0.0005) mob.group.rotation.y = Math.atan2(dx, dz);
-    const walking = Math.sin(angle * 5) * 0.32;
-    mob.legs.forEach((leg, index) => { leg.rotation.x = index % 2 ? walking : -walking; });
-    mob.lastX = x;
-    mob.lastZ = z;
+    if(Math.hypot(dx,dz)>0.0005)mob.group.rotation.y=Math.atan2(dx,dz);
+    const walking=Math.sin(angle*5)*0.32;
+    mob.legs.forEach((leg,index)=>{leg.rotation.x=index%2?walking:-walking;});
+    mob.lastX=x;mob.lastZ=z;
   }
 }
 
@@ -744,23 +774,23 @@ function setupWorld() {
   renderer.domElement.style.touchAction = "none";
   host.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xe7f6ff, 0x64734a, 2.0));
-  const sun = new THREE.DirectionalLight(0xfff2d1, 2.1);
-  sun.position.set(-24, 38, -18);
-  scene.add(sun);
+  worldHemisphere=new THREE.HemisphereLight(0xe7f6ff,0x64734a,2.0);
+  scene.add(worldHemisphere);
+  sunLight=new THREE.DirectionalLight(0xfff2d1,2.1);
+  sunLight.position.set(-24,38,-18);
+  scene.add(sunLight);
 
   bubbles=[];
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
   placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
   createVoxelTerrain();createTrees();createSpawnLandmarkTree();createRiver();createCaves();createVillage();
-  flushVoxelWorld();createMobs();createFish();
+  flushVoxelWorld();createMobs();createFish();createBall();
 
-  const sunDisc = new THREE.Mesh(
-    new THREE.BoxGeometry(6, 6, 6),
-    new THREE.MeshBasicMaterial({ color: 0xfff1ae })
-  );
-  sunDisc.position.set(-35, 32, -72);
-  scene.add(sunDisc);
+  sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3,10,8),new THREE.MeshBasicMaterial({color:0xfff1ae}));
+  sunDisc.position.set(-35,32,-72);scene.add(sunDisc);
+  moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.5,10,8),new THREE.MeshBasicMaterial({color:0xe4efff}));
+  moonDisc.position.set(35,30,65);scene.add(moonDisc);
+  nightIsActive=false;
 
   remoteAvatar = makeAvatar(roomPlayer === 1 ? 0xe35c5c : 0x39bd73);
   remoteAvatar.visible = false;
@@ -954,7 +984,7 @@ function setupControls() {
     if(key==="shift")input.run=true;
     if(/^[1-9]$/.test(key)){selectedSlot=Number(key)-1;renderHotbar();}
     if(key==="e"&&!event.repeat)toggleCrafting();
-    if(key==="f"&&!event.repeat)catchTargetFish();
+    if(key==="f"&&!event.repeat)startBallListening();
   };
   keyupHandler = (event) => {
     const key = event.key.toLowerCase();
@@ -993,7 +1023,7 @@ function setupControls() {
       if(action==="jump"||action==="run")input[action]=true;
       else if(action==="break")breakTargetBlock();
       else if(action==="place")placeTargetBlock();
-      else if(action==="fish")catchTargetFish();
+      else if(action==="mic")startBallListening();
     };
     const end=event=>{if(event)event.preventDefault();button.classList.remove("pressed");if(action==="run")input.run=false;};
     button.addEventListener("pointerdown",start);button.addEventListener("pointerup",end);
@@ -1012,7 +1042,7 @@ function setupControls() {
     if(!gameActive||document.pointerLockElement!==canvas)return;
     if(event.button===0)breakTargetBlock();
     if(event.button===2)placeTargetBlock();
-    if(event.button===1)catchTargetFish();
+    if(event.button===1)startBallListening();
   });
   canvas.addEventListener("auxclick",event=>event.preventDefault());
   canvas.addEventListener("pointermove", (event) => {
@@ -1135,6 +1165,121 @@ function publishPosition() {
     .finally(() => { syncBusy = false; });
 }
 function isUnderwater(){return Boolean(localPlayer&&camera&&camera.position.y<riverWaterLevel(localPlayer.z)+1.25&&Math.abs(localPlayer.x-riverCenterX(localPlayer.z))<3.5);}
+function createBall(){
+  const group=new THREE.Group();
+  const yellow=new THREE.MeshStandardMaterial({color:0xffd52a,roughness:0.55});
+  const dark=new THREE.MeshStandardMaterial({color:0x272727,roughness:1});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.48,16,12),yellow);
+  body.castShadow=true;group.add(body);
+  const eye1=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),dark);
+  const eye2=eye1.clone();eye1.position.set(-0.16,0.12,0.39);eye2.position.set(0.16,0.12,0.39);
+  const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.035,0.035),dark);mouth.position.set(0,-0.08,0.46);
+  group.add(eye1,eye2,mouth);
+  const x=-1,z=6;group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1)+0.48,z);
+  scene.add(group);ballGroup=group;ballVelocity={x:0,z:0};
+}
+function kickBall(){
+  if(!ballGroup||!localPlayer)return;
+  const dx=ballGroup.position.x-localPlayer.x,dz=ballGroup.position.z-localPlayer.z;
+  const distance=Math.hypot(dx,dz);
+  if(distance>1.65)return;
+  const length=Math.hypot(input.joyX,input.joyY)||1;
+  const moveX=-Math.sin(yaw)*(-input.joyY/length)+Math.cos(yaw)*(input.joyX/length);
+  const moveZ=-Math.cos(yaw)*(-input.joyY/length)-Math.sin(yaw)*(input.joyX/length);
+  const away=distance>0.1?{x:dx/distance,z:dz/distance}:{x:moveX,z:moveZ};
+  ballVelocity.x=away.x*5.2+moveX*1.2;ballVelocity.z=away.z*5.2+moveZ*1.2;
+  setPlayStatus("A bolinha: Ai! Não chuta tão forte! 😵");
+}
+function updateBall(dt){
+  if(!ballGroup||!localPlayer)return;
+  const distance=Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z);
+  if(distance<1.12&&Math.hypot(input.joyX,input.joyY)>0.12)kickBall();
+  ballGroup.position.x+=ballVelocity.x*dt;ballGroup.position.z+=ballVelocity.z*dt;
+  ballVelocity.x*=Math.pow(0.12,dt);ballVelocity.z*=Math.pow(0.12,dt);
+  const floor=getGroundHeight(ballGroup.position.x,ballGroup.position.z,ballGroup.position.y+1);
+  ballGroup.position.y=floor+0.48;
+  ballGroup.rotation.z+=ballVelocity.x*dt*1.8;
+  ballGroup.rotation.x+=ballVelocity.z*dt*1.8;
+}
+function speakBall(message){
+  if(!("speechSynthesis" in window))return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(message);
+  utterance.lang="pt-BR";utterance.rate=1.02;utterance.pitch=1.18;
+  window.speechSynthesis.speak(utterance);
+}
+function answerBall(message){
+  const text=message.toLocaleLowerCase("pt-BR");
+  let answer;
+  if(/\b(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite)\b/.test(text))answer="Oiii! Que bom conversar com você! Como está o mundo hoje?";
+  else if(/seu nome|quem é você|quem e voce/.test(text))answer="Eu sou a Bolinha Amarela do DuoMiraX! Pode conversar comigo e, por favor, não me chute!";
+  else if(/minecraft|mundo|bloco|constru/.test(text))answer="Esse mundo tem árvores, rios, cavernas, vila e criaturas. De noite é melhor ficar esperto com os zumbis!";
+  else if(/zumbi|zombie|monstro/.test(text))answer="Cuidado! À noite aparecem zumbis normais, zumbis porcos e zumbis galinhas. Eles podem machucar você!";
+  else if(/hora|horário|que horas/.test(text))answer="O relógio do mundo muda com o ciclo de dia e noite. Observe o céu para saber quando escurece!";
+  else if(/piada|engraçad|rir/.test(text))answer="Por que o bloco de terra ficou feliz? Porque todo mundo queria ficar perto dele!";
+  else if(/obrigad/.test(text))answer="De nada! É sempre bom ter companhia por aqui!";
+  else if(/desculp|foi mal/.test(text))answer="Tudo bem! Só tenta não me acertar de novo. Minha casca é redondinha, mas não é de ferro!";
+  else if(/ajuda|o que fazer|como jogar/.test(text))answer="Use o joystick para andar, arraste a tela para olhar, pule, quebre e coloque blocos. E fale comigo pelo microfone!";
+  else if(/tchau|até mais|ate mais/.test(text))answer="Até mais! Vou ficar aqui rolando pelo mundo!";
+  else answer="Eu ouvi você dizer: "+message+". Ainda estou aprendendo novas respostas, mas gostei de conversar com você!";
+  setPlayStatus("Bolinha: "+answer);speakBall(answer);
+}
+function startBallListening(){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){setPlayStatus("Este navegador não oferece reconhecimento de voz. Tente o Chrome atualizado.");return;}
+  if(ballSpeech){try{ballSpeech.stop();}catch(error){}ballSpeech=null;}
+  const recognition=new Recognition();ballSpeech=recognition;
+  recognition.lang="pt-BR";recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=1;
+  recognition.onstart=()=>setPlayStatus("🎙 Estou ouvindo... fale com a bolinha!");
+  recognition.onresult=event=>{
+    const spoken=event.results?.[0]?.[0]?.transcript?.trim();
+    if(spoken)answerBall(spoken);else setPlayStatus("Não consegui entender. Tente falar novamente.");
+  };
+  recognition.onerror=event=>{
+    const message=event.error==="not-allowed"?"Permita o uso do microfone no navegador.":event.error==="no-speech"?"Não ouvi sua voz. Tente novamente.":"O microfone teve um problema. Tente outra vez.";
+    setPlayStatus(message);
+  };
+  recognition.onend=()=>{if(ballSpeech===recognition)ballSpeech=null;};
+  try{recognition.start();}catch(error){ballSpeech=null;setPlayStatus("Não consegui abrir o microfone. Tente novamente.");}
+}
+function spawnNightZombies(){
+  if(nightIsActive)return;
+  nightIsActive=true;
+  const random=seededRandom((Math.floor(worldStartedAt/1000)^0x5a17c3)>>>0);
+  const kinds=["zombie","zombie","zombie","zombie_pig","zombie_pig","zombie_chicken","zombie_chicken","zombie_chicken"];
+  kinds.forEach((kind,index)=>{
+    const angle=(index/kinds.length)*Math.PI*2+random()*0.35;
+    const radius=17+random()*13;
+    const x=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.cos(angle)*radius));
+    const z=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.sin(angle)*radius));
+    const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
+    model.group.position.set(x,y,z);scene.add(model.group);
+    mobs.push({kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0});
+  });
+}
+function removeNightZombies(){
+  for(let i=mobs.length-1;i>=0;i--){
+    if(mobs[i].isNightZombie){scene.remove(mobs[i].group);mobs.splice(i,1);}
+  }
+  nightIsActive=false;
+}
+function updateDayNight(seconds){
+  if(!scene||!worldStartedAt)return;
+  const age=Math.max(0,seconds-worldStartedAt/1000),phase=(age%480)/480;
+  const isNight=phase>=0.68;
+  const daylight=isNight?0:Math.max(0.08,Math.sin(Math.PI*phase/0.68));
+  const skyDay=new THREE.Color(0x87c9f0),skyNight=new THREE.Color(0x101a35);
+  const sky=skyNight.clone().lerp(skyDay,daylight);
+  scene.background.copy(sky);if(scene.fog)scene.fog.color.copy(sky);
+  if(sunLight){sunLight.intensity=0.18+daylight*2.0;sunLight.position.set(Math.cos(phase*Math.PI*2)*45,8+daylight*42,Math.sin(phase*Math.PI*2)*45);}
+  if(worldHemisphere)worldHemisphere.intensity=0.35+daylight*1.65;
+  if(sunDisc){sunDisc.visible=!isNight;sunDisc.position.set(Math.cos(phase*Math.PI*2)*52,10+daylight*43,Math.sin(phase*Math.PI*2)*52);}
+  if(moonDisc){moonDisc.visible=isNight;moonDisc.position.set(-Math.cos(phase*Math.PI*2)*48,24,-Math.sin(phase*Math.PI*2)*48);}
+  const totalMinutes=Math.floor(phase*24*60),hours=String(Math.floor(totalMinutes/60)).padStart(2,"0"),minutes=String(totalMinutes%60).padStart(2,"0");
+  const label=$("mcWorldLabel");if(label)label.textContent=(isNight?"🌙 NOITE · ":"☀ DIA · ")+hours+":"+minutes;
+  if(isNight&&!nightIsActive)spawnNightZombies();
+  else if(!isNight&&nightIsActive)removeNightZombies();
+}
 function updateSurvival(dt){hungerClock+=dt;if(hungerClock>=28){hungerClock=0;hunger=Math.max(0,hunger-1);updateStatusHud();}if(hunger===0){damageClock+=dt;if(damageClock>=3){damageClock=0;health=Math.max(0,health-1);updateStatusHud();setPlayStatus("A fome está causando dano!");}}else damageClock=0;if(isUnderwater()){oxygen=Math.max(0,oxygen-dt);bubbleClock+=dt;if(bubbleClock>=0.22){bubbleClock=0;const geo=new THREE.SphereGeometry(0.045,6,5),mat=new THREE.MeshBasicMaterial({color:0xc8f3ff,transparent:true,opacity:0.78}),bubble=new THREE.Mesh(geo,mat);bubble.position.set(localPlayer.x+(Math.random()-0.5)*0.55,camera.position.y-0.25,localPlayer.z+(Math.random()-0.5)*0.55);scene.add(bubble);bubbles.push({mesh:bubble,life:1.15});}for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.life-=dt;b.mesh.position.y+=dt*0.7;if(b.life<=0){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();bubbles.splice(i,1);}}if(oxygen===0){oxygenClock+=dt;if(oxygenClock>=1.5){oxygenClock=0;health=Math.max(0,health-2);updateStatusHud();setPlayStatus("Você ficou sem ar!");}}}else{oxygen=Math.min(10,oxygen+dt*2);oxygenClock=0;for(const b of bubbles){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();}bubbles=[];}}
 function frame(now) {
   if (!gameActive) return;
@@ -1143,7 +1288,9 @@ function frame(now) {
   movePlayer(dt);
   updateSurvival(dt);
   updateRemoteAvatar(dt);
-  updateMobs(Date.now() / 1000);
+  updateDayNight(Date.now()/1000);
+  updateBall(dt);
+  updateMobs(Date.now()/1000,dt);
   updateFish(Date.now() / 1000);
   if (!soloMode && now - lastSync >= 120) {
     lastSync = now;
@@ -1220,6 +1367,9 @@ function stopEngine() {
   detachControls();
   clearInput();
   bubbles=[];
+  if(ballSpeech){try{ballSpeech.stop();}catch(error){}ballSpeech=null;}
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  ballGroup=null;ballVelocity={x:0,z:0};sunLight=null;worldHemisphere=null;sunDisc=null;moonDisc=null;nightIsActive=false;
   if (scene) {
     scene.traverse((object) => {
       if (object.geometry) object.geometry.dispose();
