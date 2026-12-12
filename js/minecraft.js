@@ -283,7 +283,7 @@ function createVillage(){
     const cx=Math.floor(VILLAGE_CENTER.x+house.x),cz=Math.floor(VILLAGE_CENTER.z+house.z);
     const baseY=Math.floor(terrainHeight(cx+0.5,cz+0.5))+1,wall=index%2===0?"planks":"brick";
     treeColliders.push({x:cx+0.5,z:cz+0.5,radius:4.0,active:true});
-    for(let y=0;y<3;y++)for(let dx=-3;dx<=2;dx++)for(let dz=-3;dz<=2;dz++){
+    for(let y=0;y<3;y++)for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
       if(Math.abs(dx)!==3&&Math.abs(dz)!==3)continue;
       if(y<2&&dz===3&&dx===0)continue;
       if(y===1&&dz===3&&(dx===-2||dx===2))addStaticVoxel(cx+dx,baseY+y,cz+dz,"glass");
@@ -617,6 +617,7 @@ function attachBlockControls(){
     selectedSlot=Number(button.dataset.mcSlot);renderHotbar();
   }));
   $("mcCraftToggle")?.addEventListener("click",toggleCrafting);
+  $("mcCraftClose")?.addEventListener("click",toggleCrafting);
   $("mcCraftPanel")?.querySelectorAll("[data-mc-craft]").forEach(button=>button.addEventListener("click",()=>craftItem(button.dataset.mcCraft)));
   renderHotbar();renderCrafting();
 }
@@ -743,7 +744,7 @@ function detachControls() {
   mouseMoveHandler = null;
   const joystick=$("mcJoystick");
   if(joystick){const clone=joystick.cloneNode(true);joystick.replaceWith(clone);}
-  document.querySelectorAll("#mcHotbar button,#mcCraftToggle,#mcCraftPanel button,.mc-touch-controls button").forEach(button=>{
+  document.querySelectorAll("#mcHotbar button,#mcCraftToggle,#mcCraftClose,#mcCraftPanel button,.mc-touch-controls button").forEach(button=>{
     const clone=button.cloneNode(true);button.replaceWith(clone);
   });
   if (document.pointerLockElement) {
@@ -874,8 +875,8 @@ async function launchGame() {
     $("mcWorldLabel").textContent = soloMode ? "RIOS · CAVERNAS · VILAS · MOBS" : "ONLINE · MUNDO ABERTO";
     $("minecraftCoordinates").textContent = "X: 0 · Z: 0";
     setPlayStatus(soloMode
-      ? "Mundo 3D local · WASD ou setas para andar · Espaço para pular · Shift para correr."
-      : "Mundo 3D compartilhado · P" + roomPlayer + " conectado.");
+      ? "Celular: joystick + arraste a tela para olhar. Use QUEBRAR, COLOCAR e FABRICAR."
+      : "Mundo online: blocos compartilhados. Celular: joystick + arraste para olhar.");
     setupControls();
     gameActive = true;
     launching = false;
