@@ -51,6 +51,7 @@ let mouseMoveHandler = null;
 let treeColliders = [];
 let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
+let oxygen=10,hungerClock=0,oxygenClock=0,bubbleClock=0,damageClock=0;
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
 let stopFish = null;
@@ -116,6 +117,7 @@ function updateStatusHud() {
   $("mcHungerFill").style.width = (hunger / MAX_HUNGER * 100) + "%";
   $("mcHealthText").textContent = health + "/" + MAX_HEALTH;
   $("mcHungerText").textContent = hunger + "/" + MAX_HUNGER;
+  const of=$("mcOxygenFill"),ot=$("mcOxygenText"),orow=$("mcOxygenRow");if(of)of.style.width=(oxygen/10*100)+"%";if(ot)ot.textContent=oxygen+"/10";if(orow)orow.classList.toggle("hidden",!isUnderwater());
   if (localPlayer) {
     $("minecraftCoordinates").textContent =
       "X: " + localPlayer.x.toFixed(1) + " · Z: " + localPlayer.z.toFixed(1);
@@ -839,6 +841,7 @@ function getTargetBlock(){
 function breakTargetBlock(){
   const target=getTargetBlock();
   if(!target){setPlayStatus("Aponte para um bloco a até 6 metros.");return;}
+  if(target.type==="water"){setPlayStatus("A água não pode ser quebrada.");return;}
   setBlockEdit(target.key,"air");
   if(target.type==="grass")addItem("dirt",1);
   else if(target.type!=="water")addItem(target.type,1);
@@ -1101,11 +1104,14 @@ function publishPosition() {
     .catch(() => setPlayStatus("Falha ao sincronizar sua posição. Verifique a conexão."))
     .finally(() => { syncBusy = false; });
 }
+function isUnderwater(){return Boolean(localPlayer&&camera&&camera.position.y<riverWaterLevel(localPlayer.z)+1.25&&Math.abs(localPlayer.x-riverCenterX(localPlayer.z))<3.5);}
+function updateSurvival(dt){hungerClock+=dt;if(hungerClock>=28){hungerClock=0;hunger=Math.max(0,hunger-1);updateStatusHud();}if(hunger===0){damageClock+=dt;if(damageClock>=3){damageClock=0;health=Math.max(0,health-1);updateStatusHud();setPlayStatus("A fome está causando dano!");}}else damageClock=0;if(isUnderwater()){oxygen=Math.max(0,oxygen-dt);if(oxygen===0){oxygenClock+=dt;if(oxygenClock>=1.5){oxygenClock=0;health=Math.max(0,health-2);updateStatusHud();setPlayStatus("Você ficou sem ar!");}}}else{oxygen=Math.min(10,oxygen+dt*2);oxygenClock=0;}}
 function frame(now) {
   if (!gameActive) return;
   const dt = Math.min(0.05, Math.max(0.001, (now - (lastFrame || now)) / 1000));
   lastFrame = now;
   movePlayer(dt);
+  updateSurvival(dt);
   updateRemoteAvatar(dt);
   updateMobs(Date.now() / 1000);
   updateFish(Date.now() / 1000);
@@ -1126,6 +1132,7 @@ async function launchGame() {
     if (!worldStartedAt) worldStartedAt=Date.now();
     health = MAX_HEALTH;
     hunger = MAX_HUNGER;
+    oxygen=10;hungerClock=0;oxygenClock=0;damageClock=0;
     yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
     pitch = 0;
     localPlayer = spawnLocalPlayer();

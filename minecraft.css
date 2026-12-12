@@ -534,3 +534,5 @@ body.minecraft-active { overscroll-behavior: none; }
   .mc-fish-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mc-fish-item { padding: 5px 2px; }
 }
+
+.mc-status-track.oxygen i{background:linear-gradient(90deg,#238bd0,#a9efff)}
