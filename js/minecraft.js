@@ -1310,7 +1310,7 @@ function speakBall(message){
 function answerBall(message){
   const text=message.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
   let answer;
-  const math=text.match(/quanto e\s+(-?\d+(?:[.,]\d+)?)\s*([+x*\-÷/])\s*(-?\d+(?:[.,]\d+)?)/);
+  const math=text.match(/quanto e\s+(-?\d+(?:[.,]\d+)?)\s*([+x*]|-|÷|\/)\s*(-?\d+(?:[.,]\d+)?)/);
   if(math){
     const a=Number(math[1].replace(",",".")),b=Number(math[3].replace(",","."));
     const operations={"+":()=>a+b,"-":()=>a-b,"x":()=>a*b,"*":()=>a*b,"/":()=>a/b,"÷":()=>a/b};
