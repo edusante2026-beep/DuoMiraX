@@ -422,6 +422,13 @@ function seededRandom(seed) {
     return value / 4294967296;
   };
 }
+function mobHasIslandDestiny(kind,x,z){
+  const speciesSeed=kind.split("").reduce((value,char)=>((value*31)+char.charCodeAt(0))>>>0,7);
+  const xSeed=Math.imul(Math.floor((x+WORLD_LIMIT)*1000)+1,73856093);
+  const zSeed=Math.imul(Math.floor((z+WORLD_LIMIT)*1000)+1,19349663);
+  const worldSeed=Math.floor(worldStartedAt/1000)>>>0;
+  return seededRandom((worldSeed^speciesSeed^xSeed^zSeed)>>>0)()<MOB_ISLAND_CHANCE;
+}
 
 function createTrees(){
   const random=seededRandom(73291);treeColliders=[];
@@ -896,7 +903,7 @@ function createMobs() {
     model.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
     scene.add(model.group);
     const mob={kind,group:model.group,legs:model.legs,x,z,phase,radius,speed,lastX:x,lastZ:z,hits:0,
-      migrationEligible:random()<MOB_ISLAND_CHANCE,routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
+      migrationEligible:mobHasIslandDestiny(kind,x,z),routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});
     mobs.push(mob);
   };
@@ -1641,7 +1648,7 @@ function spawnNightZombies(){
     const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
     model.group.position.set(x,y,z);scene.add(model.group);
     const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0,hits:0,
-      migrationEligible:random()<MOB_ISLAND_CHANCE,routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
+      migrationEligible:mobHasIslandDestiny(kind,x,z),routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});mobs.push(mob);
   });
 }
