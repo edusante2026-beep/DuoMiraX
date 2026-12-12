@@ -700,7 +700,7 @@ function createMobs() {
   };
 
   const nearby = [
-    ["cow", 14, -17], ["pig", -17, -22], ["sheep", 14, 23], ["cow", -24, 18]
+    ["cow", 14, -17], ["pig", -17, -22], ["sheep", 14, 23], ["cow", -24, 18], ["chicken", 9, -16]
   ];
   nearby.forEach((entry, index) => addMob(entry[0], entry[1], entry[2], index * 1.7, 2.4 + index, 0.38));
 
@@ -1321,7 +1321,7 @@ function spawnNightZombies(){
   if(nightIsActive)return;
   nightIsActive=true;
   const random=seededRandom((Math.floor(worldStartedAt/1000)^0x5a17c3)>>>0);
-  const kinds=["zombie","zombie","zombie","zombie_pig","zombie_pig","zombie_chicken","zombie_chicken","zombie_cow"];
+  const kinds=["zombie","zombie","zombie","zombie","zombie_pig","zombie_chicken","zombie_cow"];
   kinds.forEach((kind,index)=>{
     const angle=(index/kinds.length)*Math.PI*2+random()*0.35;
     const radius=17+random()*13;
