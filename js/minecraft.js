@@ -1153,7 +1153,7 @@ async function launchGame() {
     hunger = MAX_HUNGER;
     oxygen=10;hungerClock=0;oxygenClock=0;damageClock=0;
     yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
-    pitch = 0;
+    pitch = -0.24;
     localPlayer = spawnLocalPlayer();
     remoteTarget = null;
     setupWorld();
