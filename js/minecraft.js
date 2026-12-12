@@ -25,6 +25,7 @@ let soloMode = false;
 let gameActive = false;
 let launching = false;
 let roomStarted = false;
+let worldStartedAt = 0;
 let stopRoom = null;
 let stopRemote = null;
 let gameLoop = 0;
@@ -345,6 +346,16 @@ function makeFishModel(kind, fish){
   group.scale.setScalar(kind==="pufferfish"?0.9:1);
   return {group,tail:group.children.find(mesh=>mesh.geometry?.type==="BoxGeometry"&&mesh.position.x<-.35)||null};
 }
+function getFishSwimPosition(fish,absoluteSeconds){
+  const angle=absoluteSeconds*fish.speed+fish.phase;
+  const z=fish.baseZ+Math.sin(angle)*fish.radius;
+  const x=riverCenterX(z+0.5)+(fish.baseX-(Math.floor(riverCenterX(fish.baseZ+0.5))+0.5))+Math.sin(angle*0.7)*0.22;
+  const y=riverWaterLevel(z)+0.5+Math.sin(angle*1.8)*0.07;
+  return {x,y,z,angle};
+}
+const FISH_ESCAPE_ORDER=[18,12,24,6,30];
+const FISH_JUMP_DURATION=1.15;
+const FISH_STRANDED_DURATION=5.5;
 function createFish(){
   fishEntities=[];
   fishRaycastTargets=[];
@@ -354,6 +365,7 @@ function createFish(){
     const z=-WORLD_LIMIT+12+index*((WORLD_LIMIT*2-24)/(count-1));
     const center=Math.floor(riverCenterX(z+0.5));
     const kind=FISH_VARIANTS[index%FISH_VARIANTS.length];
+    const escapeOrdinal=FISH_ESCAPE_ORDER.indexOf(index);
     const fish={
       id:"river_fish_"+String(index).padStart(2,"0"),
       kind,
@@ -368,8 +380,23 @@ function createFish(){
       lastZ:z,
       caught:false,
       group:null,
-      tail:null
+      tail:null,
+      escapeOrdinal,
+      escapeSide:random()<0.5?-1:1,
+      leaveAt:escapeOrdinal<0?Infinity:55+escapeOrdinal*52+random()*8,
+      escapeStart:null,
+      escapeTarget:null,
+      deathAt:Infinity
     };
+    if(escapeOrdinal>=0){
+      const departure=getFishSwimPosition(fish,worldStartedAt/1000+fish.leaveAt);
+      const targetZ=departure.z+fish.escapeSide*0.25;
+      const targetX=riverCenterX(targetZ+0.5)+fish.escapeSide*4.7;
+      const targetY=getGroundHeight(targetX,targetZ,terrainHeight(targetX,targetZ)+2)+0.22;
+      fish.escapeStart=departure;
+      fish.escapeTarget={x:targetX,y:targetY,z:targetZ};
+      fish.deathAt=fish.leaveAt+FISH_JUMP_DURATION+FISH_STRANDED_DURATION;
+    }
     const model=makeFishModel(kind,fish);
     fish.group=model.group;
     fish.tail=model.tail;
@@ -388,16 +415,51 @@ function removeFishEntity(id){
   fishRaycastTargets=fishRaycastTargets.filter(group=>group!==fish.group);
 }
 function updateFish(seconds){
+  const worldAge=Math.max(0,seconds-worldStartedAt/1000);
   for(const fish of fishEntities){
     if(fish.caught||!fish.group)continue;
-    const angle=seconds*fish.speed+fish.phase;
-    const z=fish.baseZ+Math.sin(angle)*fish.radius;
-    const x=riverCenterX(z+0.5)+(fish.baseX-(Math.floor(riverCenterX(fish.baseZ+0.5))+0.5))+Math.sin(angle*0.7)*0.22;
-    fish.group.position.set(x,riverWaterLevel(z)+0.5+Math.sin(angle*1.8)*0.07,z);
-    const dz=z-fish.lastZ;
+
+    if(fish.escapeOrdinal>=0&&worldAge>=fish.leaveAt){
+      if(worldAge>=fish.deathAt){
+        removeFishEntity(fish.id);
+        continue;
+      }
+      const jumpElapsed=worldAge-fish.leaveAt;
+      const start=fish.escapeStart;
+      const target=fish.escapeTarget;
+      if(jumpElapsed<FISH_JUMP_DURATION){
+        const t=Math.max(0,Math.min(1,jumpElapsed/FISH_JUMP_DURATION));
+        fish.group.position.set(
+          start.x+(target.x-start.x)*t,
+          start.y+(target.y-start.y)*t+Math.sin(Math.PI*t)*1.55,
+          start.z+(target.z-start.z)*t
+        );
+        fish.group.rotation.z=Math.sin(Math.PI*t*2)*0.14;
+        fish.group.rotation.x=Math.sin(t*Math.PI)*0.12;
+      }else{
+        const strandedAge=jumpElapsed-FISH_JUMP_DURATION;
+        const hopPhase=(strandedAge%0.72)/0.72;
+        const hopHeight=Math.sin(Math.PI*hopPhase)*0.42;
+        fish.group.position.set(
+          target.x+Math.sin(strandedAge*4.8)*0.09,
+          target.y+hopHeight,
+          target.z+Math.cos(strandedAge*4.1)*0.06
+        );
+        fish.group.rotation.z=Math.sin(strandedAge*12)*0.55;
+        fish.group.rotation.x=Math.cos(strandedAge*9)*0.16;
+      }
+      if(fish.tail)fish.tail.rotation.y=Math.sin(worldAge*13)*0.42;
+      continue;
+    }
+
+    const swim=getFishSwimPosition(fish,seconds);
+    fish.group.position.set(swim.x,swim.y,swim.z);
+    const dz=swim.z-fish.lastZ;
     if(Math.abs(dz)>0.002)fish.group.rotation.y=dz*fish.direction>=0?-Math.PI/2:Math.PI/2;
-    if(fish.tail)fish.tail.rotation.y=Math.sin(angle*8)*0.38;
-    fish.lastZ=z;
+    fish.group.rotation.x=0;
+    fish.group.rotation.z=0;
+    if(fish.tail)fish.tail.rotation.y=Math.sin(swim.angle*8)*0.38;
+    fish.lastZ=swim.z;
   }
 }
 function getTargetFish(){
@@ -422,7 +484,13 @@ function attachFishSync(){
 }
 async function catchTargetFish(){
   const fish=getTargetFish();
-  if(!fish){setPlayStatus("Mire em um peixe no rio e pressione PESCAR.");return;}
+  if(!fish){setPlayStatus("Mire em um peixe na água ou na margem e pressione PESCAR.");return;}
+  const worldAge=Math.max(0,Date.now()/1000-worldStartedAt/1000);
+  if(fish.escapeOrdinal>=0&&worldAge>=fish.deathAt){
+    removeFishEntity(fish.id);
+    setPlayStatus("Esse peixe já morreu fora d'água.");
+    return;
+  }
   if(soloMode){
     addItem(fish.item,1);
     removeFishEntity(fish.id);
@@ -1055,6 +1123,7 @@ async function launchGame() {
   try {
     await loadThree();
     if (!soloMode && !roomCode) throw new Error("A sala do mundo não está selecionada.");
+    if (!worldStartedAt) worldStartedAt=Date.now();
     health = MAX_HEALTH;
     hunger = MAX_HUNGER;
     yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
@@ -1162,6 +1231,9 @@ function watchRoom() {
     } else if (data.status === "ready" && hasTwo) {
       setRoomStatus("Dois jogadores conectados. O P1 pode começar o mundo.");
     } else if (data.status === "playing") {
+      const sharedStart=Number(data.startedAt);
+      if(Number.isFinite(sharedStart)&&sharedStart>0)worldStartedAt=sharedStart;
+      else if(!worldStartedAt)worldStartedAt=Date.now();
       setRoomStatus("Mundo em andamento.");
       if (!gameActive && !launching) await launchGame();
     }
@@ -1276,6 +1348,7 @@ async function leaveOnlineRoom() {
   roomCode = "";
   roomPlayer = 0;
   roomStarted = false;
+  worldStartedAt=0;
   $("minecraftRoomInfo").classList.add("hidden");
   showScreen("minecraftHome");
 }
@@ -1286,11 +1359,13 @@ function stopAll() {
   roomCode = "";
   roomPlayer = 0;
   roomStarted = false;
+  worldStartedAt=0;
   $("minecraftRoomInfo").classList.add("hidden");
 }
 function startSolo() {
   stopAll();
   soloMode = true;
+  worldStartedAt=Date.now();
   setHomeStatus("");
   launchGame();
 }
