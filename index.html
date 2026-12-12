@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Jogos multiplayer</title>
   <link rel="stylesheet" href="style.css?v=19">
-  <link rel="stylesheet" href="minecraft.css?v=2">
+  <link rel="stylesheet" href="minecraft.css?v=3">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -360,22 +360,50 @@
           <div class="mc-world-badge" id="mcWorldLabel">MUNDO ABERTO</div>
         </div>
 
+        <div id="mcCraftPanel" class="mc-craft-panel hidden" aria-label="Fabricação de itens">
+          <div class="mc-craft-heading">
+            <strong>FABRICAÇÃO</strong>
+            <button id="mcCraftClose" type="button" aria-label="Fechar fabricação">×</button>
+          </div>
+          <button data-mc-craft="planks" type="button"><span>🪚</span><b>4 tábuas</b><small>1 madeira</small></button>
+          <button data-mc-craft="glass" type="button"><span>🪟</span><b>2 vidros</b><small>4 areias</small></button>
+          <button data-mc-craft="brick" type="button"><span>🧱</span><b>4 tijolos</b><small>3 pedras</small></button>
+          <button data-mc-craft="torch" type="button"><span>🔦</span><b>4 tochas</b><small>1 tábua + 1 carvão</small></button>
+        </div>
+
+        <div id="mcHotbar" class="mc-hotbar" aria-label="Barra de itens">
+          <button type="button" data-mc-slot="0"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="1"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="2"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="3"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="4"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="5"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="6"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="7"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+          <button type="button" data-mc-slot="8"><span class="mc-slot-icon"></span><span class="mc-slot-count"></span><small class="mc-slot-name"></small></button>
+        </div>
+
         <div class="mc-touch-controls" aria-label="Controles de toque do Minecraft">
-          <div class="mc-dpad">
-            <button data-mc-move="forward" aria-label="Andar para frente">▲</button>
-            <div>
-              <button data-mc-move="left" aria-label="Andar para esquerda">◀</button>
-              <button data-mc-move="back" aria-label="Andar para trás">▼</button>
-              <button data-mc-move="right" aria-label="Andar para direita">▶</button>
+          <div class="mc-joystick-area">
+            <div id="mcJoystick" class="mc-joystick" role="group" aria-label="Joystick para andar">
+              <div id="mcJoystickKnob" class="mc-joystick-knob"></div>
             </div>
+            <span>ANDAR</span>
           </div>
           <div class="mc-action-pad">
-            <button data-mc-action="jump">⤒ PULAR</button>
-            <button data-mc-action="run">⚡ CORRER</button>
+            <div class="mc-action-row">
+              <button data-mc-action="break" type="button">⛏ QUEBRAR</button>
+              <button data-mc-action="place" type="button">🧱 COLOCAR</button>
+            </div>
+            <div class="mc-action-row">
+              <button data-mc-action="jump" type="button">⤒ PULAR</button>
+              <button data-mc-action="run" type="button">⚡ CORRER</button>
+            </div>
+            <button id="mcCraftToggle" type="button">⚒ FABRICAR</button>
           </div>
         </div>
       </div>
-      <p id="minecraftPlayStatus" class="minecraft-help">PC: WASD ou setas · Espaço: pular · Shift: correr · Arraste para olhar. Celular: use os controles na tela e arraste a visão.</p>
+      <p id="minecraftPlayStatus" class="minecraft-help">Celular: joystick para andar, arraste o mundo para olhar. PC: WASD, mouse esquerdo quebra e direito coloca. Teclas 1–9 selecionam itens; E abre fabricação.</p>
     </section>
 
     <section class="screen-card portal-screen settings-screen hidden" id="settings">
@@ -511,6 +539,6 @@
   </main>
 
   <script type="module" src="js/app.js?v=16"></script>
-  <script type="module" src="js/minecraft.js?v=4"></script>
+  <script type="module" src="js/minecraft.js?v=5"></script>
 </body>
 </html>
