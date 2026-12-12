@@ -1221,7 +1221,7 @@ function hitTargetMob(){
 function performKick(){
   if(!gameActive||!localPlayer)return;
   animateKick();
-  if(ballGroup&&ballGroup.visible&&Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z)<2){kickBall();return;}
+  if(ballGroup&&ballGroup.visible&&Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z)<1.65){kickBall();return;}
   if(!hitTargetMob())setPlayStatus("Nenhuma criatura na sua frente. Chegue mais perto e mire nela.");
 }
 function updateKickAnimation(dt){
