@@ -60,6 +60,7 @@ let input = { forward:false,back:false,left:false,right:false,jump:false,run:fal
 let stopBlocks = null;
 let stopFish = null;
 let fishEntities = [];
+let fishAngry = false;
 let fishRaycastTargets = [];
 let seenBlockEdits = new Map();
 let blockMaterials = {};
@@ -420,7 +421,8 @@ function createFish(){
       leaveAt:escapeOrdinal<0?Infinity:55+escapeOrdinal*52+random()*8,
       escapeStart:null,
       escapeTarget:null,
-      deathAt:Infinity
+      deathAt:Infinity,
+      lastBiteAt:0
     };
     if(escapeOrdinal>=0){
       const departure=getFishSwimPosition(fish,worldStartedAt/1000+fish.leaveAt);
@@ -448,8 +450,10 @@ function removeFishEntity(id){
   if(fish.group?.parent)scene.remove(fish.group);
   fishRaycastTargets=fishRaycastTargets.filter(group=>group!==fish.group);
 }
-function updateFish(seconds){
+function updateFish(seconds,dt=0.016){
   const worldAge=Math.max(0,seconds-worldStartedAt/1000);
+  const chasing=fishAngry&&isUnderwater()&&localPlayer;
+  let bitten=false;
   for(const fish of fishEntities){
     if(fish.caught||!fish.group)continue;
 
@@ -486,6 +490,27 @@ function updateFish(seconds){
       continue;
     }
 
+    if(chasing){
+      const targetX=localPlayer.x,targetZ=localPlayer.z;
+      const dx=targetX-fish.group.position.x,dz=targetZ-fish.group.position.z;
+      const distance=Math.hypot(dx,dz);
+      const step=Math.min(distance,3.8*dt);
+      if(distance>0.001){
+        fish.group.position.x+=dx/distance*step;
+        fish.group.position.z+=dz/distance*step;
+        fish.group.rotation.y=Math.atan2(-dx,-dz);
+      }
+      fish.group.position.y+=(localPlayer.y+0.48-fish.group.position.y)*Math.min(1,dt*3);
+      if(fish.tail)fish.tail.rotation.y=Math.sin(seconds*13+fish.phase)*0.48;
+      if(distance<1.15&&seconds-fish.lastBiteAt>=1.35){
+        fish.lastBiteAt=seconds;
+        health=Math.max(0,health-1);
+        updateStatusHud();
+        setPlayStatus("Os peixes estão mordendo você! - Meio coração.");
+        bitten=true;
+      }
+      continue;
+    }
     const swim=getFishSwimPosition(fish,seconds);
     fish.group.position.set(swim.x,swim.y,swim.z);
     const dz=swim.z-fish.lastZ;
@@ -504,7 +529,20 @@ function getTargetFish(){
     const fish=hit.object.userData.fishEntity;
     if(fish&&!fish.caught)return fish;
   }
-  return null;
+  if(!localPlayer||!camera)return null;
+  const direction=camera.getWorldDirection(new THREE.Vector3());
+  direction.y=0;
+  if(direction.lengthSq()>0.0001)direction.normalize();
+  let nearest=3.2,best=null;
+  for(const fish of fishEntities){
+    if(fish.caught||!fish.group)continue;
+    const dx=fish.group.position.x-localPlayer.x,dz=fish.group.position.z-localPlayer.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<0.45||distance>3.2)continue;
+    const forward=direction.lengthSq()>0.0001?(dx*direction.x+dz*direction.z)/distance:1;
+    if(forward>-0.15&&distance<nearest){nearest=distance;best=fish;}
+  }
+  return best;
 }
 function fishCaughtRef(){
   return ref(db,ROOM_PATH+roomCode+"/fishCaught");
@@ -1270,6 +1308,14 @@ function performKick(){
   if(!gameActive||!localPlayer)return;
   animateKick();
   if(ballGroup&&ballGroup.visible&&Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z)<1.9){kickBall();return;}
+  const fish=getTargetFish();
+  if(fish){
+    fishAngry=true;
+    fish.lastBiteAt=0;
+    setPlayStatus("Você irritou o peixe! Blá, blá, blá! Entre no lago por sua conta e risco.");
+    speakBall("Blá, blá, blá! Você irritou o peixe!");
+    return;
+  }
   if(!hitTargetMob())setPlayStatus("Nenhum animal ou mob ao alcance. Aproxime-se e olhe na direção dele.");
 }
 function updateKickAnimation(dt){
@@ -1422,7 +1468,7 @@ function frame(now) {
   updateBall(dt);
   updateKickAnimation(dt);
   updateMobs(Date.now()/1000,dt);
-  updateFish(Date.now() / 1000);
+  updateFish(Date.now() / 1000,dt);
   if (!soloMode && now - lastSync >= 120) {
     lastSync = now;
     publishPosition();
@@ -1440,6 +1486,7 @@ async function launchGame() {
     if (!worldStartedAt) worldStartedAt=Date.now();
     health = MAX_HEALTH;
     hunger = MAX_HUNGER;
+    fishAngry=false;
     oxygen=10;hungerClock=0;oxygenClock=0;damageClock=0;
     yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
     pitch = -0.24;
@@ -1494,7 +1541,7 @@ function stopEngine() {
   stopBlocks=null;
   if(stopFish)stopFish();
   stopFish=null;
-  fishEntities=[];fishRaycastTargets=[];
+  fishEntities=[];fishRaycastTargets=[];fishAngry=false;
   detachControls();
   clearInput();
   bubbles=[];
