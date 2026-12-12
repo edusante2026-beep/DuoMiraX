@@ -54,7 +54,7 @@ let hunger = MAX_HUNGER;
 let oxygen=10,hungerClock=0,oxygenClock=0,bubbleClock=0,damageClock=0;
 let bubbles=[];
 let sunLight=null,worldHemisphere=null,sunDisc=null,moonDisc=null;
-let ballGroup=null,ballVelocity={x:0,z:0},ballSpeech=null,nightIsActive=false;
+let ballGroup=null,ballVelocity={x:0,z:0},ballSpeech=null,nightIsActive=false,ballKickCooldown=0;
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
 let stopFish = null;
@@ -1187,13 +1187,15 @@ function kickBall(){
   const moveX=-Math.sin(yaw)*(-input.joyY/length)+Math.cos(yaw)*(input.joyX/length);
   const moveZ=-Math.cos(yaw)*(-input.joyY/length)-Math.sin(yaw)*(input.joyX/length);
   const away=distance>0.1?{x:dx/distance,z:dz/distance}:{x:moveX,z:moveZ};
-  ballVelocity.x=away.x*5.2+moveX*1.2;ballVelocity.z=away.z*5.2+moveZ*1.2;
+  ballVelocity.x=away.x*5.2+moveX*1.2;ballVelocity.z=away.z*5.2+moveZ*1.2;ballKickCooldown=0.65;
   setPlayStatus("A bolinha: Ai! Não chuta tão forte! 😵");
 }
 function updateBall(dt){
   if(!ballGroup||!localPlayer)return;
+  ballKickCooldown=Math.max(0,ballKickCooldown-dt);
   const distance=Math.hypot(ballGroup.position.x-localPlayer.x,ballGroup.position.z-localPlayer.z);
-  if(distance<1.12&&Math.hypot(input.joyX,input.joyY)>0.12)kickBall();
+  const moving=input.forward||input.back||input.left||input.right||Math.hypot(input.joyX,input.joyY)>0.12;
+  if(distance<1.12&&moving&&ballKickCooldown===0)kickBall();
   ballGroup.position.x+=ballVelocity.x*dt;ballGroup.position.z+=ballVelocity.z*dt;
   ballVelocity.x*=Math.pow(0.12,dt);ballVelocity.z*=Math.pow(0.12,dt);
   const floor=getGroundHeight(ballGroup.position.x,ballGroup.position.z,ballGroup.position.y+1);
@@ -1369,7 +1371,7 @@ function stopEngine() {
   bubbles=[];
   if(ballSpeech){try{ballSpeech.stop();}catch(error){}ballSpeech=null;}
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
-  ballGroup=null;ballVelocity={x:0,z:0};sunLight=null;worldHemisphere=null;sunDisc=null;moonDisc=null;nightIsActive=false;
+  ballGroup=null;ballVelocity={x:0,z:0};ballKickCooldown=0;sunLight=null;worldHemisphere=null;sunDisc=null;moonDisc=null;nightIsActive=false;
   if (scene) {
     scene.traverse((object) => {
       if (object.geometry) object.geometry.dispose();
