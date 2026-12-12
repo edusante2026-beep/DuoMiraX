@@ -50,7 +50,29 @@ let mouseMoveHandler = null;
 let treeColliders = [];
 let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
-let input = { forward: false, back: false, left: false, right: false, jump: false, run: false };
+let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
+let stopBlocks = null;
+let blockMaterials = {};
+let blockGeometry = null;
+let blockBuckets = new Map();
+let blockRecordMap = new Map();
+let blockRaycastTargets = [];
+let placedBlockMeshes = new Map();
+let worldEdits = new Map();
+let blockRaycaster = null;
+let blockRayCenter = null;
+let blockDummy = null;
+let selectedSlot = 0;
+const HOTBAR_ITEMS = ["grass","dirt","stone","wood","sand","planks","brick","glass","torch"];
+const ITEM_INFO = {
+  grass:{name:"Grama",icon:"🟩"},dirt:{name:"Terra",icon:"🟫"},
+  stone:{name:"Pedra",icon:"🪨"},wood:{name:"Madeira",icon:"🪵"},
+  leaves:{name:"Folhas",icon:"🌿"},sand:{name:"Areia",icon:"🟨"},
+  planks:{name:"Tábuas",icon:"🪚"},brick:{name:"Tijolos",icon:"🧱"},
+  glass:{name:"Vidro",icon:"🪟"},torch:{name:"Tocha",icon:"🔦"},
+  coal:{name:"Carvão",icon:"⚫"}
+};
+let inventory = {grass:24,dirt:24,stone:20,wood:8,leaves:0,sand:12,planks:0,brick:0,glass:0,torch:0,coal:2};
 
 function makeCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -88,13 +110,15 @@ function updateStatusHud() {
       "X: " + localPlayer.x.toFixed(1) + " · Z: " + localPlayer.z.toFixed(1);
   }
   const connection = soloMode
-    ? "Modo solo · " + (input.run ? "Correndo" : "Andando")
+    ? "Solo · " + (input.run ? "Correndo" : "Andando")
     : "Online · P" + roomPlayer + " · " + (input.run ? "Correndo" : "Andando");
   $("mcConnectionStatus").textContent = connection;
+  renderHotbar();
 }
-function clearInput() {
-  input = { forward: false, back: false, left: false, right: false, jump: false, run: false };
-  document.querySelectorAll(".mc-touch-controls .pressed").forEach((button) => button.classList.remove("pressed"));
+function clearInput(){
+  input={forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0};
+  document.querySelectorAll(".mc-touch-controls .pressed").forEach(button=>button.classList.remove("pressed"));
+  const knob=$("mcJoystickKnob");if(knob)knob.style.transform="translate(0,0)";
 }
 
 async function loadThree() {
@@ -134,61 +158,68 @@ function terrainHeight(x, z) {
   return height;
 }
 
-function createTerrain() {
-  const size = WORLD_LIMIT * 2;
-  const segments = 192;
-  const positions = [];
-  const colors = [];
-  const indices = [];
-  const lightGrass = new THREE.Color(0x86b94d);
-  const deepGrass = new THREE.Color(0x548b37);
-
-  for (let iz = 0; iz <= segments; iz++) {
-    const z = -WORLD_LIMIT + size * iz / segments;
-    for (let ix = 0; ix <= segments; ix++) {
-      const x = -WORLD_LIMIT + size * ix / segments;
-      const height = terrainHeight(x, z);
-      positions.push(x, height, z);
-      const patch = (Math.sin(x * 0.37 + z * 0.19) * Math.cos(z * 0.31 - x * 0.13) + 1) * 0.5;
-      const color = deepGrass.clone().lerp(lightGrass, 0.28 + patch * 0.38);
-      color.multiplyScalar(0.94 + patch * 0.1);
-      colors.push(color.r, color.g, color.b);
+const BLOCK_CHUNK_SIZE = 64;
+function voxelKey(x,y,z){return Math.floor(x)+","+Math.floor(y)+","+Math.floor(z);}
+function voxelChunkKey(x,z,type){return Math.floor(x/BLOCK_CHUNK_SIZE)+":"+Math.floor(z/BLOCK_CHUNK_SIZE)+":"+type;}
+function createBlockMaterials(){
+  blockGeometry=new THREE.BoxGeometry(1,1,1);
+  blockMaterials={
+    grass:new THREE.MeshStandardMaterial({color:0x78a94b,roughness:1}),
+    dirt:new THREE.MeshStandardMaterial({color:0x79502e,roughness:1}),
+    stone:new THREE.MeshStandardMaterial({color:0x777d84,roughness:1}),
+    wood:new THREE.MeshStandardMaterial({color:0x80502d,roughness:1}),
+    leaves:new THREE.MeshStandardMaterial({color:0x438d38,roughness:1}),
+    sand:new THREE.MeshStandardMaterial({color:0xd8c184,roughness:1}),
+    water:new THREE.MeshStandardMaterial({color:0x258fc4,transparent:true,opacity:0.76,roughness:0.2}),
+    planks:new THREE.MeshStandardMaterial({color:0xb58a54,roughness:1}),
+    brick:new THREE.MeshStandardMaterial({color:0x9a6b55,roughness:1}),
+    glass:new THREE.MeshStandardMaterial({color:0x9ce0ed,transparent:true,opacity:0.42,roughness:0.2}),
+    torch:new THREE.MeshStandardMaterial({color:0xffbd4a,emissive:0x9d4d08,emissiveIntensity:0.65}),
+    coal:new THREE.MeshStandardMaterial({color:0x292b30,roughness:1})
+  };
+}
+function addStaticVoxel(x,y,z,type){
+  x=Math.floor(x);y=Math.floor(y);z=Math.floor(z);
+  const key=voxelKey(x,y,z);
+  if(blockRecordMap.has(key))return blockRecordMap.get(key);
+  const record={key,x,y,z,type,mesh:null,instanceId:-1,removed:false,collider:null};
+  blockRecordMap.set(key,record);
+  const bucketKey=voxelChunkKey(x,z,type);
+  if(!blockBuckets.has(bucketKey))blockBuckets.set(bucketKey,{type,records:[]});
+  blockBuckets.get(bucketKey).records.push(record);
+  return record;
+}
+function flushVoxelWorld(){
+  blockRaycastTargets=[];
+  const matrix=new THREE.Matrix4();
+  for(const bucket of blockBuckets.values()){
+    if(!bucket.records.length)continue;
+    const mesh=new THREE.InstancedMesh(blockGeometry,blockMaterials[bucket.type],bucket.records.length);
+    mesh.userData.blockRecords=bucket.records;
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    bucket.records.forEach((record,index)=>{
+      matrix.makeTranslation(record.x+0.5,record.y+0.5,record.z+0.5);
+      mesh.setMatrixAt(index,matrix);
+      record.mesh=mesh;record.instanceId=index;
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.computeBoundingSphere();
+    scene.add(mesh);blockRaycastTargets.push(mesh);
+  }
+  blockRaycaster=new THREE.Raycaster();
+  blockRaycaster.far=6;
+  blockRayCenter=new THREE.Vector2(0,0);
+  blockDummy=new THREE.Object3D();
+}
+function createVoxelTerrain(){
+  for(let x=-WORLD_LIMIT;x<WORLD_LIMIT;x++){
+    for(let z=-WORLD_LIMIT;z<WORLD_LIMIT;z++){
+      const sx=x+0.5,sz=z+0.5,top=Math.floor(terrainHeight(sx,sz));
+      const riverDistance=Math.abs(sx-riverCenterX(sz));
+      addStaticVoxel(x,top,z,riverDistance<5.5?"sand":"grass");
+      addStaticVoxel(x,top-1,z,"dirt");
     }
   }
-
-  for (let iz = 0; iz < segments; iz++) {
-    for (let ix = 0; ix < segments; ix++) {
-      const a = iz * (segments + 1) + ix;
-      const b = a + 1;
-      const c = a + segments + 1;
-      const d = c + 1;
-      // Ordem dos vértices voltada para cima.
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
-
-  const terrain = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 1,
-    flatShading: false
-  }));
-  terrain.receiveShadow = true;
-  scene.add(terrain);
-
-  const soil = new THREE.Mesh(
-    new THREE.BoxGeometry(size, 20, size),
-    new THREE.MeshStandardMaterial({ color: 0x79502e, roughness: 1 })
-  );
-  soil.position.y = -15;
-  soil.receiveShadow = true;
-  scene.add(soil);
 }
 
 function seededRandom(seed) {
@@ -199,181 +230,82 @@ function seededRandom(seed) {
   };
 }
 
-function createTrees() {
-  const random = seededRandom(73291);
-  const trees = [];
-  treeColliders = [];
-
-  for (let attempt = 0; attempt < 5200 && trees.length < 260; attempt++) {
-    const x = -WORLD_LIMIT + 5 + random() * (WORLD_LIMIT * 2 - 10);
-    const z = -WORLD_LIMIT + 5 + random() * (WORLD_LIMIT * 2 - 10);
-    if (Math.hypot(x + 4, z - 2) < 13 || Math.hypot(x - 4, z - 2) < 13) continue;
-    if (Math.hypot(x - VILLAGE_CENTER.x, z - VILLAGE_CENTER.z) < 28) continue;
-    if (Math.abs(x - riverCenterX(z)) < 9) continue;
-    if (CAVES.some((cave) => caveInfluence(x, z, cave) > 0.02)) continue;
-    if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 4.8)) continue;
-    const scale = 0.86 + random() * 0.28;
-    const tree = { x, z, y: terrainHeight(x, z), scale, rotation: random() * Math.PI * 2 };
-    trees.push(tree);
-    treeColliders.push({ x, z, radius: 0.75 * scale });
-  }
-
-  const dummy = new THREE.Object3D();
-  const addLayer = (geometry, material, height, extraScale = 1) => {
-    const mesh = new THREE.InstancedMesh(geometry, material, trees.length);
-    trees.forEach((tree, index) => {
-      dummy.position.set(tree.x, tree.y + height * tree.scale, tree.z);
-      dummy.rotation.set(0, tree.rotation, 0);
-      const scale = tree.scale * extraScale;
-      dummy.scale.set(scale, scale, scale);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  };
-
-  const wood = new THREE.MeshStandardMaterial({ color: 0x80502d, roughness: 1 });
-  const leavesA = new THREE.MeshStandardMaterial({ color: 0x367d32, roughness: 1 });
-  const leavesB = new THREE.MeshStandardMaterial({ color: 0x438d38, roughness: 1 });
-  const leavesC = new THREE.MeshStandardMaterial({ color: 0x579e40, roughness: 1 });
-  addLayer(new THREE.BoxGeometry(0.7, 3.4, 0.7), wood, 1.7);
-  addLayer(new THREE.BoxGeometry(2.65, 1.95, 2.65), leavesA, 3.2);
-  addLayer(new THREE.BoxGeometry(2.25, 1.9, 2.25), leavesB, 4.35);
-  addLayer(new THREE.BoxGeometry(1.5, 1.25, 1.5), leavesC, 5.3);
-}
-
-
-function createRiver() {
-  const positions = [];
-  const indices = [];
-  const segments = 240;
-  const halfWidth = RIVER_WIDTH / 2;
-
-  for (let i = 0; i <= segments; i++) {
-    const z = -WORLD_LIMIT + (WORLD_LIMIT * 2 * i) / segments;
-    const centerX = riverCenterX(z);
-    const waterY = baseTerrainHeight(centerX, z) - 1.12;
-    positions.push(centerX - halfWidth, waterY, z, centerX + halfWidth, waterY, z);
-    if (i < segments) {
-      const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
-      indices.push(a, c, b, b, c, d);
+function createTrees(){
+  const random=seededRandom(73291);treeColliders=[];
+  let created=0;
+  for(let attempt=0;attempt<5200&&created<260;attempt++){
+    const x=-WORLD_LIMIT+5+random()*(WORLD_LIMIT*2-10);
+    const z=-WORLD_LIMIT+5+random()*(WORLD_LIMIT*2-10);
+    if(Math.hypot(x+4,z-2)<13||Math.hypot(x-4,z-2)<13)continue;
+    if(Math.hypot(x-VILLAGE_CENTER.x,z-VILLAGE_CENTER.z)<28)continue;
+    if(Math.abs(x-riverCenterX(z))<9)continue;
+    if(CAVES.some(c=>caveInfluence(x,z,c)>0.02))continue;
+    if(treeColliders.some(t=>Math.hypot(t.x-x,t.z-z)<4.8))continue;
+    const bx=Math.floor(x),bz=Math.floor(z),baseY=Math.floor(terrainHeight(x,z))+1;
+    const collider={x:bx+0.5,z:bz+0.5,radius:0.68,active:true};treeColliders.push(collider);
+    for(let h=0;h<4;h++){
+      const log=addStaticVoxel(bx,baseY+h,bz,"wood");
+      if(h===0)log.collider=collider;
     }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const water = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-    color: 0x258fc4,
-    transparent: true,
-    opacity: 0.82,
-    roughness: 0.2,
-    metalness: 0.05,
-    side: THREE.DoubleSide
-  }));
-  water.receiveShadow = true;
-  scene.add(water);
-}
-
-function addWorldBox(parent, geometry, material, x, y, z) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function createCaves() {
-  const rock = new THREE.MeshStandardMaterial({ color: 0x55545a, roughness: 1 });
-  const darkRock = new THREE.MeshStandardMaterial({ color: 0x20232a, roughness: 1 });
-  const caveRim = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1 });
-
-  CAVES.forEach((cave, index) => {
-    const base = baseTerrainHeight(cave.x, cave.z);
-    const floorY = base - 4.5;
-    const length = 27;
-    const roofY = base + 0.42;
-    const caveGroup = new THREE.Group();
-    caveGroup.position.set(cave.x, 0, cave.z);
-
-    addWorldBox(caveGroup, new THREE.BoxGeometry(0.9, 5.0, length), rock, -4.25, base - 2.05, 0);
-    addWorldBox(caveGroup, new THREE.BoxGeometry(0.9, 5.0, length), rock, 4.25, base - 2.05, 0);
-    addWorldBox(caveGroup, new THREE.BoxGeometry(8.9, 1.0, length), darkRock, 0, roofY, 0);
-    addWorldBox(caveGroup, new THREE.BoxGeometry(8.6, 5.0, 0.8), darkRock, 0, base - 2.05, 13.1);
-
-    addWorldBox(caveGroup, new THREE.BoxGeometry(1.2, 5.2, 2.0), caveRim, -4.55, base - 1.9, -12.4);
-    addWorldBox(caveGroup, new THREE.BoxGeometry(1.2, 5.2, 2.0), caveRim, 4.55, base - 1.9, -12.4);
-
-    // Rochas irregulares marcam a entrada sem bloquear o caminho central.
-    for (let side = -1; side <= 1; side += 2) {
-      const boulder = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(1.45 + index * 0.12, 0),
-        caveRim
-      );
-      boulder.position.set(side * 4.2, base - 0.15, -11.7);
-      boulder.rotation.set(0.3, side * 0.4, 0.2);
-      boulder.castShadow = true;
-      caveGroup.add(boulder);
+    for(let layer=0;layer<3;layer++){
+      const radius=layer===2?1:2;
+      for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+        if(layer===0&&Math.abs(dx)===2&&Math.abs(dz)===2)continue;
+        addStaticVoxel(bx+dx,baseY+3+layer,bz+dz,"leaves");
+      }
     }
-    scene.add(caveGroup);
-    // A passagem rebaixada é calculada por terrainHeight e pode ser percorrida.
-    void floorY;
+    created++;
+  }
+}
+function createRiver(){
+  for(let z=-WORLD_LIMIT;z<WORLD_LIMIT;z++){
+    const center=Math.floor(riverCenterX(z+0.5));
+    const waterY=Math.floor(baseTerrainHeight(center+0.5,z+0.5)-1.0);
+    for(let dx=-2;dx<=2;dx++)addStaticVoxel(center+dx,waterY,z,"water");
+  }
+}
+function createCaves(){
+  CAVES.forEach(cave=>{
+    const cx=Math.floor(cave.x),cz=Math.floor(cave.z),base=Math.floor(baseTerrainHeight(cave.x,cave.z));
+    for(let offset=-13;offset<=13;offset++){
+      for(let y=base-4;y<=base;y++){
+        addStaticVoxel(cx-4,y,cz+offset,"stone");
+        addStaticVoxel(cx+4,y,cz+offset,"stone");
+      }
+      for(let x=cx-4;x<=cx+4;x++)addStaticVoxel(x,base+1,cz+offset,"stone");
+    }
+    for(let x=cx-4;x<=cx+4;x++)for(let y=base-4;y<=base;y++)addStaticVoxel(x,y,cz+13,"stone");
   });
 }
-
-function createVillage() {
-  const wall = new THREE.MeshStandardMaterial({ color: 0xc4a477, roughness: 1 });
-  const roof = new THREE.MeshStandardMaterial({ color: 0x79452f, roughness: 1 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x654128, roughness: 1 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x72c7d8, roughness: 0.35 });
-  const houses = [
-    { x: -10, z: -8, tint: 0xc4a477 },
-    { x: 9, z: -10, tint: 0xd0b486 },
-    { x: -11, z: 9, tint: 0xbda078 },
-    { x: 10, z: 10, tint: 0xd7bd91 },
-    { x: 0, z: 1, tint: 0xc7a77c }
-  ];
-  houses.forEach((house, index) => {
-    const x = VILLAGE_CENTER.x + house.x;
-    const z = VILLAGE_CENTER.z + house.z;
-    const group = new THREE.Group();
-    group.position.set(x, terrainHeight(x, z), z);
-    group.rotation.y = index * 0.27;
-    const walls = new THREE.MeshStandardMaterial({ color: house.tint, roughness: 1 });
-    addWorldBox(group, new THREE.BoxGeometry(5.8, 3.4, 5.4), walls, 0, 1.7, 0);
-    addWorldBox(group, new THREE.ConeGeometry(4.35, 2.8, 4), roof, 0, 4.65, 0).rotation.y = Math.PI / 4;
-    addWorldBox(group, new THREE.BoxGeometry(1.15, 2.2, 0.14), wood, 0, 1.1, 2.76);
-    addWorldBox(group, new THREE.BoxGeometry(1.0, 0.9, 0.12), glass, -1.85, 2.05, 2.76);
-    addWorldBox(group, new THREE.BoxGeometry(1.0, 0.9, 0.12), glass, 1.85, 2.05, 2.76);
-    scene.add(group);
-    treeColliders.push({ x, z, radius: 3.8 });
-  });
-
-  const road = new THREE.MeshStandardMaterial({ color: 0x9a865e, roughness: 1 });
-  const centerX = VILLAGE_CENTER.x;
-  const centerZ = VILLAGE_CENTER.z;
-  addWorldBox(scene, new THREE.BoxGeometry(3.8, 0.18, 25), road, centerX, terrainHeight(centerX, centerZ) + 0.04, centerZ);
-  addWorldBox(scene, new THREE.BoxGeometry(24, 0.18, 3.5), road, centerX, terrainHeight(centerX, centerZ) + 0.05, centerZ);
-
-  const crop = new THREE.MeshStandardMaterial({ color: 0x9da83d, roughness: 1 });
-  const soil = new THREE.MeshStandardMaterial({ color: 0x795437, roughness: 1 });
-  const farm = new THREE.Group();
-  farm.position.set(centerX + 19, terrainHeight(centerX + 19, centerZ + 3), centerZ + 3);
-  addWorldBox(farm, new THREE.BoxGeometry(11, 0.18, 9), soil, 0, 0.05, 0);
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 5; col++) {
-      addWorldBox(farm, new THREE.BoxGeometry(0.35, 0.9, 0.35), crop, -4 + col * 1.8, 0.55, -3 + row * 1.8);
+function createVillage(){
+  const houses=[{x:-10,z:-8},{x:9,z:-10},{x:-11,z:9},{x:10,z:10},{x:0,z:1}];
+  houses.forEach((house,index)=>{
+    const cx=Math.floor(VILLAGE_CENTER.x+house.x),cz=Math.floor(VILLAGE_CENTER.z+house.z);
+    const baseY=Math.floor(terrainHeight(cx+0.5,cz+0.5))+1,wall=index%2===0?"planks":"brick";
+    treeColliders.push({x:cx+0.5,z:cz+0.5,radius:4.0,active:true});
+    for(let y=0;y<3;y++)for(let dx=-3;dx<=2;dx++)for(let dz=-3;dz<=2;dz++){
+      if(Math.abs(dx)!==3&&Math.abs(dz)!==3)continue;
+      if(y<2&&dz===3&&dx===0)continue;
+      if(y===1&&dz===3&&(dx===-2||dx===2))addStaticVoxel(cx+dx,baseY+y,cz+dz,"glass");
+      else addStaticVoxel(cx+dx,baseY+y,cz+dz,wall);
     }
+    for(let layer=0;layer<3;layer++){
+      const radius=3-layer;
+      for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)
+        addStaticVoxel(cx+dx,baseY+3+layer,cz+dz,"wood");
+    }
+    addStaticVoxel(cx,baseY,cz+3,"wood");
+  });
+  const cx=Math.floor(VILLAGE_CENTER.x),cz=Math.floor(VILLAGE_CENTER.z);
+  for(let step=-12;step<=12;step++){
+    addStaticVoxel(cx+step,Math.floor(terrainHeight(cx+step+0.5,cz+0.5))+1,cz,"sand");
+    addStaticVoxel(cx,Math.floor(terrainHeight(cx+0.5,cz+step+0.5))+1,cz+step,"sand");
   }
-  scene.add(farm);
+  for(let x=cx+15;x<cx+24;x++)for(let z=cz-4;z<cz+5;z++){
+    const ground=Math.floor(terrainHeight(x+0.5,z+0.5));
+    addStaticVoxel(x,ground+1,z,"dirt");
+    if((x+z)%2===0)addStaticVoxel(x,ground+2,z,"leaves");
+  }
 }
 
 function makeMob(kind) {
@@ -486,7 +418,7 @@ function updateMobs(seconds) {
     const z = mob.z + Math.sin(angle * 0.83) * mob.radius;
     const dx = x - mob.lastX;
     const dz = z - mob.lastZ;
-    mob.group.position.set(x, terrainHeight(x, z), z);
+    mob.group.position.set(x, getGroundHeight(x, z), z);
     if (Math.hypot(dx, dz) > 0.0005) mob.group.rotation.y = Math.atan2(dx, dz);
     const walking = Math.sin(angle * 5) * 0.32;
     mob.legs.forEach((leg, index) => { leg.rotation.x = index % 2 ? walking : -walking; });
@@ -535,15 +467,13 @@ function setupWorld() {
   sun.position.set(-24, 38, -18);
   scene.add(sun);
 
-  createTerrain();
-  createRiver();
-  createTrees();
-  createCaves();
-  createVillage();
-  createMobs();
+  blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
+  placedBlockMeshes=new Map();worldEdits=new Map();createBlockMaterials();
+  createVoxelTerrain();createTrees();createRiver();createCaves();createVillage();
+  flushVoxelWorld();createMobs();
 
   const sunDisc = new THREE.Mesh(
-    new THREE.SphereGeometry(4, 20, 14),
+    new THREE.BoxGeometry(6, 6, 6),
     new THREE.MeshBasicMaterial({ color: 0xfff1ae })
   );
   sunDisc.position.set(-35, 32, -72);
@@ -554,6 +484,143 @@ function setupWorld() {
   scene.add(remoteAvatar);
   resizeRenderer();
 }
+
+function getGroundHeight(x,z){
+  const gx=Math.floor(x),gz=Math.floor(z),estimate=Math.floor(terrainHeight(x,z));
+  for(let y=estimate+8;y>=estimate-8;y--)if(isVoxelOccupied(gx,y,gz))return y+1;
+  return terrainHeight(x,z);
+}
+function isVoxelOccupied(x,y,z){
+  const key=voxelKey(x,y,z);
+  if(worldEdits.has(key))return worldEdits.get(key)!=="air";
+  const record=blockRecordMap.get(key);
+  return Boolean(record&&!record.removed);
+}
+function hideStaticVoxel(record){
+  if(!record||record.removed)return;
+  record.removed=true;
+  if(record.collider)record.collider.active=false;
+  if(record.mesh&&record.instanceId>=0){
+    blockDummy.position.set(0,-100000,0);blockDummy.rotation.set(0,0,0);
+    blockDummy.scale.set(1,1,1);blockDummy.updateMatrix();
+    record.mesh.setMatrixAt(record.instanceId,blockDummy.matrix);
+    record.mesh.instanceMatrix.needsUpdate=true;
+  }
+}
+function removePlacedVoxel(key){
+  const mesh=placedBlockMeshes.get(key);if(!mesh)return;
+  scene.remove(mesh);placedBlockMeshes.delete(key);
+  blockRaycastTargets=blockRaycastTargets.filter(object=>object!==mesh);
+}
+function addPlacedVoxel(key,type){
+  const [x,y,z]=key.split(",").map(Number);
+  const mesh=new THREE.Mesh(blockGeometry,blockMaterials[type]||blockMaterials.dirt);
+  mesh.position.set(x+0.5,y+0.5,z+0.5);mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.userData.blockKey=key;mesh.userData.blockType=type;
+  scene.add(mesh);placedBlockMeshes.set(key,mesh);blockRaycastTargets.push(mesh);
+}
+function applyBlockEdit(key,type){
+  worldEdits.set(key,type||"air");
+  hideStaticVoxel(blockRecordMap.get(key));removePlacedVoxel(key);
+  if(type&&type!=="air")addPlacedVoxel(key,type);
+}
+function blockEditsRef(){return ref(db,ROOM_PATH+roomCode+"/blockEdits");}
+function attachBlockSync(){
+  if(soloMode||!roomCode||stopBlocks)return;
+  stopBlocks=onValue(blockEditsRef(),snapshot=>{
+    Object.entries(snapshot.val()||{}).forEach(([key,type])=>{
+      if(typeof type==="string")applyBlockEdit(key,type);
+    });
+  },error=>setPlayStatus("Falha ao sincronizar blocos: "+error.message));
+}
+function setBlockEdit(key,type){
+  applyBlockEdit(key,type);
+  if(!soloMode&&roomCode)set(ref(db,ROOM_PATH+roomCode+"/blockEdits/"+key),type||"air")
+    .catch(()=>setPlayStatus("Não foi possível sincronizar a alteração do bloco."));
+}
+function addItem(type,count=1){
+  if(!ITEM_INFO[type])return;
+  inventory[type]=(inventory[type]||0)+count;renderHotbar();renderCrafting();
+}
+function renderHotbar(){
+  const hotbar=$("mcHotbar");if(!hotbar)return;
+  hotbar.querySelectorAll("[data-mc-slot]").forEach(button=>{
+    const index=Number(button.dataset.mcSlot),type=HOTBAR_ITEMS[index],info=ITEM_INFO[type];
+    button.classList.toggle("selected",index===selectedSlot);
+    const icon=button.querySelector(".mc-slot-icon"),count=button.querySelector(".mc-slot-count"),name=button.querySelector(".mc-slot-name");
+    if(icon)icon.textContent=info.icon;if(count)count.textContent=inventory[type]||0;if(name)name.textContent=info.name;
+    button.setAttribute("aria-label",info.name+" "+(inventory[type]||0));
+  });
+}
+function getSelectedBlock(){return HOTBAR_ITEMS[selectedSlot];}
+function getTargetBlock(){
+  if(!blockRaycaster||!camera||!blockRaycastTargets.length)return null;
+  blockRaycaster.setFromCamera(blockRayCenter,camera);
+  const hits=blockRaycaster.intersectObjects(blockRaycastTargets,false);
+  for(const hit of hits){
+    const object=hit.object;
+    if(object.isInstancedMesh&&object.userData.blockRecords){
+      const record=object.userData.blockRecords[hit.instanceId];
+      if(record&&!record.removed)return {key:record.key,type:record.type,hit};
+    }
+    if(object.userData.blockKey)return {key:object.userData.blockKey,type:object.userData.blockType,hit};
+  }
+  return null;
+}
+function breakTargetBlock(){
+  const target=getTargetBlock();
+  if(!target){setPlayStatus("Aponte para um bloco a até 6 metros.");return;}
+  setBlockEdit(target.key,"air");
+  if(target.type==="grass")addItem("dirt",1);
+  else if(target.type!=="water")addItem(target.type,1);
+  if(target.type==="stone"&&Math.random()<0.18)addItem("coal",1);
+  setPlayStatus("Bloco quebrado: "+(ITEM_INFO[target.type]?.name||target.type)+".");
+}
+function placeTargetBlock(){
+  const target=getTargetBlock();
+  if(!target){setPlayStatus("Aponte para a face de um bloco para colocar outro.");return;}
+  const normal=target.hit.face.normal.clone().transformDirection(target.hit.object.matrixWorld);
+  const nx=Math.round(normal.x),ny=Math.round(normal.y),nz=Math.round(normal.z);
+  const x=Math.floor(target.hit.point.x+nx*0.51),y=Math.floor(target.hit.point.y+ny*0.51),z=Math.floor(target.hit.point.z+nz*0.51);
+  const key=voxelKey(x,y,z),type=getSelectedBlock();
+  if(isVoxelOccupied(x,y,z)){setPlayStatus("Esse espaço já está ocupado.");return;}
+  if(localPlayer&&Math.abs(x+0.5-localPlayer.x)<0.75&&Math.abs(z+0.5-localPlayer.z)<0.75&&y<localPlayer.y+PLAYER_HEIGHT&&y+1>localPlayer.y){
+    setPlayStatus("Não dá para colocar um bloco dentro de você.");return;
+  }
+  if((inventory[type]||0)<1){setPlayStatus("Você não tem "+ITEM_INFO[type].name+".");return;}
+  inventory[type]--;setBlockEdit(key,type);renderHotbar();renderCrafting();
+  setPlayStatus(ITEM_INFO[type].name+" colocado.");
+}
+const RECIPES=[
+  {id:"planks",name:"4 tábuas",cost:{wood:1},result:"planks",amount:4},
+  {id:"glass",name:"2 vidros",cost:{sand:4},result:"glass",amount:2},
+  {id:"brick",name:"4 tijolos",cost:{stone:3},result:"brick",amount:4},
+  {id:"torch",name:"4 tochas",cost:{planks:1,coal:1},result:"torch",amount:4}
+];
+function canCraft(recipe){return Object.entries(recipe.cost).every(([type,n])=>(inventory[type]||0)>=n);}
+function craftItem(id){
+  const recipe=RECIPES.find(entry=>entry.id===id);if(!recipe||!canCraft(recipe))return;
+  Object.entries(recipe.cost).forEach(([type,n])=>inventory[type]-=n);
+  inventory[recipe.result]=(inventory[recipe.result]||0)+recipe.amount;
+  renderHotbar();renderCrafting();setPlayStatus("Fabricado: "+recipe.name+".");
+}
+function renderCrafting(){
+  const panel=$("mcCraftPanel");if(!panel)return;
+  panel.querySelectorAll("[data-mc-craft]").forEach(button=>{
+    const recipe=RECIPES.find(entry=>entry.id===button.dataset.mcCraft);
+    button.disabled=!recipe||!canCraft(recipe);
+  });
+}
+function toggleCrafting(){const panel=$("mcCraftPanel");if(panel)panel.classList.toggle("hidden");}
+function attachBlockControls(){
+  $("mcHotbar")?.querySelectorAll("[data-mc-slot]").forEach(button=>button.addEventListener("click",()=>{
+    selectedSlot=Number(button.dataset.mcSlot);renderHotbar();
+  }));
+  $("mcCraftToggle")?.addEventListener("click",toggleCrafting);
+  $("mcCraftPanel")?.querySelectorAll("[data-mc-craft]").forEach(button=>button.addEventListener("click",()=>craftItem(button.dataset.mcCraft)));
+  renderHotbar();renderCrafting();
+}
+
 function resizeRenderer() {
   if (!renderer || !camera || !canvasHost) return;
   const width = Math.max(1, canvasHost.clientWidth);
@@ -568,18 +635,18 @@ function spawnLocalPlayer() {
   return { x, y: terrainHeight(x, z), z, vy: 0, grounded: true };
 }
 function setupControls() {
-  keyboardHandler = (event) => {
-    if (!gameActive) return;
-    const key = event.key.toLowerCase();
-    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "shift"].includes(key)) {
-      event.preventDefault();
-    }
-    if (key === "w" || key === "arrowup") input.forward = true;
-    if (key === "s" || key === "arrowdown") input.back = true;
-    if (key === "a" || key === "arrowleft") input.left = true;
-    if (key === "d" || key === "arrowright") input.right = true;
-    if (key === " " && !event.repeat) input.jump = true;
-    if (key === "shift") input.run = true;
+  keyboardHandler = event => {
+    if(!gameActive)return;
+    const key=event.key.toLowerCase();
+    if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","1","2","3","4","5","6","7","8","9","e"].includes(key))event.preventDefault();
+    if(key==="w"||key==="arrowup")input.forward=true;
+    if(key==="s"||key==="arrowdown")input.back=true;
+    if(key==="a"||key==="arrowleft")input.left=true;
+    if(key==="d"||key==="arrowright")input.right=true;
+    if(key===" "&&!event.repeat)input.jump=true;
+    if(key==="shift")input.run=true;
+    if(/^[1-9]$/.test(key)){selectedSlot=Number(key)-1;renderHotbar();}
+    if(key==="e"&&!event.repeat)toggleCrafting();
   };
   keyupHandler = (event) => {
     const key = event.key.toLowerCase();
@@ -594,53 +661,50 @@ function setupControls() {
   document.addEventListener("keyup", keyupHandler);
   window.addEventListener("blur", blurHandler);
 
-  document.querySelectorAll("[data-mc-move]").forEach((button) => {
-    const direction = button.dataset.mcMove;
-    const start = (event) => {
-      event.preventDefault();
-      button.classList.add("pressed");
-      input[direction] = true;
-      try { button.setPointerCapture(event.pointerId); } catch (error) {}
+  const joystick=$("mcJoystick"),knob=$("mcJoystickKnob");
+  let joystickPointer=null;
+  const moveJoystick=event=>{
+    if(!joystick||!knob||joystickPointer!==event.pointerId)return;
+    const rect=joystick.getBoundingClientRect(),radius=rect.width*0.34;
+    const dx=event.clientX-(rect.left+rect.width/2),dy=event.clientY-(rect.top+rect.height/2);
+    const length=Math.hypot(dx,dy)||1,scale=Math.min(1,radius/length),x=dx*scale,y=dy*scale;
+    input.joyX=x/radius;input.joyY=y/radius;knob.style.transform="translate("+x+"px,"+y+"px)";
+  };
+  const endJoystick=event=>{
+    if(joystickPointer!==event.pointerId)return;
+    joystickPointer=null;input.joyX=0;input.joyY=0;if(knob)knob.style.transform="translate(0,0)";
+  };
+  joystick?.addEventListener("pointerdown",event=>{event.preventDefault();joystickPointer=event.pointerId;try{joystick.setPointerCapture(event.pointerId);}catch(error){}moveJoystick(event);});
+  joystick?.addEventListener("pointermove",moveJoystick);
+  joystick?.addEventListener("pointerup",endJoystick);
+  joystick?.addEventListener("pointercancel",endJoystick);
+  document.querySelectorAll("[data-mc-action]").forEach(button=>{
+    const action=button.dataset.mcAction;
+    const start=event=>{
+      event.preventDefault();button.classList.add("pressed");try{button.setPointerCapture(event.pointerId);}catch(error){}
+      if(action==="jump"||action==="run")input[action]=true;
+      else if(action==="break")breakTargetBlock();
+      else if(action==="place")placeTargetBlock();
     };
-    const end = (event) => {
-      if (event) event.preventDefault();
-      button.classList.remove("pressed");
-      input[direction] = false;
-    };
-    button.addEventListener("pointerdown", start);
-    button.addEventListener("pointerup", end);
-    button.addEventListener("pointercancel", end);
-    button.addEventListener("lostpointercapture", end);
+    const end=event=>{if(event)event.preventDefault();button.classList.remove("pressed");if(action==="run")input.run=false;};
+    button.addEventListener("pointerdown",start);button.addEventListener("pointerup",end);
+    button.addEventListener("pointercancel",end);button.addEventListener("lostpointercapture",end);
   });
-  document.querySelectorAll("[data-mc-action]").forEach((button) => {
-    const action = button.dataset.mcAction;
-    const start = (event) => {
-      event.preventDefault();
-      button.classList.add("pressed");
-      input[action] = true;
-      try { button.setPointerCapture(event.pointerId); } catch (error) {}
-    };
-    const end = (event) => {
-      if (event) event.preventDefault();
-      button.classList.remove("pressed");
-      if (action !== "jump") input[action] = false;
-    };
-    button.addEventListener("pointerdown", start);
-    button.addEventListener("pointerup", end);
-    button.addEventListener("pointercancel", end);
-    button.addEventListener("lostpointercapture", end);
-  });
+  attachBlockControls();
 
   const canvas = renderer.domElement;
-  canvas.addEventListener("pointerdown", (event) => {
-    if (!gameActive) return;
-    if (event.pointerType === "mouse") {
-      if (canvas.requestPointerLock) canvas.requestPointerLock();
-    } else {
-      lookPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      try { canvas.setPointerCapture(event.pointerId); } catch (error) {}
-    }
+  canvas.addEventListener("pointerdown",event=>{
+    if(!gameActive)return;
+    if(event.pointerType==="mouse"){if(canvas.requestPointerLock)canvas.requestPointerLock();}
+    else{lookPointer={id:event.pointerId,x:event.clientX,y:event.clientY};try{canvas.setPointerCapture(event.pointerId);}catch(error){}}
   });
+  canvas.addEventListener("contextmenu",event=>event.preventDefault());
+  canvas.addEventListener("mousedown",event=>{
+    if(!gameActive||document.pointerLockElement!==canvas)return;
+    if(event.button===0)breakTargetBlock();
+    if(event.button===2)placeTargetBlock();
+  });
+  canvas.addEventListener("auxclick",event=>event.preventDefault());
   canvas.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch" && lookPointer && lookPointer.id === event.pointerId) {
       const dx = event.clientX - lookPointer.x;
@@ -677,9 +741,10 @@ function detachControls() {
   keyupHandler = null;
   blurHandler = null;
   mouseMoveHandler = null;
-  document.querySelectorAll(".mc-touch-controls button").forEach((button) => {
-    const clone = button.cloneNode(true);
-    button.replaceWith(clone);
+  const joystick=$("mcJoystick");
+  if(joystick){const clone=joystick.cloneNode(true);joystick.replaceWith(clone);}
+  document.querySelectorAll("#mcHotbar button,#mcCraftToggle,#mcCraftPanel button,.mc-touch-controls button").forEach(button=>{
+    const clone=button.cloneNode(true);button.replaceWith(clone);
   });
   if (document.pointerLockElement) {
     try { document.exitPointerLock(); } catch (error) {}
@@ -689,8 +754,8 @@ function detachControls() {
   resizeObserver = null;
 }
 function movePlayer(dt) {
-  const forwardAmount = (input.forward ? 1 : 0) - (input.back ? 1 : 0);
-  const sideAmount = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const forwardAmount = (input.forward?1:0)-(input.back?1:0)-input.joyY;
+  const sideAmount = (input.right?1:0)-(input.left?1:0)+input.joyX;
   const magnitude = Math.hypot(forwardAmount, sideAmount);
   if (magnitude > 0) {
     const f = forwardAmount / magnitude;
@@ -709,6 +774,7 @@ function movePlayer(dt) {
 
   // Colisão simples com troncos: o jogador pode contornar as árvores, sem atravessá-las.
   for (const tree of treeColliders) {
+    if(tree.active===false)continue;
     const dx = localPlayer.x - tree.x;
     const dz = localPlayer.z - tree.z;
     const distance = Math.hypot(dx, dz);
@@ -720,7 +786,7 @@ function movePlayer(dt) {
     }
   }
 
-  const groundY = terrainHeight(localPlayer.x, localPlayer.z);
+  const groundY = getGroundHeight(localPlayer.x, localPlayer.z);
   if (input.jump && localPlayer.grounded) {
     localPlayer.vy = JUMP_SPEED;
     localPlayer.grounded = false;
@@ -790,6 +856,7 @@ async function launchGame() {
     localPlayer = spawnLocalPlayer();
     remoteTarget = null;
     setupWorld();
+    localPlayer.y = getGroundHeight(localPlayer.x,localPlayer.z);
     if (!soloMode) {
       const otherNumber = roomPlayer === 1 ? 2 : 1;
       stopRemote = onValue(positionRef(otherNumber), (snapshot) => {
@@ -800,6 +867,7 @@ async function launchGame() {
         else setPlayStatus("Online · Aguardando o outro jogador aparecer.");
       });
     }
+    attachBlockSync();
     showScreen("minecraftPlay");
     resizeRenderer();
     $("minecraftGameTitle").textContent = soloMode ? "Mundo aberto · Solo" : "Mundo aberto · " + roomCode;
@@ -831,6 +899,8 @@ function stopEngine() {
   gameLoop = 0;
   if (stopRemote) stopRemote();
   stopRemote = null;
+  if(stopBlocks)stopBlocks();
+  stopBlocks=null;
   detachControls();
   clearInput();
   if (scene) {
@@ -854,6 +924,9 @@ function stopEngine() {
   remoteTarget = null;
   canvasHost = null;
   syncBusy = false;
+  blockMaterials={};blockGeometry=null;blockBuckets=new Map();blockRecordMap=new Map();
+  blockRaycastTargets=[];placedBlockMeshes=new Map();worldEdits=new Map();
+  blockRaycaster=null;blockRayCenter=null;blockDummy=null;
 }
 function watchRoom() {
   if (stopRoom) stopRoom();
