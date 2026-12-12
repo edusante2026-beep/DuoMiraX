@@ -613,6 +613,9 @@ function makeMob(kind) {
   } else if (kind === "zombie_pig") {
     bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x718b58, roughness: 1 });
     headMaterial = new THREE.MeshStandardMaterial({ color: 0xb27b7b, roughness: 1 });
+  } else if (kind === "zombie_cow") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x557b50, roughness: 1 });
+    headMaterial = new THREE.MeshStandardMaterial({ color: 0x78966b, roughness: 1 });
   } else if (kind === "pig") {
     bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe58c9c, roughness: 1 });
     headMaterial = bodyMaterial;
@@ -661,7 +664,7 @@ function makeMob(kind) {
   } else {
     box(bodyMaterial, 0.95, 0.72, 1.35, 0, 0.92, 0);
     box(headMaterial, 0.62, 0.65, 0.62, 0, 1.25, 0.82);
-    if (kind === "cow") {
+    if (kind === "cow" || kind === "zombie_cow") {
       box(dark, 0.28, 0.18, 0.1, -0.22, 1.67, 0.8);
       box(dark, 0.28, 0.18, 0.1, 0.22, 1.67, 0.8);
     }
@@ -1318,7 +1321,7 @@ function spawnNightZombies(){
   if(nightIsActive)return;
   nightIsActive=true;
   const random=seededRandom((Math.floor(worldStartedAt/1000)^0x5a17c3)>>>0);
-  const kinds=["zombie","zombie","zombie","zombie_pig","zombie_pig","zombie_chicken","zombie_chicken","zombie_chicken"];
+  const kinds=["zombie","zombie","zombie","zombie_pig","zombie_pig","zombie_chicken","zombie_chicken","zombie_cow"];
   kinds.forEach((kind,index)=>{
     const angle=(index/kinds.length)*Math.PI*2+random()*0.35;
     const radius=17+random()*13;
