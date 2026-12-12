@@ -43,6 +43,7 @@ let lookPointer = null;
 let keyboardHandler = null;
 let keyupHandler = null;
 let blurHandler = null;
+let mouseMoveHandler = null;
 let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
 let input = { forward: false, back: false, left: false, right: false, jump: false, run: false };
@@ -239,7 +240,7 @@ function setupControls() {
     const end = (event) => {
       if (event) event.preventDefault();
       button.classList.remove("pressed");
-      input[action] = false;
+      if (action !== "jump") input[action] = false;
     };
     button.addEventListener("pointerdown", start);
     button.addEventListener("pointerup", end);
@@ -271,9 +272,10 @@ function setupControls() {
   };
   canvas.addEventListener("pointerup", releaseLook);
   canvas.addEventListener("pointercancel", releaseLook);
-  document.addEventListener("mousemove", (event) => {
+  mouseMoveHandler = (event) => {
     if (document.pointerLockElement === canvas) applyLook(event.movementX, event.movementY, 0.0022);
-  });
+  };
+  document.addEventListener("mousemove", mouseMoveHandler);
   if (resizeObserver) resizeObserver.disconnect();
   resizeObserver = new ResizeObserver(resizeRenderer);
   resizeObserver.observe(canvasHost);
@@ -287,9 +289,11 @@ function detachControls() {
   if (keyboardHandler) document.removeEventListener("keydown", keyboardHandler);
   if (keyupHandler) document.removeEventListener("keyup", keyupHandler);
   if (blurHandler) window.removeEventListener("blur", blurHandler);
+  if (mouseMoveHandler) document.removeEventListener("mousemove", mouseMoveHandler);
   keyboardHandler = null;
   keyupHandler = null;
   blurHandler = null;
+  mouseMoveHandler = null;
   document.querySelectorAll(".mc-touch-controls button").forEach((button) => {
     const clone = button.cloneNode(true);
     button.replaceWith(clone);
@@ -369,7 +373,7 @@ async function launchGame() {
     if (!soloMode && !roomCode) throw new Error("A sala do mundo não está selecionada.");
     health = MAX_HEALTH;
     hunger = MAX_HUNGER;
-    yaw = soloMode || roomPlayer === 1 ? 0 : Math.PI;
+    yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
     pitch = 0;
     localPlayer = spawnLocalPlayer();
     remoteTarget = null;
@@ -385,6 +389,7 @@ async function launchGame() {
       });
     }
     showScreen("minecraftPlay");
+    resizeRenderer();
     $("minecraftGameTitle").textContent = soloMode ? "Mundo plano · Solo" : "Mundo plano · " + roomCode;
     $("mcWorldLabel").textContent = soloMode ? "MUNDO PLANO · SOLO" : "MUNDO ONLINE · " + roomCode;
     $("minecraftCoordinates").textContent = "X: 0 · Z: 0";
@@ -416,6 +421,15 @@ function stopEngine() {
   stopRemote = null;
   detachControls();
   clearInput();
+  if (scene) {
+    scene.traverse((object) => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => material.dispose());
+      }
+    });
+  }
   if (renderer) {
     renderer.dispose();
     if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -518,7 +532,7 @@ async function joinOnlineRoom() {
     if (data.gameType !== "minecraft3d") throw new Error("Esse código não pertence a um mundo Minecraft 3D.");
     if (data.players && data.players.p2) throw new Error("Esse mundo já tem dois jogadores.");
     await update(roomRef(), {
-      players: { p2: { online: true, joinedAt: Date.now() } },
+      "players/p2": { online: true, joinedAt: Date.now() },
       status: "ready"
     });
     await onDisconnect(playerRef(2)).remove();
