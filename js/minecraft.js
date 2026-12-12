@@ -1308,15 +1308,15 @@ function speakBall(message){
   window.speechSynthesis.speak(utterance);
 }
 function answerBall(message){
-  const text=message.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim();
+  const text=message.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
   let answer;
-  const math=text.match(/quanto e\\s+(-?\\d+(?:[.,]\\d+)?)\\s*([+x*\\-÷/])\\s*(-?\\d+(?:[.,]\\d+)?)/);
+  const math=text.match(/quanto e\s+(-?\d+(?:[.,]\d+)?)\s*([+x*\-÷/])\s*(-?\d+(?:[.,]\d+)?)/);
   if(math){
     const a=Number(math[1].replace(",",".")),b=Number(math[3].replace(",","."));
     const operations={"+":()=>a+b,"-":()=>a-b,"x":()=>a*b,"*":()=>a*b,"/":()=>a/b,"÷":()=>a/b};
     const result=operations[math[2]]();
     answer=Number.isFinite(result)?`A resposta é ${Number(result.toFixed(6))}!`:"Essa conta não tem um resultado definido.";
-  }else if(/\\b(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)/.test(text))answer="Oiii! Que bom que você veio conversar comigo! O que vamos fazer hoje?";
+  }else if(/\b(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)\b/.test(text))answer="Oiii! Que bom que você veio conversar comigo! O que vamos fazer hoje?";
   else if(/seu nome|quem e voce|quem e vc/.test(text))answer="Eu sou a Bolinha Amarela do DuoMiraX! Sou sua companheira de aventuras nesse mundo!";
   else if(/minecraft|mundo|bloco|constru/.test(text))answer="Eu gosto desse mundo! Tem árvores, rios, cavernas, uma vila e vários animais. O que você mais gosta de construir?";
   else if(/zumbi|zombie|monstro/.test(text))answer="Cuidado com eles quando anoitecer! Os zumbis podem perseguir você. É melhor ficar preparado!";
