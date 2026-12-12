@@ -44,6 +44,7 @@ let keyboardHandler = null;
 let keyupHandler = null;
 let blurHandler = null;
 let mouseMoveHandler = null;
+let treeColliders = [];
 let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
 let input = { forward: false, back: false, left: false, right: false, jump: false, run: false };
@@ -96,6 +97,124 @@ function clearInput() {
 async function loadThree() {
   if (!THREE) THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 }
+
+// Altura determinística: os dois aparelhos calculam a mesma superfície sem enviar o mapa inteiro.
+function terrainHeight(x, z) {
+  return 2.6
+    + 1.65 * Math.sin(x * 0.075) * Math.cos(z * 0.08)
+    + 0.55 * Math.sin((x + z) * 0.14)
+    + 0.28 * Math.cos((x - z) * 0.18);
+}
+
+function createTerrain() {
+  const size = WORLD_LIMIT * 2;
+  const segments = 96;
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  const lightGrass = new THREE.Color(0x86b94d);
+  const deepGrass = new THREE.Color(0x548b37);
+
+  for (let iz = 0; iz <= segments; iz++) {
+    const z = -WORLD_LIMIT + size * iz / segments;
+    for (let ix = 0; ix <= segments; ix++) {
+      const x = -WORLD_LIMIT + size * ix / segments;
+      const height = terrainHeight(x, z);
+      positions.push(x, height, z);
+      const patch = (Math.sin(x * 0.37 + z * 0.19) * Math.cos(z * 0.31 - x * 0.13) + 1) * 0.5;
+      const color = deepGrass.clone().lerp(lightGrass, 0.28 + patch * 0.38);
+      color.multiplyScalar(0.94 + patch * 0.1);
+      colors.push(color.r, color.g, color.b);
+    }
+  }
+
+  for (let iz = 0; iz < segments; iz++) {
+    for (let ix = 0; ix < segments; ix++) {
+      const a = iz * (segments + 1) + ix;
+      const b = a + 1;
+      const c = a + segments + 1;
+      const d = c + 1;
+      // Ordem dos vértices voltada para cima.
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+
+  const terrain = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 1,
+    flatShading: false
+  }));
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+
+  const soil = new THREE.Mesh(
+    new THREE.BoxGeometry(size, 6, size),
+    new THREE.MeshStandardMaterial({ color: 0x79502e, roughness: 1 })
+  );
+  soil.position.y = -3.1;
+  soil.receiveShadow = true;
+  scene.add(soil);
+}
+
+function seededRandom(seed) {
+  let value = seed >>> 0;
+  return () => {
+    value = (value * 1664525 + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+}
+
+function createTrees() {
+  const random = seededRandom(73291);
+  const trees = [];
+  treeColliders = [];
+
+  for (let attempt = 0; attempt < 900 && trees.length < 58; attempt++) {
+    const x = -WORLD_LIMIT + 4 + random() * (WORLD_LIMIT * 2 - 8);
+    const z = -WORLD_LIMIT + 4 + random() * (WORLD_LIMIT * 2 - 8);
+    // Mantém a área de nascimento livre para os jogadores se encontrarem.
+    if (Math.hypot(x + 4, z - 2) < 11 || Math.hypot(x - 4, z - 2) < 11) continue;
+    if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 4.6)) continue;
+    const scale = 0.86 + random() * 0.28;
+    const tree = { x, z, y: terrainHeight(x, z), scale, rotation: random() * Math.PI * 2 };
+    trees.push(tree);
+    treeColliders.push({ x, z, radius: 0.75 * scale });
+  }
+
+  const dummy = new THREE.Object3D();
+  const addLayer = (geometry, material, height, extraScale = 1) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, trees.length);
+    trees.forEach((tree, index) => {
+      dummy.position.set(tree.x, tree.y + height * tree.scale, tree.z);
+      dummy.rotation.set(0, tree.rotation, 0);
+      const scale = tree.scale * extraScale;
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  };
+
+  const wood = new THREE.MeshStandardMaterial({ color: 0x80502d, roughness: 1 });
+  const leavesA = new THREE.MeshStandardMaterial({ color: 0x367d32, roughness: 1 });
+  const leavesB = new THREE.MeshStandardMaterial({ color: 0x438d38, roughness: 1 });
+  const leavesC = new THREE.MeshStandardMaterial({ color: 0x579e40, roughness: 1 });
+  addLayer(new THREE.BoxGeometry(0.7, 3.4, 0.7), wood, 1.7);
+  addLayer(new THREE.BoxGeometry(2.65, 1.95, 2.65), leavesA, 3.2);
+  addLayer(new THREE.BoxGeometry(2.25, 1.9, 2.25), leavesB, 4.35);
+  addLayer(new THREE.BoxGeometry(1.5, 1.25, 1.5), leavesC, 5.3);
+}
+
 function makeAvatar(color) {
   const group = new THREE.Group();
   const bodyMaterial = new THREE.MeshStandardMaterial({ color: color, roughness: 0.9 });
@@ -136,28 +255,8 @@ function setupWorld() {
   sun.position.set(-24, 38, -18);
   scene.add(sun);
 
-  const dirt = new THREE.Mesh(
-    new THREE.BoxGeometry(96, 2, 96),
-    new THREE.MeshStandardMaterial({ color: 0x79502e, roughness: 1 })
-  );
-  dirt.position.y = -1.02;
-  dirt.receiveShadow = true;
-  scene.add(dirt);
-
-  const grass = new THREE.Mesh(
-    new THREE.PlaneGeometry(96, 96),
-    new THREE.MeshStandardMaterial({ color: 0x68a83f, roughness: 1 })
-  );
-  grass.rotation.x = -Math.PI / 2;
-  grass.position.y = 0.005;
-  grass.receiveShadow = true;
-  scene.add(grass);
-
-  const grid = new THREE.GridHelper(96, 96, 0x426c31, 0x5b873f);
-  grid.position.y = 0.018;
-  const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
-  gridMaterials.forEach((material) => { material.transparent = true; material.opacity = 0.2; });
-  scene.add(grid);
+  createTerrain();
+  createTrees();
 
   const sunDisc = new THREE.Mesh(
     new THREE.SphereGeometry(4, 20, 14),
@@ -180,9 +279,9 @@ function resizeRenderer() {
   camera.updateProjectionMatrix();
 }
 function spawnLocalPlayer() {
-  return roomPlayer === 2 && !soloMode
-    ? { x: 4, y: 0, z: 2, vy: 0 }
-    : { x: -4, y: 0, z: 2, vy: 0 };
+  const x = roomPlayer === 2 && !soloMode ? 4 : -4;
+  const z = 2;
+  return { x, y: terrainHeight(x, z), z, vy: 0, grounded: true };
 }
 function setupControls() {
   keyboardHandler = (event) => {
@@ -320,16 +419,44 @@ function movePlayer(dt) {
     localPlayer.x += (forwardX * f + rightX * s) * speed * dt;
     localPlayer.z += (forwardZ * f + rightZ * s) * speed * dt;
   }
-  if (input.jump && localPlayer.y <= 0.001) localPlayer.vy = JUMP_SPEED;
-  input.jump = false;
-  localPlayer.vy -= GRAVITY * dt;
-  localPlayer.y += localPlayer.vy * dt;
-  if (localPlayer.y < 0) {
-    localPlayer.y = 0;
-    localPlayer.vy = 0;
+
+  localPlayer.x = Math.max(-WORLD_LIMIT + 1, Math.min(WORLD_LIMIT - 1, localPlayer.x));
+  localPlayer.z = Math.max(-WORLD_LIMIT + 1, Math.min(WORLD_LIMIT - 1, localPlayer.z));
+
+  // Colisão simples com troncos: o jogador pode contornar as árvores, sem atravessá-las.
+  for (const tree of treeColliders) {
+    const dx = localPlayer.x - tree.x;
+    const dz = localPlayer.z - tree.z;
+    const distance = Math.hypot(dx, dz);
+    const minimum = tree.radius + 0.38;
+    if (distance < minimum) {
+      const safeDistance = Math.max(distance, 0.001);
+      localPlayer.x = tree.x + (dx / safeDistance) * minimum;
+      localPlayer.z = tree.z + (dz / safeDistance) * minimum;
+    }
   }
-  localPlayer.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, localPlayer.x));
-  localPlayer.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, localPlayer.z));
+
+  const groundY = terrainHeight(localPlayer.x, localPlayer.z);
+  if (input.jump && localPlayer.grounded) {
+    localPlayer.vy = JUMP_SPEED;
+    localPlayer.grounded = false;
+  }
+  input.jump = false;
+
+  if (localPlayer.y <= groundY + 0.04 && localPlayer.vy <= 0) {
+    localPlayer.y = groundY;
+    localPlayer.vy = 0;
+    localPlayer.grounded = true;
+  } else {
+    localPlayer.vy -= GRAVITY * dt;
+    localPlayer.y += localPlayer.vy * dt;
+    if (localPlayer.y <= groundY) {
+      localPlayer.y = groundY;
+      localPlayer.vy = 0;
+      localPlayer.grounded = true;
+    }
+  }
+
   camera.position.set(localPlayer.x, localPlayer.y + EYE_HEIGHT, localPlayer.z);
   camera.rotation.set(pitch, yaw, 0, "YXZ");
 }
@@ -390,8 +517,8 @@ async function launchGame() {
     }
     showScreen("minecraftPlay");
     resizeRenderer();
-    $("minecraftGameTitle").textContent = soloMode ? "Mundo plano · Solo" : "Mundo plano · " + roomCode;
-    $("mcWorldLabel").textContent = soloMode ? "MUNDO PLANO · SOLO" : "MUNDO ONLINE · " + roomCode;
+    $("minecraftGameTitle").textContent = soloMode ? "Mundo com relevos · Solo" : "Mundo com relevos · " + roomCode;
+    $("mcWorldLabel").textContent = soloMode ? "RELEVOS + ÁRVORES" : "ONLINE · RELEVOS + ÁRVORES";
     $("minecraftCoordinates").textContent = "X: 0 · Z: 0";
     setPlayStatus(soloMode
       ? "Mundo 3D local · WASD ou setas para andar · Espaço para pular · Shift para correr."
