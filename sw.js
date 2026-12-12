@@ -1,11 +1,11 @@
-const CACHE_NAME = "duomirax-shell-v32";
+const CACHE_NAME = "duomirax-shell-v33";
 const APP_FILES = [
   "./?v=14",
   "./index.html",
   "./style.css?v=19",
   "./js/app.js?v=16",
   "./js/bomberman.js?v=5",
-  "./js/minecraft.js?v=18",
+  "./js/minecraft.js?v=19",
   "./minecraft.css?v=7",
   "./js/firebase.js",
   "./manifest.webmanifest?v=5",
