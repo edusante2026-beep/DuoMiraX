@@ -295,7 +295,6 @@ function createVillage(){
       for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)
         addStaticVoxel(cx+dx,baseY+3+layer,cz+dz,"wood");
     }
-    addStaticVoxel(cx,baseY,cz+3,"wood");
   });
   const cx=Math.floor(VILLAGE_CENTER.x),cz=Math.floor(VILLAGE_CENTER.z);
   for(let step=-12;step<=12;step++){
@@ -599,6 +598,9 @@ function placeTargetBlock(){
   if(isVoxelOccupied(x,y,z)){setPlayStatus("Esse espaço já está ocupado.");return;}
   if(localPlayer&&Math.abs(x+0.5-localPlayer.x)<0.75&&Math.abs(z+0.5-localPlayer.z)<0.75&&y<localPlayer.y+PLAYER_HEIGHT&&y+1>localPlayer.y){
     setPlayStatus("Não dá para colocar um bloco dentro de você.");return;
+  }
+  if(!soloMode&&remoteTarget&&Math.abs(x+0.5-remoteTarget.x)<0.75&&Math.abs(z+0.5-remoteTarget.z)<0.75&&y<remoteTarget.y+PLAYER_HEIGHT&&y+1>remoteTarget.y){
+    setPlayStatus("Não dá para colocar um bloco dentro do outro jogador.");return;
   }
   if((inventory[type]||0)<1){setPlayStatus("Você não tem "+ITEM_INFO[type].name+".");return;}
   inventory[type]--;setBlockEdit(key,type);renderHotbar();renderCrafting();
