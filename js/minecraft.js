@@ -380,6 +380,7 @@ function createMobs() {
   const random = seededRandom(481516);
   const addMob = (kind, x, z, phase, radius, speed) => {
     const model = makeMob(kind);
+    model.group.position.set(x,getGroundHeight(x,z),z);
     scene.add(model.group);
     mobs.push({ kind, group: model.group, legs: model.legs, x, z, phase, radius, speed, lastX: x, lastZ: z });
   };
@@ -418,7 +419,7 @@ function updateMobs(seconds) {
     const z = mob.z + Math.sin(angle * 0.83) * mob.radius;
     const dx = x - mob.lastX;
     const dz = z - mob.lastZ;
-    mob.group.position.set(x, getGroundHeight(x, z), z);
+    mob.group.position.set(x, getGroundHeight(x,z,mob.group.position.y), z);
     if (Math.hypot(dx, dz) > 0.0005) mob.group.rotation.y = Math.atan2(dx, dz);
     const walking = Math.sin(angle * 5) * 0.32;
     mob.legs.forEach((leg, index) => { leg.rotation.x = index % 2 ? walking : -walking; });
@@ -485,9 +486,10 @@ function setupWorld() {
   resizeRenderer();
 }
 
-function getGroundHeight(x,z){
+function getGroundHeight(x,z,referenceY=null){
   const gx=Math.floor(x),gz=Math.floor(z),estimate=Math.floor(terrainHeight(x,z));
-  for(let y=estimate+8;y>=estimate-8;y--)if(isVoxelOccupied(gx,y,gz))return y+1;
+  const startY=Number.isFinite(referenceY)?Math.floor(referenceY-0.95):estimate+8;
+  for(let y=startY;y>=estimate-10;y--)if(isVoxelOccupied(gx,y,gz))return y+1;
   return terrainHeight(x,z);
 }
 function isVoxelOccupied(x,y,z){
@@ -773,21 +775,22 @@ function movePlayer(dt) {
   localPlayer.x = Math.max(-WORLD_LIMIT + 1, Math.min(WORLD_LIMIT - 1, localPlayer.x));
   localPlayer.z = Math.max(-WORLD_LIMIT + 1, Math.min(WORLD_LIMIT - 1, localPlayer.z));
 
-  // Colisão simples com troncos: o jogador pode contornar as árvores, sem atravessá-las.
-  for (const tree of treeColliders) {
-    if(tree.active===false)continue;
-    const dx = localPlayer.x - tree.x;
-    const dz = localPlayer.z - tree.z;
-    const distance = Math.hypot(dx, dz);
-    const minimum = tree.radius + 0.38;
-    if (distance < minimum) {
-      const safeDistance = Math.max(distance, 0.001);
-      localPlayer.x = tree.x + (dx / safeDistance) * minimum;
-      localPlayer.z = tree.z + (dz / safeDistance) * minimum;
+  // Colisão por células: qualquer bloco inteiro impede a passagem; ao quebrá-lo, o caminho abre.
+  const blockedAt=(px,pz)=>{
+    const feetY=Math.floor(localPlayer.y+0.12);
+    const headY=Math.floor(localPlayer.y+PLAYER_HEIGHT-0.12);
+    for(const ox of [-0.28,0.28])for(const oz of [-0.28,0.28]){
+      const bx=Math.floor(px+ox),bz=Math.floor(pz+oz);
+      if(isVoxelOccupied(bx,feetY,bz)||isVoxelOccupied(bx,headY,bz))return true;
     }
-  }
+    return false;
+  };
+  const targetX=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,localPlayer.x));
+  const targetZ=Math.max(-WORLD_LIMIT+1,Math.min(WORLD_LIMIT-1,localPlayer.z));
+  if(!blockedAt(targetX,localPlayer.z))localPlayer.x=targetX;
+  if(!blockedAt(localPlayer.x,targetZ))localPlayer.z=targetZ;
 
-  const groundY = getGroundHeight(localPlayer.x, localPlayer.z);
+  const groundY = getGroundHeight(localPlayer.x, localPlayer.z,localPlayer.y);
   if (input.jump && localPlayer.grounded) {
     localPlayer.vy = JUMP_SPEED;
     localPlayer.grounded = false;
