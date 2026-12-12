@@ -5,7 +5,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const ROOM_PATH = "rooms/";
-const WORLD_LIMIT = 46;
+const WORLD_LIMIT = 128;
 const PLAYER_HEIGHT = 1.8;
 const EYE_HEIGHT = 1.62;
 const WALK_SPEED = 5.2;
@@ -14,6 +14,9 @@ const JUMP_SPEED = 8.4;
 const GRAVITY = 23;
 const MAX_HEALTH = 20;
 const MAX_HUNGER = 20;
+const VILLAGE_CENTER = { x: 78, z: -72 };
+const CAVES = [{ x: -68, z: -48 }, { x: 82, z: 72 }];
+const RIVER_WIDTH = 4.6;
 
 let THREE = null;
 let roomCode = "";
@@ -99,16 +102,41 @@ async function loadThree() {
 }
 
 // Altura determinística: os dois aparelhos calculam a mesma superfície sem enviar o mapa inteiro.
-function terrainHeight(x, z) {
+function baseTerrainHeight(x, z) {
   return 2.6
     + 1.65 * Math.sin(x * 0.075) * Math.cos(z * 0.08)
     + 0.55 * Math.sin((x + z) * 0.14)
     + 0.28 * Math.cos((x - z) * 0.18);
 }
+function smooth01(value) {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+}
+function riverCenterX(z) {
+  return 36 + Math.sin(z * 0.025) * 20 + Math.sin(z * 0.065) * 6;
+}
+function caveInfluence(x, z, cave) {
+  const nx = Math.abs(x - cave.x) / 4.8;
+  const nz = Math.abs(z - cave.z) / 14.5;
+  if (nx >= 1 || nz >= 1) return 0;
+  return (1 - smooth01(nx)) * (1 - smooth01(nz));
+}
+function terrainHeight(x, z) {
+  let height = baseTerrainHeight(x, z);
+  const riverDistance = Math.abs(x - riverCenterX(z));
+  if (riverDistance < 5.8) {
+    height -= 1.65 * (1 - smooth01(riverDistance / 5.8));
+  }
+  for (const cave of CAVES) {
+    const influence = caveInfluence(x, z, cave);
+    if (influence > 0) height -= 4.5 * influence;
+  }
+  return height;
+}
 
 function createTerrain() {
   const size = WORLD_LIMIT * 2;
-  const segments = 96;
+  const segments = 192;
   const positions = [];
   const colors = [];
   const indices = [];
@@ -155,10 +183,10 @@ function createTerrain() {
   scene.add(terrain);
 
   const soil = new THREE.Mesh(
-    new THREE.BoxGeometry(size, 6, size),
+    new THREE.BoxGeometry(size, 20, size),
     new THREE.MeshStandardMaterial({ color: 0x79502e, roughness: 1 })
   );
-  soil.position.y = -3.1;
+  soil.position.y = -15;
   soil.receiveShadow = true;
   scene.add(soil);
 }
@@ -176,12 +204,14 @@ function createTrees() {
   const trees = [];
   treeColliders = [];
 
-  for (let attempt = 0; attempt < 900 && trees.length < 58; attempt++) {
-    const x = -WORLD_LIMIT + 4 + random() * (WORLD_LIMIT * 2 - 8);
-    const z = -WORLD_LIMIT + 4 + random() * (WORLD_LIMIT * 2 - 8);
-    // Mantém a área de nascimento livre para os jogadores se encontrarem.
-    if (Math.hypot(x + 4, z - 2) < 11 || Math.hypot(x - 4, z - 2) < 11) continue;
-    if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 4.6)) continue;
+  for (let attempt = 0; attempt < 5200 && trees.length < 260; attempt++) {
+    const x = -WORLD_LIMIT + 5 + random() * (WORLD_LIMIT * 2 - 10);
+    const z = -WORLD_LIMIT + 5 + random() * (WORLD_LIMIT * 2 - 10);
+    if (Math.hypot(x + 4, z - 2) < 13 || Math.hypot(x - 4, z - 2) < 13) continue;
+    if (Math.hypot(x - VILLAGE_CENTER.x, z - VILLAGE_CENTER.z) < 28) continue;
+    if (Math.abs(x - riverCenterX(z)) < 9) continue;
+    if (CAVES.some((cave) => caveInfluence(x, z, cave) > 0.02)) continue;
+    if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 4.8)) continue;
     const scale = 0.86 + random() * 0.28;
     const tree = { x, z, y: terrainHeight(x, z), scale, rotation: random() * Math.PI * 2 };
     trees.push(tree);
@@ -215,6 +245,263 @@ function createTrees() {
   addLayer(new THREE.BoxGeometry(1.5, 1.25, 1.5), leavesC, 5.3);
 }
 
+
+function createRiver() {
+  const positions = [];
+  const indices = [];
+  const segments = 240;
+  const halfWidth = RIVER_WIDTH / 2;
+
+  for (let i = 0; i <= segments; i++) {
+    const z = -WORLD_LIMIT + (WORLD_LIMIT * 2 * i) / segments;
+    const centerX = riverCenterX(z);
+    const waterY = baseTerrainHeight(centerX, z) - 1.12;
+    positions.push(centerX - halfWidth, waterY, z, centerX + halfWidth, waterY, z);
+    if (i < segments) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const water = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    color: 0x258fc4,
+    transparent: true,
+    opacity: 0.82,
+    roughness: 0.2,
+    metalness: 0.05,
+    side: THREE.DoubleSide
+  }));
+  water.receiveShadow = true;
+  scene.add(water);
+}
+
+function addWorldBox(parent, geometry, material, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function createCaves() {
+  const rock = new THREE.MeshStandardMaterial({ color: 0x55545a, roughness: 1 });
+  const darkRock = new THREE.MeshStandardMaterial({ color: 0x20232a, roughness: 1 });
+  const caveRim = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1 });
+
+  CAVES.forEach((cave, index) => {
+    const base = baseTerrainHeight(cave.x, cave.z);
+    const floorY = base - 4.5;
+    const length = 27;
+    const roofY = base + 0.42;
+    const caveGroup = new THREE.Group();
+    caveGroup.position.set(cave.x, 0, cave.z);
+
+    addWorldBox(caveGroup, new THREE.BoxGeometry(0.9, 5.0, length), rock, -4.25, base - 2.05, 0);
+    addWorldBox(caveGroup, new THREE.BoxGeometry(0.9, 5.0, length), rock, 4.25, base - 2.05, 0);
+    addWorldBox(caveGroup, new THREE.BoxGeometry(8.9, 1.0, length), darkRock, 0, roofY, 0);
+    addWorldBox(caveGroup, new THREE.BoxGeometry(8.6, 5.0, 0.8), darkRock, 0, base - 2.05, 13.1);
+
+    const mouth = addWorldBox(
+      caveGroup,
+      new THREE.PlaneGeometry(7.1, 4.6),
+      new THREE.MeshBasicMaterial({ color: 0x090c12, side: THREE.DoubleSide }),
+      0, base - 2.25, -13.48
+    );
+    mouth.rotation.y = Math.PI;
+    addWorldBox(caveGroup, new THREE.BoxGeometry(1.2, 5.2, 2.0), caveRim, -4.55, base - 1.9, -12.4);
+    addWorldBox(caveGroup, new THREE.BoxGeometry(1.2, 5.2, 2.0), caveRim, 4.55, base - 1.9, -12.4);
+
+    // Rochas irregulares marcam a entrada sem bloquear o caminho central.
+    for (let side = -1; side <= 1; side += 2) {
+      const boulder = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.45 + index * 0.12, 0),
+        caveRim
+      );
+      boulder.position.set(side * 4.2, base - 0.15, -11.7);
+      boulder.rotation.set(0.3, side * 0.4, 0.2);
+      boulder.castShadow = true;
+      caveGroup.add(boulder);
+    }
+    scene.add(caveGroup);
+    // A passagem rebaixada é calculada por terrainHeight e pode ser percorrida.
+    void floorY;
+  });
+}
+
+function createVillage() {
+  const wall = new THREE.MeshStandardMaterial({ color: 0xc4a477, roughness: 1 });
+  const roof = new THREE.MeshStandardMaterial({ color: 0x79452f, roughness: 1 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x654128, roughness: 1 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x72c7d8, roughness: 0.35 });
+  const houses = [
+    { x: -10, z: -8, tint: 0xc4a477 },
+    { x: 9, z: -10, tint: 0xd0b486 },
+    { x: -11, z: 9, tint: 0xbda078 },
+    { x: 10, z: 10, tint: 0xd7bd91 },
+    { x: 0, z: 1, tint: 0xc7a77c }
+  ];
+  houses.forEach((house, index) => {
+    const x = VILLAGE_CENTER.x + house.x;
+    const z = VILLAGE_CENTER.z + house.z;
+    const group = new THREE.Group();
+    group.position.set(x, terrainHeight(x, z), z);
+    group.rotation.y = index * 0.27;
+    const walls = new THREE.MeshStandardMaterial({ color: house.tint, roughness: 1 });
+    addWorldBox(group, new THREE.BoxGeometry(5.8, 3.4, 5.4), walls, 0, 1.7, 0);
+    addWorldBox(group, new THREE.ConeGeometry(4.35, 2.8, 4), roof, 0, 4.65, 0).rotation.y = Math.PI / 4;
+    addWorldBox(group, new THREE.BoxGeometry(1.15, 2.2, 0.14), wood, 0, 1.1, 2.76);
+    addWorldBox(group, new THREE.BoxGeometry(1.0, 0.9, 0.12), glass, -1.85, 2.05, 2.76);
+    addWorldBox(group, new THREE.BoxGeometry(1.0, 0.9, 0.12), glass, 1.85, 2.05, 2.76);
+    scene.add(group);
+    treeColliders.push({ x, z, radius: 3.8 });
+  });
+
+  const road = new THREE.MeshStandardMaterial({ color: 0x9a865e, roughness: 1 });
+  const centerX = VILLAGE_CENTER.x;
+  const centerZ = VILLAGE_CENTER.z;
+  addWorldBox(scene, new THREE.BoxGeometry(3.8, 0.18, 25), road, centerX, terrainHeight(centerX, centerZ) + 0.04, centerZ);
+  addWorldBox(scene, new THREE.BoxGeometry(24, 0.18, 3.5), road, centerX, terrainHeight(centerX, centerZ) + 0.05, centerZ);
+
+  const crop = new THREE.MeshStandardMaterial({ color: 0x9da83d, roughness: 1 });
+  const soil = new THREE.MeshStandardMaterial({ color: 0x795437, roughness: 1 });
+  const farm = new THREE.Group();
+  farm.position.set(centerX + 19, terrainHeight(centerX + 19, centerZ + 3), centerZ + 3);
+  addWorldBox(farm, new THREE.BoxGeometry(11, 0.18, 9), soil, 0, 0.05, 0);
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      addWorldBox(farm, new THREE.BoxGeometry(0.35, 0.9, 0.35), crop, -4 + col * 1.8, 0.55, -3 + row * 1.8);
+    }
+  }
+  scene.add(farm);
+}
+
+function makeMob(kind) {
+  const group = new THREE.Group();
+  const legs = [];
+  const box = (material, width, height, depth, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  const dark = new THREE.MeshStandardMaterial({ color: 0x443b36, roughness: 1 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc99069, roughness: 1 });
+  let bodyMaterial;
+  let headMaterial;
+
+  if (kind === "pig") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe58c9c, roughness: 1 });
+    headMaterial = bodyMaterial;
+  } else if (kind === "sheep") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe5e0ce, roughness: 1 });
+    headMaterial = new THREE.MeshStandardMaterial({ color: 0x55515a, roughness: 1 });
+  } else if (kind === "zombie") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x397b55, roughness: 1 });
+    headMaterial = bodyMaterial;
+  } else if (kind === "villager") {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x80634b, roughness: 1 });
+    headMaterial = skin;
+  } else {
+    bodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe0ddd3, roughness: 1 });
+    headMaterial = new THREE.MeshStandardMaterial({ color: 0x78543b, roughness: 1 });
+  }
+
+  if (kind === "zombie" || kind === "villager") {
+    box(bodyMaterial, 0.72, 0.95, 0.38, 0, 1.05, 0);
+    box(headMaterial, 0.62, 0.62, 0.62, 0, 1.85, 0);
+    box(dark, 0.12, 0.08, 0.08, -0.14, 1.9, 0.32);
+    box(dark, 0.12, 0.08, 0.08, 0.14, 1.9, 0.32);
+    for (const side of [-1, 1]) {
+      const leg = box(dark, 0.25, 0.62, 0.28, side * 0.19, 0.31, 0);
+      legs.push(leg);
+    }
+  } else {
+    box(bodyMaterial, 0.95, 0.72, 1.35, 0, 0.92, 0);
+    box(headMaterial, 0.62, 0.65, 0.62, 0, 1.25, 0.82);
+    if (kind === "cow") {
+      box(dark, 0.28, 0.18, 0.1, -0.22, 1.67, 0.8);
+      box(dark, 0.28, 0.18, 0.1, 0.22, 1.67, 0.8);
+    }
+    if (kind === "pig") {
+      box(new THREE.MeshStandardMaterial({ color: 0xc76d80, roughness: 1 }), 0.35, 0.25, 0.12, 0, 1.17, 1.15);
+    }
+    if (kind === "sheep") {
+      for (const offset of [-0.42, 0, 0.42]) {
+        box(new THREE.MeshStandardMaterial({ color: 0xf3eee1, roughness: 1 }), 0.45, 0.48, 0.48, offset, 1.15, -0.1);
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (const front of [-1, 1]) {
+        const leg = box(dark, 0.2, 0.58, 0.22, side * 0.3, 0.29, front * 0.43);
+        legs.push(leg);
+      }
+    }
+  }
+  return { group, legs };
+}
+
+const mobs = [];
+function createMobs() {
+  mobs.length = 0;
+  const random = seededRandom(481516);
+  const addMob = (kind, x, z, phase, radius, speed) => {
+    const model = makeMob(kind);
+    scene.add(model.group);
+    mobs.push({ kind, group: model.group, legs: model.legs, x, z, phase, radius, speed, lastX: x, lastZ: z });
+  };
+
+  const nearby = [
+    ["cow", 14, -17], ["pig", -17, -22], ["sheep", 14, 23], ["cow", -24, 18]
+  ];
+  nearby.forEach((entry, index) => addMob(entry[0], entry[1], entry[2], index * 1.7, 2.4 + index, 0.38));
+
+  const wildKinds = ["cow", "pig", "sheep", "cow", "pig", "sheep", "zombie", "zombie", "cow", "sheep"];
+  let added = 0;
+  for (let attempt = 0; attempt < 900 && added < wildKinds.length; attempt++) {
+    const x = -WORLD_LIMIT + 12 + random() * (WORLD_LIMIT * 2 - 24);
+    const z = -WORLD_LIMIT + 12 + random() * (WORLD_LIMIT * 2 - 24);
+    if (Math.hypot(x + 4, z - 2) < 24) continue;
+    if (Math.hypot(x - VILLAGE_CENTER.x, z - VILLAGE_CENTER.z) < 30) continue;
+    if (Math.abs(x - riverCenterX(z)) < 11) continue;
+    if (CAVES.some((cave) => caveInfluence(x, z, cave) > 0.05)) continue;
+    addMob(wildKinds[added], x, z, random() * Math.PI * 2, 2.5 + random() * 3.5, 0.22 + random() * 0.2);
+    added++;
+  }
+
+  const villagers = [
+    [VILLAGE_CENTER.x - 5, VILLAGE_CENTER.z - 1],
+    [VILLAGE_CENTER.x + 5, VILLAGE_CENTER.z + 2],
+    [VILLAGE_CENTER.x - 2, VILLAGE_CENTER.z + 7],
+    [VILLAGE_CENTER.x + 2, VILLAGE_CENTER.z - 8]
+  ];
+  villagers.forEach((point, index) => addMob("villager", point[0], point[1], index * 1.4, 2.1, 0.24));
+}
+
+function updateMobs(seconds) {
+  for (const mob of mobs) {
+    const angle = seconds * mob.speed + mob.phase;
+    const x = mob.x + Math.cos(angle) * mob.radius;
+    const z = mob.z + Math.sin(angle * 0.83) * mob.radius;
+    const dx = x - mob.lastX;
+    const dz = z - mob.lastZ;
+    mob.group.position.set(x, terrainHeight(x, z), z);
+    if (Math.hypot(dx, dz) > 0.0005) mob.group.rotation.y = Math.atan2(dx, dz);
+    const walking = Math.sin(angle * 5) * 0.32;
+    mob.legs.forEach((leg, index) => { leg.rotation.x = index % 2 ? walking : -walking; });
+    mob.lastX = x;
+    mob.lastZ = z;
+  }
+}
+
 function makeAvatar(color) {
   const group = new THREE.Group();
   const bodyMaterial = new THREE.MeshStandardMaterial({ color: color, roughness: 0.9 });
@@ -238,9 +525,9 @@ function setupWorld() {
   canvasHost = host;
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87c9f0);
-  scene.fog = new THREE.Fog(0x87c9f0, 55, 125);
+  scene.fog = new THREE.Fog(0x87c9f0, 125, 300);
 
-  camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 180);
+  camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 360);
   camera.rotation.order = "YXZ";
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -256,7 +543,11 @@ function setupWorld() {
   scene.add(sun);
 
   createTerrain();
+  createRiver();
   createTrees();
+  createCaves();
+  createVillage();
+  createMobs();
 
   const sunDisc = new THREE.Mesh(
     new THREE.SphereGeometry(4, 20, 14),
@@ -484,6 +775,7 @@ function frame(now) {
   lastFrame = now;
   movePlayer(dt);
   updateRemoteAvatar(dt);
+  updateMobs(Date.now() / 1000);
   if (!soloMode && now - lastSync >= 120) {
     lastSync = now;
     publishPosition();
@@ -517,8 +809,8 @@ async function launchGame() {
     }
     showScreen("minecraftPlay");
     resizeRenderer();
-    $("minecraftGameTitle").textContent = soloMode ? "Mundo com relevos · Solo" : "Mundo com relevos · " + roomCode;
-    $("mcWorldLabel").textContent = soloMode ? "RELEVOS + ÁRVORES" : "ONLINE · RELEVOS + ÁRVORES";
+    $("minecraftGameTitle").textContent = soloMode ? "Mundo aberto · Solo" : "Mundo aberto · " + roomCode;
+    $("mcWorldLabel").textContent = soloMode ? "RIOS · CAVERNAS · VILAS · MOBS" : "ONLINE · MUNDO ABERTO";
     $("minecraftCoordinates").textContent = "X: 0 · Z: 0";
     setPlayStatus(soloMode
       ? "Mundo 3D local · WASD ou setas para andar · Espaço para pular · Shift para correr."
