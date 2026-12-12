@@ -52,6 +52,7 @@ let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
+let seenBlockEdits = new Map();
 let blockMaterials = {};
 let blockGeometry = null;
 let blockBuckets = new Map();
@@ -469,7 +470,7 @@ function setupWorld() {
   scene.add(sun);
 
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
-  placedBlockMeshes=new Map();worldEdits=new Map();createBlockMaterials();
+  placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
   createVoxelTerrain();createTrees();createRiver();createCaves();createVillage();
   flushVoxelWorld();createMobs();
 
@@ -488,7 +489,7 @@ function setupWorld() {
 
 function getGroundHeight(x,z,referenceY=null){
   const gx=Math.floor(x),gz=Math.floor(z),estimate=Math.floor(terrainHeight(x,z));
-  const startY=Number.isFinite(referenceY)?Math.floor(referenceY-0.95):estimate+8;
+  const startY=Math.max(estimate,Number.isFinite(referenceY)?Math.floor(referenceY-0.95):estimate+1);
   for(let y=startY;y>=estimate-10;y--)if(isVoxelSolid(gx,y,gz))return y+1;
   return terrainHeight(x,z);
 }
@@ -536,13 +537,18 @@ function attachBlockSync(){
   if(soloMode||!roomCode||stopBlocks)return;
   stopBlocks=onValue(blockEditsRef(),snapshot=>{
     Object.entries(snapshot.val()||{}).forEach(([key,type])=>{
-      if(typeof type==="string")applyBlockEdit(key,type);
+      if(typeof type==="string"&&seenBlockEdits.get(key)!==type){
+        seenBlockEdits.set(key,type);
+        applyBlockEdit(key,type);
+      }
     });
   },error=>setPlayStatus("Falha ao sincronizar blocos: "+error.message));
 }
 function setBlockEdit(key,type){
-  applyBlockEdit(key,type);
-  if(!soloMode&&roomCode)set(ref(db,ROOM_PATH+roomCode+"/blockEdits/"+key),type||"air")
+  const value=type||"air";
+  seenBlockEdits.set(key,value);
+  applyBlockEdit(key,value);
+  if(!soloMode&&roomCode)set(ref(db,ROOM_PATH+roomCode+"/blockEdits/"+key),value)
     .catch(()=>setPlayStatus("Não foi possível sincronizar a alteração do bloco."));
 }
 function addItem(type,count=1){
@@ -860,7 +866,7 @@ async function launchGame() {
     localPlayer = spawnLocalPlayer();
     remoteTarget = null;
     setupWorld();
-    localPlayer.y = getGroundHeight(localPlayer.x,localPlayer.z);
+    localPlayer.y = getGroundHeight(localPlayer.x,localPlayer.z,terrainHeight(localPlayer.x,localPlayer.z)+1);
     if (!soloMode) {
       const otherNumber = roomPlayer === 1 ? 2 : 1;
       stopRemote = onValue(positionRef(otherNumber), (snapshot) => {
@@ -929,7 +935,7 @@ function stopEngine() {
   canvasHost = null;
   syncBusy = false;
   blockMaterials={};blockGeometry=null;blockBuckets=new Map();blockRecordMap=new Map();
-  blockRaycastTargets=[];placedBlockMeshes=new Map();worldEdits=new Map();
+  blockRaycastTargets=[];placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();
   blockRaycaster=null;blockRayCenter=null;blockDummy=null;
 }
 function watchRoom() {
