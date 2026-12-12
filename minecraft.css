@@ -536,3 +536,7 @@ body.minecraft-active { overscroll-behavior: none; }
 }
 
 .mc-status-track.oxygen i{background:linear-gradient(90deg,#238bd0,#a9efff)}
+
+/* O canvas deve preencher o mundo mesmo em telas móveis estreitas. */
+.minecraft-world-frame{min-height:260px;background:linear-gradient(#87c9f0 0%,#b7d9eb 100%)}
+.minecraft-canvas-host,.minecraft-canvas-host canvas{display:block;min-width:100%;min-height:100%}

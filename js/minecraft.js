@@ -38,7 +38,7 @@ let remoteTarget = null;
 let remoteAvatar = null;
 let canvasHost = null;
 let yaw = 0;
-let pitch = 0;
+let pitch = -0.24;
 let lastFrame = 0;
 let lastSync = 0;
 let syncBusy = false;
@@ -270,6 +270,25 @@ function createTrees(){
     created++;
   }
 }
+
+function createSpawnLandmarkTree(){
+  // Uma árvore próxima do ponto inicial dá referência visual imediata ao jogador.
+  const bx=-4,bz=-9,baseY=Math.floor(terrainHeight(bx+0.5,bz+0.5))+1;
+  const collider={x:bx+0.5,z:bz+0.5,radius:0.72,active:true};
+  treeColliders.push(collider);
+  for(let h=0;h<4;h++){
+    const log=addStaticVoxel(bx,baseY+h,bz,"wood");
+    if(h===0)log.collider=collider;
+  }
+  for(let layer=0;layer<3;layer++){
+    const radius=layer===2?1:2;
+    for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+      if(layer===0&&Math.abs(dx)===2&&Math.abs(dz)===2)continue;
+      addStaticVoxel(bx+dx,baseY+3+layer,bz+dz,"leaves");
+    }
+  }
+}
+
 function riverWaterLevel(z){
   const center=Math.floor(riverCenterX(z+0.5));
   const sampleX=center+0.5,sampleZ=z+0.5;
@@ -722,7 +741,7 @@ function setupWorld() {
 
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
   placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
-  createVoxelTerrain();createTrees();createRiver();createCaves();createVillage();
+  createVoxelTerrain();createTrees();createSpawnLandmarkTree();createRiver();createCaves();createVillage();
   flushVoxelWorld();createMobs();createFish();
 
   const sunDisc = new THREE.Mesh(
