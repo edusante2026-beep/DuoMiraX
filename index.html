@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <title>DuoMiraX | Jogos multiplayer</title>
   <link rel="stylesheet" href="style.css?v=19">
-  <link rel="stylesheet" href="minecraft.css?v=3">
+  <link rel="stylesheet" href="minecraft.css?v=4">
 </head>
 <body>
   <div id="fullscreenGate">
@@ -369,6 +369,16 @@
           <button data-mc-craft="glass" type="button"><span>🪟</span><b>2 vidros</b><small>4 areias</small></button>
           <button data-mc-craft="brick" type="button"><span>🧱</span><b>4 tijolos</b><small>3 pedras</small></button>
           <button data-mc-craft="torch" type="button"><span>🔦</span><b>4 tochas</b><small>1 tábua + 1 carvão</small></button>
+          <section class="mc-fish-inventory" aria-label="Itens de peixe coletados">
+            <div class="mc-fish-inventory-title">PEIXES COLETADOS</div>
+            <div class="mc-fish-grid">
+              <div class="mc-fish-item" data-mc-fish-item="cod"><span>🐟</span><b>Bacalhau</b><strong data-mc-fish-count>0</strong></div>
+              <div class="mc-fish-item" data-mc-fish-item="salmon"><span>🍣</span><b>Salmão</b><strong data-mc-fish-count>0</strong></div>
+              <div class="mc-fish-item" data-mc-fish-item="clownfish"><span>🐠</span><b>Palhaço</b><strong data-mc-fish-count>0</strong></div>
+              <div class="mc-fish-item" data-mc-fish-item="blue_tang"><span>🐟</span><b>Peixe-azul</b><strong data-mc-fish-count>0</strong></div>
+              <div class="mc-fish-item" data-mc-fish-item="pufferfish"><span>🐡</span><b>Baiacu</b><strong data-mc-fish-count>0</strong></div>
+            </div>
+          </section>
         </div>
 
         <div id="mcHotbar" class="mc-hotbar" aria-label="Barra de itens">
@@ -399,7 +409,10 @@
               <button data-mc-action="jump" type="button">⤒ PULAR</button>
               <button data-mc-action="run" type="button">⚡ CORRER</button>
             </div>
-            <button id="mcCraftToggle" type="button">⚒ FABRICAR</button>
+            <div class="mc-action-row">
+              <button data-mc-action="fish" type="button">🐟 PESCAR</button>
+              <button id="mcCraftToggle" type="button">⚒ FABRICAR</button>
+            </div>
           </div>
         </div>
       </div>
@@ -539,6 +552,6 @@
   </main>
 
   <script type="module" src="js/app.js?v=16"></script>
-  <script type="module" src="js/minecraft.js?v=6"></script>
+  <script type="module" src="js/minecraft.js?v=7"></script>
 </body>
 </html>

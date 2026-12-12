@@ -1,6 +1,6 @@
 import { db } from "./firebase.js";
 import {
-  ref, get, set, update, onValue, onDisconnect, remove
+  ref, get, set, update, onValue, onDisconnect, remove, runTransaction
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +52,9 @@ let health = MAX_HEALTH;
 let hunger = MAX_HUNGER;
 let input = { forward:false,back:false,left:false,right:false,jump:false,run:false,joyX:0,joyY:0 };
 let stopBlocks = null;
+let stopFish = null;
+let fishEntities = [];
+let fishRaycastTargets = [];
 let seenBlockEdits = new Map();
 let blockMaterials = {};
 let blockGeometry = null;
@@ -65,15 +68,21 @@ let blockRayCenter = null;
 let blockDummy = null;
 let selectedSlot = 0;
 const HOTBAR_ITEMS = ["grass","dirt","stone","wood","sand","planks","brick","glass","torch"];
+const FISH_VARIANTS = ["cod","salmon","clownfish","blue_tang","pufferfish"];
 const ITEM_INFO = {
   grass:{name:"Grama",icon:"🟩"},dirt:{name:"Terra",icon:"🟫"},
   stone:{name:"Pedra",icon:"🪨"},wood:{name:"Madeira",icon:"🪵"},
   leaves:{name:"Folhas",icon:"🌿"},sand:{name:"Areia",icon:"🟨"},
   planks:{name:"Tábuas",icon:"🪚"},brick:{name:"Tijolos",icon:"🧱"},
   glass:{name:"Vidro",icon:"🪟"},torch:{name:"Tocha",icon:"🔦"},
-  coal:{name:"Carvão",icon:"⚫"}
+  coal:{name:"Carvão",icon:"⚫"},
+  cod:{name:"Bacalhau cru",icon:"🐟"},
+  salmon:{name:"Salmão cru",icon:"🍣"},
+  clownfish:{name:"Peixe-palhaço",icon:"🐠"},
+  blue_tang:{name:"Peixe-azul",icon:"🐟"},
+  pufferfish:{name:"Baiacu",icon:"🐡"}
 };
-let inventory = {grass:24,dirt:24,stone:20,wood:8,leaves:0,sand:12,planks:0,brick:0,glass:0,torch:0,coal:2};
+let inventory = {grass:24,dirt:24,stone:20,wood:8,leaves:0,sand:12,planks:0,brick:0,glass:0,torch:0,coal:2,cod:0,salmon:0,clownfish:0,blue_tang:0,pufferfish:0};
 
 function makeCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -258,15 +267,186 @@ function createTrees(){
     created++;
   }
 }
+function riverWaterLevel(z){
+  const center=Math.floor(riverCenterX(z+0.5));
+  const sampleX=center+0.5,sampleZ=z+0.5;
+  const floorY=Math.floor(terrainHeight(sampleX,sampleZ));
+  return Math.max(Math.floor(baseTerrainHeight(sampleX,sampleZ)-1.0),floorY+1);
+}
 function createRiver(){
   for(let z=-WORLD_LIMIT;z<WORLD_LIMIT;z++){
     const center=Math.floor(riverCenterX(z+0.5));
-    const sampleX=center+0.5,sampleZ=z+0.5;
-    const floorY=Math.floor(terrainHeight(sampleX,sampleZ));
-    const waterY=Math.max(Math.floor(baseTerrainHeight(sampleX,sampleZ)-1.0),floorY+1);
+    const waterY=riverWaterLevel(z);
     for(let dx=-2;dx<=2;dx++)addStaticVoxel(center+dx,waterY,z,"water");
   }
 }
+
+const FISH_CONFIG = {
+  cod:{body:0x9aadb3,belly:0xd9dfd6,fin:0x647d86,tail:0x7d929a},
+  salmon:{body:0xe58a70,belly:0xf4c5a9,fin:0xc76d5d,tail:0xb96357},
+  clownfish:{body:0xf18b32,belly:0xffe7cf,fin:0xe66c24,tail:0xffc04c},
+  blue_tang:{body:0x277ac5,belly:0x55b5de,fin:0x174c9a,tail:0xf2cf42},
+  pufferfish:{body:0xe9c34f,belly:0xf5e0a2,fin:0xb78c32,tail:0xf2d66d}
+};
+function makeFishModel(kind, fish){
+  const config=FISH_CONFIG[kind]||FISH_CONFIG.cod;
+  const group=new THREE.Group();
+  const fishMaterial=color=>new THREE.MeshStandardMaterial({color,roughness:0.82});
+  const bodyMat=fishMaterial(config.body);
+  const bellyMat=fishMaterial(config.belly);
+  const finMat=fishMaterial(config.fin);
+  const tailMat=fishMaterial(config.tail);
+  const darkMat=fishMaterial(0x202a30);
+  const whiteMat=fishMaterial(0xffffff);
+  const parts=[];
+  const add=(geometry,material,x,y,z)=>{
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(x,y,z);
+    mesh.castShadow=true;
+    mesh.userData.fishEntity=fish;
+    group.add(mesh);
+    parts.push(mesh);
+    return mesh;
+  };
+
+  let body;
+  if(kind==="pufferfish"){
+    body=add(new THREE.SphereGeometry(0.34,7,6),bodyMat,0,0,0);
+    for(let i=0;i<8;i++){
+      const angle=(i/8)*Math.PI*2;
+      const spike=add(new THREE.ConeGeometry(0.065,0.19,4),finMat,
+        Math.cos(angle)*0.32,Math.sin(angle)*0.24,0);
+      spike.rotation.z=angle;
+    }
+    add(new THREE.BoxGeometry(0.23,0.12,0.13),tailMat,-0.43,0,0);
+  }else{
+    body=add(new THREE.BoxGeometry(0.82,0.38,0.32),bodyMat,0,0,0);
+    add(new THREE.BoxGeometry(0.24,0.29,0.10),tailMat,-0.49,0,0);
+    add(new THREE.BoxGeometry(0.34,0.12,0.12),finMat,-0.02,0.23,0);
+    add(new THREE.BoxGeometry(0.30,0.08,0.18),finMat,0.02,-0.18,0.02);
+    add(new THREE.BoxGeometry(0.32,0.08,0.22),finMat,-0.05,-0.02,0.19);
+    add(new THREE.BoxGeometry(0.32,0.08,0.22),finMat,-0.05,-0.02,-0.19);
+    add(new THREE.BoxGeometry(0.46,0.09,0.27),bellyMat,0,-0.14,0);
+    if(kind==="clownfish"){
+      add(new THREE.BoxGeometry(0.09,0.34,0.34),whiteMat,-0.18,0,0);
+      add(new THREE.BoxGeometry(0.09,0.34,0.34),whiteMat,0.18,0,0);
+    }else if(kind==="blue_tang"){
+      add(new THREE.BoxGeometry(0.08,0.34,0.34),tailMat,-0.18,0,0);
+      add(new THREE.BoxGeometry(0.05,0.30,0.34),tailMat,0.27,0,0);
+    }
+  }
+
+  const eyeWhite=whiteMat;
+  const eyeBlack=darkMat;
+  for(const side of [-1,1]){
+    add(new THREE.SphereGeometry(0.065,6,6),eyeWhite,0.27,0.075,side*0.145);
+    add(new THREE.SphereGeometry(0.032,6,6),eyeBlack,0.30,0.075,side*0.177);
+  }
+  group.scale.setScalar(kind==="pufferfish"?0.9:1);
+  return {group,tail:group.children.find(mesh=>mesh.geometry?.type==="BoxGeometry"&&mesh.position.x<-.35)||null};
+}
+function createFish(){
+  fishEntities=[];
+  fishRaycastTargets=[];
+  const random=seededRandom(59017);
+  const count=35;
+  for(let index=0;index<count;index++){
+    const z=-WORLD_LIMIT+12+index*((WORLD_LIMIT*2-24)/(count-1));
+    const center=Math.floor(riverCenterX(z+0.5));
+    const kind=FISH_VARIANTS[index%FISH_VARIANTS.length];
+    const fish={
+      id:"river_fish_"+String(index).padStart(2,"0"),
+      kind,
+      item:kind,
+      baseX:center+0.5+(random()-0.5)*2.5,
+      baseZ:z,
+      baseY:riverWaterLevel(z)+0.5,
+      phase:random()*Math.PI*2,
+      speed:0.55+random()*0.55,
+      radius:0.8+random()*1.7,
+      direction:random()<0.5?-1:1,
+      lastZ:z,
+      caught:false,
+      group:null,
+      tail:null
+    };
+    const model=makeFishModel(kind,fish);
+    fish.group=model.group;
+    fish.tail=model.tail;
+    fish.group.position.set(fish.baseX,fish.baseY,fish.baseZ);
+    fish.group.rotation.y=fish.direction>0?-Math.PI/2:Math.PI/2;
+    scene.add(fish.group);
+    fishEntities.push(fish);
+    fishRaycastTargets.push(fish.group);
+  }
+}
+function removeFishEntity(id){
+  const fish=fishEntities.find(entry=>entry.id===id);
+  if(!fish||fish.caught)return;
+  fish.caught=true;
+  if(fish.group?.parent)scene.remove(fish.group);
+  fishRaycastTargets=fishRaycastTargets.filter(group=>group!==fish.group);
+}
+function updateFish(seconds){
+  for(const fish of fishEntities){
+    if(fish.caught||!fish.group)continue;
+    const angle=seconds*fish.speed+fish.phase;
+    const z=fish.baseZ+Math.sin(angle)*fish.radius;
+    const x=riverCenterX(z+0.5)+(fish.baseX-(Math.floor(riverCenterX(fish.baseZ+0.5))+0.5))+Math.sin(angle*0.7)*0.22;
+    fish.group.position.set(x,riverWaterLevel(z)+0.5+Math.sin(angle*1.8)*0.07,z);
+    const dz=z-fish.lastZ;
+    if(Math.abs(dz)>0.002)fish.group.rotation.y=dz*fish.direction>=0?-Math.PI/2:Math.PI/2;
+    if(fish.tail)fish.tail.rotation.y=Math.sin(angle*8)*0.38;
+    fish.lastZ=z;
+  }
+}
+function getTargetFish(){
+  if(!blockRaycaster||!camera||!fishRaycastTargets.length)return null;
+  blockRaycaster.setFromCamera(blockRayCenter,camera);
+  const hits=blockRaycaster.intersectObjects(fishRaycastTargets,true);
+  for(const hit of hits){
+    const fish=hit.object.userData.fishEntity;
+    if(fish&&!fish.caught)return fish;
+  }
+  return null;
+}
+function fishCaughtRef(){
+  return ref(db,ROOM_PATH+roomCode+"/fishCaught");
+}
+function attachFishSync(){
+  if(soloMode||!roomCode||stopFish)return;
+  stopFish=onValue(fishCaughtRef(),snapshot=>{
+    const caught=snapshot.val()||{};
+    Object.entries(caught).forEach(([id,value])=>{if(value)removeFishEntity(id);});
+  },error=>setPlayStatus("Falha ao sincronizar os peixes: "+error.message));
+}
+async function catchTargetFish(){
+  const fish=getTargetFish();
+  if(!fish){setPlayStatus("Mire em um peixe no rio e pressione PESCAR.");return;}
+  if(soloMode){
+    addItem(fish.item,1);
+    removeFishEntity(fish.id);
+    setPlayStatus("Você pescou: "+ITEM_INFO[fish.item].name+".");
+    return;
+  }
+  if(!roomCode){setPlayStatus("Entre em um mundo para pescar.");return;}
+  try{
+    const result=await runTransaction(ref(db,ROOM_PATH+roomCode+"/fishCaught/"+fish.id),current=>
+      current?undefined:{player:roomPlayer,caughtAt:Date.now()}
+    );
+    removeFishEntity(fish.id);
+    if(result.committed){
+      addItem(fish.item,1);
+      setPlayStatus("Você pescou: "+ITEM_INFO[fish.item].name+".");
+    }else{
+      setPlayStatus("Esse peixe já foi pescado pelo outro jogador.");
+    }
+  }catch(error){
+    setPlayStatus("Não foi possível pescar agora. Tente novamente.");
+    console.error("Falha ao registrar peixe:",error);
+  }
+}
+
 function createCaves(){
   CAVES.forEach(cave=>{
     const cx=Math.floor(cave.x),cz=Math.floor(cave.z),base=Math.floor(baseTerrainHeight(cave.x,cave.z));
@@ -473,7 +653,7 @@ function setupWorld() {
   blockBuckets=new Map();blockRecordMap=new Map();blockRaycastTargets=[];
   placedBlockMeshes=new Map();worldEdits=new Map();seenBlockEdits=new Map();createBlockMaterials();
   createVoxelTerrain();createTrees();createRiver();createCaves();createVillage();
-  flushVoxelWorld();createMobs();
+  flushVoxelWorld();createMobs();createFish();
 
   const sunDisc = new THREE.Mesh(
     new THREE.BoxGeometry(6, 6, 6),
@@ -556,6 +736,13 @@ function addItem(type,count=1){
   if(!ITEM_INFO[type])return;
   inventory[type]=(inventory[type]||0)+count;renderHotbar();renderCrafting();
 }
+function renderFishInventory(){
+  document.querySelectorAll("[data-mc-fish-item]").forEach(element=>{
+    const type=element.dataset.mcFishItem;
+    const count=element.querySelector("[data-mc-fish-count]");
+    if(count)count.textContent=String(inventory[type]||0);
+  });
+}
 function renderHotbar(){
   const hotbar=$("mcHotbar");if(!hotbar)return;
   hotbar.querySelectorAll("[data-mc-slot]").forEach(button=>{
@@ -627,6 +814,7 @@ function renderCrafting(){
     const recipe=RECIPES.find(entry=>entry.id===button.dataset.mcCraft);
     button.disabled=!recipe||!canCraft(recipe);
   });
+  renderFishInventory();
 }
 function toggleCrafting(){const panel=$("mcCraftPanel");if(panel)panel.classList.toggle("hidden");}
 function attachBlockControls(){
@@ -656,7 +844,7 @@ function setupControls() {
   keyboardHandler = event => {
     if(!gameActive)return;
     const key=event.key.toLowerCase();
-    if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","1","2","3","4","5","6","7","8","9","e"].includes(key))event.preventDefault();
+    if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","f","1","2","3","4","5","6","7","8","9","e"].includes(key))event.preventDefault();
     if(key==="w"||key==="arrowup")input.forward=true;
     if(key==="s"||key==="arrowdown")input.back=true;
     if(key==="a"||key==="arrowleft")input.left=true;
@@ -665,6 +853,7 @@ function setupControls() {
     if(key==="shift")input.run=true;
     if(/^[1-9]$/.test(key)){selectedSlot=Number(key)-1;renderHotbar();}
     if(key==="e"&&!event.repeat)toggleCrafting();
+    if(key==="f"&&!event.repeat)catchTargetFish();
   };
   keyupHandler = (event) => {
     const key = event.key.toLowerCase();
@@ -703,6 +892,7 @@ function setupControls() {
       if(action==="jump"||action==="run")input[action]=true;
       else if(action==="break")breakTargetBlock();
       else if(action==="place")placeTargetBlock();
+      else if(action==="fish")catchTargetFish();
     };
     const end=event=>{if(event)event.preventDefault();button.classList.remove("pressed");if(action==="run")input.run=false;};
     button.addEventListener("pointerdown",start);button.addEventListener("pointerup",end);
@@ -721,6 +911,7 @@ function setupControls() {
     if(!gameActive||document.pointerLockElement!==canvas)return;
     if(event.button===0)breakTargetBlock();
     if(event.button===2)placeTargetBlock();
+    if(event.button===1)catchTargetFish();
   });
   canvas.addEventListener("auxclick",event=>event.preventDefault());
   canvas.addEventListener("pointermove", (event) => {
@@ -849,6 +1040,7 @@ function frame(now) {
   movePlayer(dt);
   updateRemoteAvatar(dt);
   updateMobs(Date.now() / 1000);
+  updateFish(Date.now() / 1000);
   if (!soloMode && now - lastSync >= 120) {
     lastSync = now;
     publishPosition();
@@ -882,6 +1074,7 @@ async function launchGame() {
       });
     }
     attachBlockSync();
+  attachFishSync();
     showScreen("minecraftPlay");
     resizeRenderer();
     $("minecraftGameTitle").textContent = soloMode ? "Mundo aberto · Solo" : "Mundo aberto · " + roomCode;
@@ -915,6 +1108,9 @@ function stopEngine() {
   stopRemote = null;
   if(stopBlocks)stopBlocks();
   stopBlocks=null;
+  if(stopFish)stopFish();
+  stopFish=null;
+  fishEntities=[];fishRaycastTargets=[];
   detachControls();
   clearInput();
   if (scene) {

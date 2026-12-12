@@ -477,3 +477,60 @@ body.minecraft-active { overscroll-behavior: none; }
   .mc-craft-panel { top: 70px; right: 7px; }
   .mc-hud { z-index: 4; }
 }
+
+/* Peixes do rio: espécies, ação de captura e inventário individual. */
+.mc-action-pad button[data-mc-action="fish"] {
+  min-width: 76px;
+  border-color: #65b8d2;
+  background: linear-gradient(145deg, #256d83, #174653);
+}
+.mc-fish-inventory {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff2b;
+}
+.mc-fish-inventory-title {
+  color: #b9e7f0;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: 1px;
+}
+.mc-fish-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.mc-fish-item {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 3px;
+  border: 1px solid #ffffff28;
+  border-radius: 7px;
+  background: #21343d;
+  color: #fff;
+  text-align: center;
+}
+.mc-fish-item span { font-size: 19px; line-height: 1.1; }
+.mc-fish-item b {
+  max-width: 100%;
+  overflow: hidden;
+  color: #d6e7e9;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-fish-item strong {
+  color: #aee2bd;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .mc-action-pad button[data-mc-action="fish"] { min-width: 64px; }
+  .mc-fish-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mc-fish-item { padding: 5px 2px; }
+}
