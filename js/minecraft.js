@@ -380,7 +380,7 @@ function createMobs() {
   const random = seededRandom(481516);
   const addMob = (kind, x, z, phase, radius, speed) => {
     const model = makeMob(kind);
-    model.group.position.set(x,getGroundHeight(x,z),z);
+    model.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
     scene.add(model.group);
     mobs.push({ kind, group: model.group, legs: model.legs, x, z, phase, radius, speed, lastX: x, lastZ: z });
   };
@@ -419,7 +419,7 @@ function updateMobs(seconds) {
     const z = mob.z + Math.sin(angle * 0.83) * mob.radius;
     const dx = x - mob.lastX;
     const dz = z - mob.lastZ;
-    mob.group.position.set(x, getGroundHeight(x,z,mob.group.position.y), z);
+    mob.group.position.set(x,getGroundHeight(x,z,terrainHeight(x,z)+1),z);
     if (Math.hypot(dx, dz) > 0.0005) mob.group.rotation.y = Math.atan2(dx, dz);
     const walking = Math.sin(angle * 5) * 0.32;
     mob.legs.forEach((leg, index) => { leg.rotation.x = index % 2 ? walking : -walking; });
@@ -489,14 +489,19 @@ function setupWorld() {
 function getGroundHeight(x,z,referenceY=null){
   const gx=Math.floor(x),gz=Math.floor(z),estimate=Math.floor(terrainHeight(x,z));
   const startY=Number.isFinite(referenceY)?Math.floor(referenceY-0.95):estimate+8;
-  for(let y=startY;y>=estimate-10;y--)if(isVoxelOccupied(gx,y,gz))return y+1;
+  for(let y=startY;y>=estimate-10;y--)if(isVoxelSolid(gx,y,gz))return y+1;
   return terrainHeight(x,z);
 }
-function isVoxelOccupied(x,y,z){
+function getVoxelTypeAt(x,y,z){
   const key=voxelKey(x,y,z);
-  if(worldEdits.has(key))return worldEdits.get(key)!=="air";
+  if(worldEdits.has(key))return worldEdits.get(key)==="air"?null:worldEdits.get(key);
   const record=blockRecordMap.get(key);
-  return Boolean(record&&!record.removed);
+  return record&&!record.removed?record.type:null;
+}
+function isVoxelOccupied(x,y,z){return Boolean(getVoxelTypeAt(x,y,z));}
+function isVoxelSolid(x,y,z){
+  const type=getVoxelTypeAt(x,y,z);
+  return Boolean(type&&type!=="water");
 }
 function hideStaticVoxel(record){
   if(!record||record.removed)return;
@@ -778,7 +783,7 @@ function movePlayer(dt) {
     const headY=Math.floor(localPlayer.y+PLAYER_HEIGHT-0.12);
     for(const ox of [-0.28,0.28])for(const oz of [-0.28,0.28]){
       const bx=Math.floor(px+ox),bz=Math.floor(pz+oz);
-      if(isVoxelOccupied(bx,feetY,bz)||isVoxelOccupied(bx,headY,bz))return true;
+      if(isVoxelSolid(bx,feetY,bz)||isVoxelSolid(bx,headY,bz))return true;
     }
     return false;
   };
