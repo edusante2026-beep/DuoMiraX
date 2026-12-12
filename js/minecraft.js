@@ -62,6 +62,8 @@ let stopFish = null;
 let fishEntities = [];
 let fishAngry = false;
 let lastFishBiteAt = 0;
+let deathReason = "";
+let deathScreenOpen = false;
 let fishRaycastTargets = [];
 let seenBlockEdits = new Map();
 let blockMaterials = {};
@@ -117,6 +119,68 @@ function showScreen(id) {
 function setHomeStatus(message) { $("minecraftStatus").textContent = message || ""; }
 function setRoomStatus(message) { $("minecraftRoomStatus").textContent = message || ""; }
 function setPlayStatus(message) { $("minecraftPlayStatus").textContent = message || ""; }
+function showDeathScreen(reason) {
+  if (deathScreenOpen) return;
+  deathReason = reason || "Você morreu.";
+  deathScreenOpen = true;
+  gameActive = false;
+  if (gameLoop) cancelAnimationFrame(gameLoop);
+  gameLoop = 0;
+  clearInput();
+  const title = $("mcDeathTitle");
+  const overlay = $("mcDeathOverlay");
+  if (title) title.textContent = deathReason;
+  if (overlay) overlay.classList.remove("hidden");
+}
+function applyDamage(amount, cause) {
+  if (deathScreenOpen || health <= 0) return;
+  health = Math.max(0, health - amount);
+  updateStatusHud();
+  if (health <= 0) {
+    const messages = {
+      fish: "Você morreu por peixe.",
+      drowning: "Você morreu afogado.",
+      zombie: "Você morreu para um zumbi.",
+      hunger: "Você morreu de fome."
+    };
+    showDeathScreen(messages[cause] || "Você morreu.");
+  }
+}
+function respawnMinecraft() {
+  if (!deathScreenOpen) return;
+  health = MAX_HEALTH;
+  hunger = MAX_HUNGER;
+  oxygen = 10;
+  hungerClock = 0;
+  oxygenClock = 0;
+  damageClock = 0;
+  bubbleClock = 0;
+  lastFishBiteAt = 0;
+  bubbles.forEach(b => {
+    if (scene && b.mesh) scene.remove(b.mesh);
+    b.mesh?.geometry?.dispose();
+    b.mesh?.material?.dispose();
+  });
+  bubbles = [];
+  localPlayer = spawnLocalPlayer();
+  localPlayer.y = getGroundHeight(localPlayer.x, localPlayer.z, terrainHeight(localPlayer.x, localPlayer.z) + 1);
+  deathScreenOpen = false;
+  deathReason = "";
+  $("mcDeathOverlay")?.classList.add("hidden");
+  setPlayStatus("Você renasceu. Continue explorando!");
+  updateStatusHud();
+  gameActive = true;
+  lastFrame = 0;
+  gameLoop = requestAnimationFrame(frame);
+}
+function returnToMinecraftStart() {
+  deathScreenOpen = false;
+  deathReason = "";
+  $("mcDeathOverlay")?.classList.add("hidden");
+  stopAll();
+  soloMode = false;
+  showScreen("mainMenu");
+}
 
 function updateStatusHud() {
   $("mcHealthFill").style.width = (health / MAX_HEALTH * 100) + "%";
@@ -504,9 +568,8 @@ function updateFish(seconds,dt=0.016){
       if(fish.tail)fish.tail.rotation.y=Math.sin(seconds*13+fish.phase)*0.48;
       if(distance<1.15&&seconds-lastFishBiteAt>=1.2){
         lastFishBiteAt=seconds;
-        health=Math.max(0,health-1);
-        updateStatusHud();
-        setPlayStatus("Os peixes estão mordendo você! - Meio coração.");
+        applyDamage(1, "fish");
+        if (health > 0) setPlayStatus("Os peixes estão mordendo você! - Meio coração.");
       }
       continue;
     }
@@ -777,8 +840,8 @@ function updateMobs(seconds,dt) {
       if(distance<1.55){
         mob.attackClock=(mob.attackClock||0)+dt;
         if(mob.attackClock>=1.6){
-          mob.attackClock=0;health=Math.max(0,health-1);updateStatusHud();
-          setPlayStatus("Um zumbi acertou você! Afaste-se!");
+          mob.attackClock=0;applyDamage(1, "zombie");
+          if (health > 0) setPlayStatus("Um zumbi acertou você! Afaste-se!");
         }
       }else mob.attackClock=0;
     } else {
@@ -1455,13 +1518,51 @@ function updateDayNight(seconds){
   if(isNight&&!nightIsActive)spawnNightZombies();
   else if(!isNight&&nightIsActive)removeNightZombies();
 }
-function updateSurvival(dt){hungerClock+=dt;if(hungerClock>=28){hungerClock=0;hunger=Math.max(0,hunger-1);updateStatusHud();}if(hunger===0){damageClock+=dt;if(damageClock>=3){damageClock=0;health=Math.max(0,health-1);updateStatusHud();setPlayStatus("A fome está causando dano!");}}else damageClock=0;if(isUnderwater()){oxygen=Math.max(0,oxygen-dt);bubbleClock+=dt;if(bubbleClock>=0.22){bubbleClock=0;const geo=new THREE.SphereGeometry(0.045,6,5),mat=new THREE.MeshBasicMaterial({color:0xc8f3ff,transparent:true,opacity:0.78}),bubble=new THREE.Mesh(geo,mat);bubble.position.set(localPlayer.x+(Math.random()-0.5)*0.55,camera.position.y-0.25,localPlayer.z+(Math.random()-0.5)*0.55);scene.add(bubble);bubbles.push({mesh:bubble,life:1.15});}for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.life-=dt;b.mesh.position.y+=dt*0.7;if(b.life<=0){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();bubbles.splice(i,1);}}if(oxygen===0){oxygenClock+=dt;if(oxygenClock>=1.5){oxygenClock=0;health=Math.max(0,health-2);updateStatusHud();setPlayStatus("Você ficou sem ar!");}}}else{oxygen=Math.min(10,oxygen+dt*2);oxygenClock=0;for(const b of bubbles){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();}bubbles=[];}}
+function updateSurvival(dt){
+  hungerClock+=dt;
+  if(hungerClock>=28){hungerClock=0;hunger=Math.max(0,hunger-1);updateStatusHud();}
+  if(hunger===0){
+    damageClock+=dt;
+    if(damageClock>=3){
+      damageClock=0;
+      applyDamage(1,"hunger");
+      if(health>0)setPlayStatus("A fome está causando dano!");
+    }
+  }else damageClock=0;
+  if(isUnderwater()){
+    oxygen=Math.max(0,oxygen-dt);
+    bubbleClock+=dt;
+    if(bubbleClock>=0.22){
+      bubbleClock=0;
+      const geo=new THREE.SphereGeometry(0.045,6,5),mat=new THREE.MeshBasicMaterial({color:0xc8f3ff,transparent:true,opacity:0.78}),bubble=new THREE.Mesh(geo,mat);
+      bubble.position.set(localPlayer.x+(Math.random()-0.5)*0.55,camera.position.y-0.25,localPlayer.z+(Math.random()-0.5)*0.55);
+      scene.add(bubble);bubbles.push({mesh:bubble,life:1.15});
+    }
+    for(let i=bubbles.length-1;i>=0;i--){
+      const b=bubbles[i];b.life-=dt;b.mesh.position.y+=dt*0.7;
+      if(b.life<=0){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();bubbles.splice(i,1);}
+    }
+    if(oxygen===0){
+      oxygenClock+=dt;
+      if(oxygenClock>=1.5){
+        oxygenClock=0;
+        applyDamage(2,"drowning");
+        if(health>0)setPlayStatus("Você ficou sem ar!");
+      }
+    }
+  }else{
+    oxygen=Math.min(10,oxygen+dt*2);oxygenClock=0;
+    for(const b of bubbles){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();}
+    bubbles=[];
+  }
+}
 function frame(now) {
   if (!gameActive) return;
   const dt = Math.min(0.05, Math.max(0.001, (now - (lastFrame || now)) / 1000));
   lastFrame = now;
   movePlayer(dt);
   updateSurvival(dt);
+  if (!gameActive) return;
   updateRemoteAvatar(dt);
   updateDayNight(Date.now()/1000);
   updateBall(dt);
@@ -1487,6 +1588,8 @@ async function launchGame() {
     hunger = MAX_HUNGER;
     fishAngry=false;
     lastFishBiteAt=0;
+    deathReason="";deathScreenOpen=false;
+    $("mcDeathOverlay")?.classList.add("hidden");
     oxygen=10;hungerClock=0;oxygenClock=0;damageClock=0;
     yaw = soloMode ? 0 : (roomPlayer === 1 ? -Math.PI / 2 : Math.PI / 2);
     pitch = -0.24;
@@ -1729,6 +1832,7 @@ function stopAll() {
   roomStarted = false;
   worldStartedAt=0;
   $("minecraftRoomInfo").classList.add("hidden");
+  deathScreenOpen=false;deathReason="";
 }
 function startSolo() {
   stopAll();
@@ -1763,6 +1867,8 @@ $("minecraftRoomInput").addEventListener("keydown", (event) => {
 $("startMinecraftSolo").addEventListener("click", startSolo);
 $("startMinecraftOnline").addEventListener("click", beginOnlineWorld);
 $("leaveMinecraftRoom").addEventListener("click", leaveOnlineRoom);
+$("mcRespawn")?.addEventListener("click", respawnMinecraft);
+$("mcDeathHome")?.addEventListener("click", returnToMinecraftStart);
 $("backMinecraftGame").addEventListener("click", async () => {
   if (!soloMode && roomCode) await leaveOnlineRoom();
   else {
