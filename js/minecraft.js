@@ -728,6 +728,10 @@ function createMobs() {
 
 function updateMobs(seconds,dt) {
   for (const mob of mobs) {
+    if(mob.flashTimer>0){
+      mob.flashTimer=Math.max(0,mob.flashTimer-dt);
+      if(mob.flashTimer===0&&mob.flashMaterials)mob.flashMaterials.forEach(entry=>entry.material.color.setHex(entry.color));
+    }
     let x,z,angle;
     if (mob.isNightZombie && localPlayer) {
       const dx=localPlayer.x-mob.x,dz=localPlayer.z-mob.z,distance=Math.hypot(dx,dz)||1;
@@ -1200,24 +1204,44 @@ function createKickLeg(){
   pivot.add(shin,foot);camera.add(pivot);pivot.visible=false;kickLeg=pivot;
 }
 function animateKick(){if(!kickLeg)return;kickLeg.visible=true;kickAnimation=0.32;kickLeg.rotation.x=-0.95;}
+function mobSound(kind){
+  const sounds={cow:"Muuuu!",zombie_cow:"Muuuu!",sheep:"Bééé!",pig:"Oinc oinc!",zombie_pig:"Oinc oinc!",chicken:"Pó pó pó!",zombie_chicken:"Pó pó pó!"};
+  const message=sounds[kind];if(!message||!("speechSynthesis" in window))return;
+  const utterance=new SpeechSynthesisUtterance(message);utterance.lang="pt-BR";utterance.rate=0.82;utterance.pitch=kind==="chicken"||kind==="zombie_chicken"?1.55:0.9;
+  window.speechSynthesis.speak(utterance);
+}
+function flashMobRed(mob){
+  mob.flashTimer=0.24;
+  if(!mob.flashMaterials){
+    mob.flashMaterials=[];
+    mob.group.traverse(object=>{
+      if(!object.isMesh)return;
+      const materials=Array.isArray(object.material)?object.material:[object.material];
+      materials.forEach(material=>{if(material&&material.color)mob.flashMaterials.push({material,color:material.color.getHex()});});
+    });
+  }
+  mob.flashMaterials.forEach(entry=>entry.material.color.setHex(0xff3030));
+}
 function hitTargetMob(){
-  if(!camera||!blockRaycaster||!mobs.length)return false;
+  if(!camera||!blockRaycaster||!mobs.length||!localPlayer)return false;
   blockRaycaster.setFromCamera(blockRayCenter,camera);
   const hits=blockRaycaster.intersectObjects(mobs.map(m=>m.group),true);
-  let mob=null;for(const hit of hits){mob=hit.object.userData.mobEntity;if(mob)break;}
+  let mob=null;
+  for(const hit of hits){const found=hit.object.userData.mobEntity;if(found&&found.kind!=="villager"){mob=found;break;}}
   if(!mob){
-    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let nearest=3.2;
+    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let nearest=4.6;
     for(const candidate of mobs){
       if(candidate.kind==="villager")continue;
-      const dx=candidate.x-localPlayer.x,dz=candidate.z-localPlayer.z,distance=Math.hypot(dx,dz);
-      if(distance<nearest&&(dx*fx+dz*fz)/(distance||1)>0.35){nearest=distance;mob=candidate;}
+      const dx=candidate.group.position.x-localPlayer.x,dz=candidate.group.position.z-localPlayer.z,distance=Math.hypot(dx,dz);
+      const facing=(dx*fx+dz*fz)/(distance||1);
+      if(distance<nearest&&facing>0.12){nearest=distance;mob=candidate;}
     }
   }
-  if(!mob||mob.kind==="villager")return false;
-  mob.hits=(mob.hits||0)+1;
+  if(!mob)return false;
+  mob.hits=(mob.hits||0)+1;flashMobRed(mob);mobSound(mob.kind);
   if(mob.hits>=10){
     scene.remove(mob.group);const index=mobs.indexOf(mob);if(index>=0)mobs.splice(index,1);
-    setPlayStatus("10 acertos! "+(mob.kind.startsWith("zombie")?"O zumbi":"O animal")+" foi derrotado.");
+    setPlayStatus("10 chutes! "+(mob.kind.startsWith("zombie")?"O zumbi":"O animal")+" foi derrotado.");
   }else setPlayStatus("Acerto "+mob.hits+"/10 · "+mob.kind.replace("zombie_","zumbi ")+".");
   return true;
 }
@@ -1284,19 +1308,28 @@ function speakBall(message){
   window.speechSynthesis.speak(utterance);
 }
 function answerBall(message){
-  const text=message.toLocaleLowerCase("pt-BR");
+  const text=message.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim();
   let answer;
-  if(/\b(oi|olá|ola|e aí|eai|bom dia|boa tarde|boa noite)\b/.test(text))answer="Oiii! Que bom conversar com você! Como está o mundo hoje?";
-  else if(/seu nome|quem é você|quem e voce/.test(text))answer="Eu sou a Bolinha Amarela do DuoMiraX! Pode conversar comigo e, por favor, não me chute!";
-  else if(/minecraft|mundo|bloco|constru/.test(text))answer="Esse mundo tem árvores, rios, cavernas, vila e criaturas. De noite é melhor ficar esperto com os zumbis!";
-  else if(/zumbi|zombie|monstro/.test(text))answer="Cuidado! À noite aparecem zumbis normais, zumbis porcos e zumbis galinhas. Eles podem machucar você!";
-  else if(/hora|horário|que horas/.test(text))answer="O relógio do mundo muda com o ciclo de dia e noite. Observe o céu para saber quando escurece!";
-  else if(/piada|engraçad|rir/.test(text))answer="Por que o bloco de terra ficou feliz? Porque todo mundo queria ficar perto dele!";
-  else if(/obrigad/.test(text))answer="De nada! É sempre bom ter companhia por aqui!";
-  else if(/desculp|foi mal/.test(text))answer="Tudo bem! Só tenta não me acertar de novo. Minha casca é redondinha, mas não é de ferro!";
-  else if(/ajuda|o que fazer|como jogar/.test(text))answer="Use o joystick para andar, arraste a tela para olhar, pule, quebre e coloque blocos. E fale comigo pelo microfone!";
-  else if(/tchau|até mais|ate mais/.test(text))answer="Até mais! Vou ficar aqui rolando pelo mundo!";
-  else answer="Eu ouvi você dizer: "+message+". Ainda estou aprendendo novas respostas, mas gostei de conversar com você!";
+  const math=text.match(/quanto e\\s+(-?\\d+(?:[.,]\\d+)?)\\s*([+x*\\-÷/])\\s*(-?\\d+(?:[.,]\\d+)?)/);
+  if(math){
+    const a=Number(math[1].replace(",",".")),b=Number(math[3].replace(",","."));
+    const operations={"+":()=>a+b,"-":()=>a-b,"x":()=>a*b,"*":()=>a*b,"/":()=>a/b,"÷":()=>a/b};
+    const result=operations[math[2]]();
+    answer=Number.isFinite(result)?`A resposta é ${Number(result.toFixed(6))}!`:"Essa conta não tem um resultado definido.";
+  }else if(/\\b(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)/.test(text))answer="Oiii! Que bom que você veio conversar comigo! O que vamos fazer hoje?";
+  else if(/seu nome|quem e voce|quem e vc/.test(text))answer="Eu sou a Bolinha Amarela do DuoMiraX! Sou sua companheira de aventuras nesse mundo!";
+  else if(/minecraft|mundo|bloco|constru/.test(text))answer="Eu gosto desse mundo! Tem árvores, rios, cavernas, uma vila e vários animais. O que você mais gosta de construir?";
+  else if(/zumbi|zombie|monstro/.test(text))answer="Cuidado com eles quando anoitecer! Os zumbis podem perseguir você. É melhor ficar preparado!";
+  else if(/hora|horario|que horas/.test(text))answer="O dia e a noite passam em ciclos. Olhe para o céu e para o relógio da lua para acompanhar!";
+  else if(/piada|engracad|rir/.test(text))answer="Por que o creeper não gosta de festa? Porque ele sempre acaba estragando a surpresa!";
+  else if(/obrigad/.test(text))answer="De nada! Adoro conversar com você!";
+  else if(/desculp|foi mal/.test(text))answer="Tudo bem! Está tudo certo entre nós!";
+  else if(/ajuda|o que fazer|como jogar/.test(text))answer="Você pode explorar, andar com o joystick, pular, quebrar e colocar blocos. Também pode conversar comigo!";
+  else if(/tchau|ate mais/.test(text))answer="Até mais! Vou ficar aqui esperando nossa próxima aventura!";
+  else if(/como voce esta|tudo bem|como vai/.test(text))answer="Estou muito bem e animada para conversar! E você, como está?";
+  else if(/gosta de|qual seu favorito|comida favorita/.test(text))answer="Eu gosto de aventuras, de conhecer lugares novos e de conversar com você! E você?";
+  else if(/medo|assustad/.test(text))answer="Às vezes a noite desse mundo parece assustadora, mas podemos explorar com cuidado e ficar perto da vila!";
+  else answer="Hmm, essa é uma pergunta interessante! Eu ainda não tenho acesso a uma inteligência artificial conectada à internet, mas quero conversar com você. Pode me contar mais sobre isso?";
   setPlayStatus("Bolinha: "+answer);speakBall(answer);
 }
 function startBallListening(){
