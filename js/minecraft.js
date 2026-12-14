@@ -263,6 +263,7 @@ function createBlockMaterials(){
   blockGeometry=new THREE.BoxGeometry(1,1,1);
   blockMaterials={
     grass:new THREE.MeshStandardMaterial({color:0x78a94b,roughness:1}),
+    syringeGrass:new THREE.MeshStandardMaterial({color:0x9b55d8,roughness:1}),
     dirt:new THREE.MeshStandardMaterial({color:0x79502e,roughness:1}),
     stone:new THREE.MeshStandardMaterial({color:0x777d84,roughness:1}),
     wood:new THREE.MeshStandardMaterial({color:0x80502d,roughness:1}),
@@ -325,7 +326,7 @@ function createSyringeIslandTerrain(){
   for(let x=SERUM_ISLAND_MIN_X;x<SERUM_ISLAND_MAX_X;x++){
     for(let z=-WORLD_LIMIT;z<WORLD_LIMIT;z++){
       const top=Math.floor(baseTerrainHeight(x-SERUM_ISLAND_CENTER_X,z));
-      addStaticVoxel(x,top,z,"grass");
+      addStaticVoxel(x,top,z,"syringeGrass");
       addStaticVoxel(x,top-1,z,"dirt");
     }
   }
