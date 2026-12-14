@@ -1054,7 +1054,7 @@ function updateMobs(seconds,dt) {
       if(insideIsland&&!mob.islandBoosted){
         mob.islandBoosted=true;
         mob.group.scale.setScalar(1.8);
-        mob.speed=Math.max(mob.speed||0.3,0.3)*4;
+        mob.speed=Math.max(mob.speed||0.3,1.2);
       }
       let target=null,nearest=12;
       for(const candidate of mobs){
