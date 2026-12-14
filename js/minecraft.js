@@ -1036,6 +1036,11 @@ function updateMobs(seconds,dt) {
       mob.x=localPlayer.x;mob.z=localPlayer.z;
       mob.group.position.set(mob.x,localPlayer.y,mob.z);
       mob.group.rotation.y=yaw;
+      if(isInsideSyringeIsland(mob.x,mob.z)&&!mob.isZombie&&!mob.mutant&&!mob.serumTriggered){
+        mob.serumTriggered=true;
+        startSerumInjection(mob);
+      }
+      updateSerumInjection(mob,dt);
       continue;
     }
     if(mob.flashTimer>0){
