@@ -897,9 +897,11 @@ function makeMob(kind) {
 
 const mobs = [];
 let islandSpawnCount = 0;
+let controlledMob = null;
 function createMobs() {
   mobs.length = 0;
   islandSpawnCount = 0;
+  controlledMob = null;
   const random = seededRandom(481516);
   const addMob = (kind, x, z, phase, radius, speed) => {
     const model = makeMob(kind);
@@ -938,6 +940,40 @@ function createMobs() {
   villagers.forEach((point, index) => addMob("villager", point[0], point[1], index * 1.4, 2.1, 0.24));
 }
 
+function startSerumInjection(mob){
+  if(!mob||mob.serumAnimation||!scene)return;
+  const group=new THREE.Group();
+  const glass=new THREE.MeshStandardMaterial({color:0xd7b8ff,transparent:true,opacity:0.82,roughness:0.25});
+  const liquid=new THREE.MeshStandardMaterial({color:0x9b42e8,emissive:0x5a1687,emissiveIntensity:0.7});
+  const metal=new THREE.MeshStandardMaterial({color:0xd9e0e8,metalness:0.65,roughness:0.28});
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.105,0.62,8),glass);
+  const fluid=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.32,8),liquid);fluid.position.y=-0.08;
+  const plunger=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.2,6),metal);plunger.position.y=0.39;
+  const needle=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.006,0.32,6),metal);needle.position.y=-0.46;
+  group.add(barrel,fluid,plunger,needle);
+  group.rotation.x=Math.PI/2;
+  scene.add(group);
+  mob.serumAnimation={group,elapsed:0};
+}
+function updateSerumInjection(mob,dt){
+  const animation=mob.serumAnimation;
+  if(!animation||!animation.group)return;
+  animation.elapsed+=dt;
+  const stage=Math.min(2,Math.floor(animation.elapsed/0.8));
+  const targets=[new THREE.Vector3(0,1.0,-0.52),new THREE.Vector3(0,1.88,0.05),new THREE.Vector3(0.48,1.2,0)];
+  const phase=(animation.elapsed%0.8)/0.8;
+  const fall=1.15*(1-Math.min(1,phase*2));
+  const target=targets[stage];
+  animation.group.position.set(mob.group.position.x+target.x,mob.group.position.y+target.y+fall,mob.group.position.z+target.z);
+  animation.group.rotation.z=stage===2?Math.PI/2:0;
+  if(animation.elapsed>=2.4){
+    scene.remove(animation.group);
+    animation.group.traverse(object=>{object.geometry?.dispose();if(object.material)object.material.dispose();});
+    mob.serumAnimation=null;
+    mutateMob(mob);
+    setPlayStatus("A seringa aplicou a mutação! "+mob.kind+" virou mutante.");
+  }
+}
 function mobZombieKind(kind){
   if(kind==="cow"||kind==="pig"||kind==="chicken")return "zombie_"+kind;
   return "zombie";
@@ -973,18 +1009,17 @@ function moveZombieWithBlockCollision(mob,dx,dz){
   if(!blocked(mob.x,nextZ))mob.z=nextZ;
 }
 function spawnIslandAnimal(index){
-  const kinds=["cow","pig","sheep","chicken","villager"];
+  const kinds=["cow","pig","sheep","chicken"];
   const kind=kinds[index%kinds.length];
-  const z=-48+(index%9)*12;
-  const x=SERUM_ISLAND_MIN_X+2;
-  const model=makeMob(kind),y=getGroundHeight(x,z,baseTerrainHeight(x-SERUM_ISLAND_CENTER_X,z)+1);
+  const z=-30+(index%7)*10;
+  const x=58+(index%3)*3;
+  const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
   model.group.position.set(x,y,z);scene.add(model.group);
   const mob={kind,group:model.group,legs:model.legs,x,z,phase:index*1.73,radius:2.4,speed:0.28,
-    lastX:x,lastZ:z,hits:0,migrationEligible:false,routeStage:1,mutant:false,mutantHealth:5,
-    mutantAttackClock:0,isZombie:false,isIslandSpawn:true};
+    lastX:x,lastZ:z,hits:0,migrationEligible:true,routeStage:0,mutant:false,mutantHealth:5,
+    mutantAttackClock:0,isZombie:false,isIslandSpawn:true,serumTriggered:false,destinationZ:z};
   model.group.traverse(object=>{object.userData.mobEntity=mob;});
   mobs.push(mob);
-  mutateMob(mob);
 }
 
 function updateMobs(seconds,dt) {
@@ -997,6 +1032,12 @@ function updateMobs(seconds,dt) {
 
   for (const mob of mobs) {
     if(!mob.group)continue;
+    if(mob.controlled){
+      mob.x=localPlayer.x;mob.z=localPlayer.z;
+      mob.group.position.set(mob.x,localPlayer.y,mob.z);
+      mob.group.rotation.y=yaw;
+      continue;
+    }
     if(mob.flashTimer>0){
       mob.flashTimer=Math.max(0,mob.flashTimer-dt);
       if(mob.flashTimer===0&&mob.flashMaterials)mob.flashMaterials.forEach(entry=>entry.material.color.setHex(entry.color));
@@ -1045,13 +1086,13 @@ function updateMobs(seconds,dt) {
         mob.x+=fleeX/length*speed*dt;mob.z+=fleeZ/length*speed*dt;
         x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
       }else if(mob.migrationEligible&&!mob.mutant){
-        const targetX=mob.routeStage===0?WORLD_LIMIT-5:SERUM_ISLAND_CENTER_X;
-        const targetZ=0;
+        const targetX=mob.routeStage===0?WORLD_LIMIT-5:mob.routeStage===1?SERUM_ISLAND_MIN_X+3:SERUM_ISLAND_MIN_X+12;
+        const targetZ=mob.routeStage===2?(mob.destinationZ||0):0;
         const dx=targetX-mob.x,dz=targetZ-mob.z,distance=Math.hypot(dx,dz)||1;
-        if(distance>1.1){
-          const step=Math.min(distance,Math.max(0.75,mob.speed*2.2)*dt);
+        if(distance>1.0){
+          const step=Math.min(distance,Math.max(0.75,mob.speed*2.8)*dt);
           mob.x+=dx/distance*step;mob.z+=dz/distance*step;
-        }else if(mob.routeStage===0)mob.routeStage=1;
+        }else if(mob.routeStage<2)mob.routeStage++;
         else{mob.migrationEligible=false;mob.radius=2.8;}
         x=mob.x;z=mob.z;
       }else{
@@ -1060,7 +1101,11 @@ function updateMobs(seconds,dt) {
         z=mob.z+Math.sin(angle*0.83)*mob.radius;
       }
     }
-    if(isInsideSyringeIsland(x,z))mutateMob(mob);
+    if(isInsideSyringeIsland(x,z)&&!mob.isZombie&&!mob.mutant&&!mob.serumTriggered){
+      mob.serumTriggered=true;
+      startSerumInjection(mob);
+    }
+    updateSerumInjection(mob,dt);
     const dx=x-mob.lastX,dz=z-mob.lastZ;
     const groundReference=x>WORLD_LIMIT&&x<SERUM_ISLAND_MIN_X?terrainHeight(x,z)+5:terrainHeight(x,z)+1;
     mob.group.position.set(x,getGroundHeight(x,z,groundReference),z);
@@ -1348,6 +1393,7 @@ function setupControls() {
     if(key==="e"&&!event.repeat)toggleCrafting();
     if(key==="f"&&!event.repeat)startBallListening();
     if(key==="g"&&!event.repeat)performKick();
+    if(key==="c"&&!event.repeat)toggleAnimalControl();
   };
   keyupHandler = (event) => {
     const key = event.key.toLowerCase();
@@ -1517,6 +1563,11 @@ function movePlayer(dt) {
     }
   }
 
+  if(controlledMob){
+    controlledMob.x=localPlayer.x;controlledMob.z=localPlayer.z;
+    controlledMob.group.position.set(localPlayer.x,localPlayer.y,localPlayer.z);
+    controlledMob.group.rotation.y=yaw;
+  }
   camera.position.set(localPlayer.x,localPlayer.y+EYE_HEIGHT,localPlayer.z);
   camera.rotation.set(pitch,yaw,0,"YXZ");
 }
@@ -1566,6 +1617,25 @@ function flashMobRed(mob){
     });
   }
   mob.flashMaterials.forEach(entry=>entry.material.color.setHex(0xff3030));
+}
+function toggleAnimalControl(){
+  if(controlledMob){
+    controlledMob.controlled=false;
+    controlledMob=null;
+    setPlayStatus("Você saiu do controle do animal.");
+    return;
+  }
+  let nearest=5,best=null;
+  for(const mob of mobs){
+    if(!mob.group||mob.isZombie||mob.mutant)continue;
+    const distance=Math.hypot(mob.x-localPlayer.x,mob.z-localPlayer.z);
+    if(distance<nearest){nearest=distance;best=mob;}
+  }
+  if(!best){setPlayStatus("Chegue perto de um animal e aperte C para controlá-lo.");return;}
+  controlledMob=best;best.controlled=true;
+  localPlayer.x=best.x;localPlayer.z=best.z;
+  localPlayer.y=best.group.position.y;localPlayer.vy=0;localPlayer.grounded=true;
+  setPlayStatus("Controlando: "+best.kind+". Aperte C novamente para sair.");
 }
 function hitTargetMob(){
   if(!camera||!localPlayer||!mobs.length)return false;
