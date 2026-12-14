@@ -990,7 +990,8 @@ function infectMob(mob){
   scene.add(model.group);
   mob.kind=kind;mob.group=model.group;mob.legs=model.legs;
   mob.isZombie=true;mob.isNightZombie=false;mob.migrationEligible=false;
-  mob.radius=0;mob.speed=1.05;mob.attackClock=0;mob.zombieAttackClock=0;
+  mob.radius=0;mob.speed=Math.max(mob.speed||0.3,0.3)*4;mob.attackClock=0;mob.zombieAttackClock=0;
+  mob.islandBoosted=false;
   model.group.traverse(object=>{object.userData.mobEntity=mob;});
 }
 function moveZombieWithBlockCollision(mob,dx,dz){
@@ -1049,6 +1050,12 @@ function updateMobs(seconds,dt) {
     }
     let x=mob.x,z=mob.z,angle=seconds*5+mob.phase;
     if(mob.isZombie){
+      const insideIsland=isInsideSyringeIsland(mob.x,mob.z);
+      if(insideIsland&&!mob.islandBoosted){
+        mob.islandBoosted=true;
+        mob.group.scale.setScalar(1.8);
+        mob.speed=Math.max(mob.speed||0.3,0.3)*4;
+      }
       let target=null,nearest=12;
       for(const candidate of mobs){
         if(candidate===mob||candidate.isZombie||candidate.mutant||!candidate.group)continue;
@@ -1065,13 +1072,13 @@ function updateMobs(seconds,dt) {
         if(distance>1.05)moveZombieWithBlockCollision(mob,dx/distance*mob.speed*dt,dz/distance*mob.speed*dt);
       }
       x=mob.x;z=mob.z;
-      if(localPlayer&&!target){
+      if(localPlayer&&(insideIsland||!target)){
         const distance=Math.hypot(localPlayer.x-mob.x,localPlayer.z-mob.z);
-        if(distance<1.55){
+        if(distance<1.65){
           mob.attackClock=(mob.attackClock||0)+dt;
-          if(mob.attackClock>=1.6){
-            mob.attackClock=0;applyDamage(1,"zombie");
-            if(health>0)setPlayStatus("Um zumbi acertou você! Afaste-se!");
+          if(mob.attackClock>=1.4){
+            mob.attackClock=0;applyDamage(10,"zombie");
+            if(health>0)setPlayStatus("Um infectado acertou você! Você perdeu metade da vida!");
           }
         }else mob.attackClock=0;
       }else mob.attackClock=0;
@@ -1606,9 +1613,11 @@ function createKickLeg(){
 }
 function animateKick(){if(!kickLeg)return;kickLeg.visible=true;kickAnimation=0.32;kickLeg.rotation.x=-0.95;}
 function mobSound(kind){
-  const sounds={cow:"Muuuu!",zombie_cow:"Muuuu!",sheep:"Bééé!",pig:"Oinc oinc!",zombie_pig:"Oinc oinc!",chicken:"Pó pó pó!",zombie_chicken:"Pó pó pó!"};
-  const message=sounds[kind];if(!message||!("speechSynthesis" in window))return;
-  const utterance=new SpeechSynthesisUtterance(message);utterance.lang="pt-BR";utterance.rate=0.82;utterance.pitch=kind==="chicken"||kind==="zombie_chicken"?1.55:0.9;
+  const infected=kind==="zombie"||kind.startsWith("zombie_");
+  const sounds={cow:"Muuuu!",sheep:"Bééé!",pig:"Oinc oinc!",chicken:"Pó pó pó!"};
+  const message=infected?"brrr, brrr":sounds[kind];if(!message||!("speechSynthesis" in window))return;
+  const utterance=new SpeechSynthesisUtterance(message);utterance.lang="pt-BR";utterance.rate=infected?0.72:0.82;utterance.pitch=infected?0.55:(kind==="chicken"?1.55:0.9);
+  window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }
 function flashMobRed(mob){
