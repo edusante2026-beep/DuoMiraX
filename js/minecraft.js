@@ -423,11 +423,7 @@ function seededRandom(seed) {
     return value / 4294967296;
   };
 }
-function mobHasIslandDestiny(kind,x,z){
-  const speciesSeed=kind.split("").reduce((value,char)=>((value*31)+char.charCodeAt(0))>>>0,7);
-  const xSeed=Math.imul(Math.floor((x+WORLD_LIMIT)*1000)+1,73856093);
-  const zSeed=Math.imul(Math.floor((z+WORLD_LIMIT)*1000)+1,19349663);
-  const worldSeed=Math.floor(worldStartedAt/1000)>>>0;
+function mobHasIslandDestiny(){
   return true; // Todos os animais caminham pela ponte até a Ilha das Seringas.
 }
 
@@ -1833,7 +1829,7 @@ function spawnNightZombies(){
     const z=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.sin(angle)*radius));
     const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
     model.group.position.set(x,y,z);scene.add(model.group);
-    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,isZombie:true,attackClock:0,hits:0,
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:1.4,lastX:x,lastZ:z,isNightZombie:true,isZombie:true,attackClock:0,hits:0,
       migrationEligible:mobHasIslandDestiny(kind,x,z),routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});mobs.push(mob);
   });
