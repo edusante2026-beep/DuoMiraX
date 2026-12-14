@@ -896,8 +896,10 @@ function makeMob(kind) {
 }
 
 const mobs = [];
+let islandSpawnCount = 0;
 function createMobs() {
   mobs.length = 0;
+  islandSpawnCount = 0;
   const random = seededRandom(481516);
   const addMob = (kind, x, z, phase, radius, speed) => {
     const model = makeMob(kind);
@@ -936,42 +938,128 @@ function createMobs() {
   villagers.forEach((point, index) => addMob("villager", point[0], point[1], index * 1.4, 2.1, 0.24));
 }
 
+function mobZombieKind(kind){
+  if(kind==="cow"||kind==="pig"||kind==="chicken")return "zombie_"+kind;
+  return "zombie";
+}
+function infectMob(mob){
+  if(!mob||mob.isZombie||mob.mutant)return;
+  const kind=mobZombieKind(mob.kind);
+  const position=mob.group.position.clone();
+  const rotation=mob.group.rotation.y;
+  scene.remove(mob.group);
+  const model=makeMob(kind);
+  model.group.position.copy(position);
+  model.group.rotation.y=rotation;
+  scene.add(model.group);
+  mob.kind=kind;mob.group=model.group;mob.legs=model.legs;
+  mob.isZombie=true;mob.isNightZombie=false;mob.migrationEligible=false;
+  mob.radius=0;mob.speed=1.05;mob.attackClock=0;mob.zombieAttackClock=0;
+  model.group.traverse(object=>{object.userData.mobEntity=mob;});
+}
+function moveZombieWithBlockCollision(mob,dx,dz){
+  const radius=0.34,feet=mob.group.position.y;
+  const blocked=(x,z)=>{
+    for(const ox of [-radius,radius])for(const oz of [-radius,radius]){
+      const bx=Math.floor(x+ox),bz=Math.floor(z+oz);
+      for(const h of [0.18,0.9,1.65]){
+        if(isVoxelSolid(bx,Math.floor(feet+h),bz))return true;
+      }
+    }
+    return false;
+  };
+  const nextX=mob.x+dx,nextZ=mob.z+dz;
+  if(!blocked(nextX,mob.z))mob.x=nextX;
+  if(!blocked(mob.x,nextZ))mob.z=nextZ;
+}
+function spawnIslandAnimal(index){
+  const kinds=["cow","pig","sheep","chicken","villager"];
+  const kind=kinds[index%kinds.length];
+  const z=-48+(index%9)*12;
+  const x=SERUM_ISLAND_MIN_X+2;
+  const model=makeMob(kind),y=getGroundHeight(x,z,baseTerrainHeight(x-SERUM_ISLAND_CENTER_X,z)+1);
+  model.group.position.set(x,y,z);scene.add(model.group);
+  const mob={kind,group:model.group,legs:model.legs,x,z,phase:index*1.73,radius:2.4,speed:0.28,
+    lastX:x,lastZ:z,hits:0,migrationEligible:false,routeStage:1,mutant:false,mutantHealth:5,
+    mutantAttackClock:0,isZombie:false,isIslandSpawn:true};
+  model.group.traverse(object=>{object.userData.mobEntity=mob;});
+  mobs.push(mob);
+  mutateMob(mob);
+}
+
 function updateMobs(seconds,dt) {
+  const elapsed=Math.max(0,seconds-worldStartedAt/1000);
+  const dueIslandAnimals=Math.floor(elapsed/20);
+  while(islandSpawnCount<dueIslandAnimals){
+    spawnIslandAnimal(islandSpawnCount);
+    islandSpawnCount++;
+  }
+
   for (const mob of mobs) {
+    if(!mob.group)continue;
     if(mob.flashTimer>0){
       mob.flashTimer=Math.max(0,mob.flashTimer-dt);
       if(mob.flashTimer===0&&mob.flashMaterials)mob.flashMaterials.forEach(entry=>entry.material.color.setHex(entry.color));
     }
-    let x,z,angle;
-    if(mob.migrationEligible&&!mob.mutant){
-      const targetX=mob.routeStage===0?WORLD_LIMIT-5:SERUM_ISLAND_CENTER_X;
-      const targetZ=0;
-      const dx=targetX-mob.x,dz=targetZ-mob.z,distance=Math.hypot(dx,dz)||1;
-      if(distance>1.1){
-        const step=Math.min(distance,Math.max(0.75,mob.speed*2.2)*dt);
-        mob.x+=dx/distance*step;mob.z+=dz/distance*step;
-      }else if(mob.routeStage===0){
-        mob.routeStage=1;
-      }else{
-        mob.migrationEligible=false;
-        mob.radius=2.8;
+    let x=mob.x,z=mob.z,angle=seconds*5+mob.phase;
+    if(mob.isZombie){
+      let target=null,nearest=12;
+      for(const candidate of mobs){
+        if(candidate===mob||candidate.isZombie||candidate.mutant||!candidate.group)continue;
+        const distance=Math.hypot(candidate.x-mob.x,candidate.z-mob.z);
+        if(distance<nearest){nearest=distance;target=candidate;}
       }
-      x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
-    } else if (mob.isNightZombie && localPlayer) {
-      const dx=localPlayer.x-mob.x,dz=localPlayer.z-mob.z,distance=Math.hypot(dx,dz)||1;
-      if(distance>1.15){mob.x+=dx/distance*1.05*dt;mob.z+=dz/distance*1.05*dt;}
-      x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
-      if(distance<1.55){
-        mob.attackClock=(mob.attackClock||0)+dt;
-        if(mob.attackClock>=1.6){
-          mob.attackClock=0;applyDamage(1, "zombie");
-          if (health > 0) setPlayStatus("Um zumbi acertou você! Afaste-se!");
-        }
+      if(target&&nearest<1.05){
+        infectMob(target);
+      }else{
+        let dx=0,dz=0;
+        if(target){dx=target.x-mob.x;dz=target.z-mob.z;}
+        else if(localPlayer){dx=localPlayer.x-mob.x;dz=localPlayer.z-mob.z;}
+        const distance=Math.hypot(dx,dz)||1;
+        if(distance>1.05)moveZombieWithBlockCollision(mob,dx/distance*mob.speed*dt,dz/distance*mob.speed*dt);
+      }
+      x=mob.x;z=mob.z;
+      if(localPlayer&&!target){
+        const distance=Math.hypot(localPlayer.x-mob.x,localPlayer.z-mob.z);
+        if(distance<1.55){
+          mob.attackClock=(mob.attackClock||0)+dt;
+          if(mob.attackClock>=1.6){
+            mob.attackClock=0;applyDamage(1,"zombie");
+            if(health>0)setPlayStatus("Um zumbi acertou você! Afaste-se!");
+          }
+        }else mob.attackClock=0;
       }else mob.attackClock=0;
-    } else {
-      angle=seconds*mob.speed+mob.phase;
-      x=mob.x+Math.cos(angle)*mob.radius;
-      z=mob.z+Math.sin(angle*0.83)*mob.radius;
+    }else{
+      let fleeX=0,fleeZ=0,threats=0;
+      for(const zombie of mobs){
+        if(!zombie.isZombie||!zombie.group)continue;
+        const dx=mob.x-zombie.x,dz=mob.z-zombie.z,distance=Math.hypot(dx,dz);
+        if(distance>0.01&&distance<10){
+          const strength=(10-distance)/10;
+          fleeX+=dx/distance*strength;fleeZ+=dz/distance*strength;threats++;
+        }
+      }
+      if(threats>0&&Math.hypot(fleeX,fleeZ)>0.001){
+        const length=Math.hypot(fleeX,fleeZ)||1;
+        const speed=mob.mutant?1.2:1.65;
+        mob.x+=fleeX/length*speed*dt;mob.z+=fleeZ/length*speed*dt;
+        x=mob.x;z=mob.z;angle=seconds*5+mob.phase;
+      }else if(mob.migrationEligible&&!mob.mutant){
+        const targetX=mob.routeStage===0?WORLD_LIMIT-5:SERUM_ISLAND_CENTER_X;
+        const targetZ=0;
+        const dx=targetX-mob.x,dz=targetZ-mob.z,distance=Math.hypot(dx,dz)||1;
+        if(distance>1.1){
+          const step=Math.min(distance,Math.max(0.75,mob.speed*2.2)*dt);
+          mob.x+=dx/distance*step;mob.z+=dz/distance*step;
+        }else if(mob.routeStage===0)mob.routeStage=1;
+        else{mob.migrationEligible=false;mob.radius=2.8;}
+        x=mob.x;z=mob.z;
+      }else{
+        angle=seconds*mob.speed+mob.phase;
+        x=mob.x+Math.cos(angle)*mob.radius;
+        z=mob.z+Math.sin(angle*0.83)*mob.radius;
+        mob.x=x;mob.z=z;
+      }
     }
     if(isInsideSyringeIsland(x,z))mutateMob(mob);
     const dx=x-mob.lastX,dz=z-mob.lastZ;
@@ -984,7 +1072,7 @@ function updateMobs(seconds,dt) {
   }
   // Mutantes só perseguem e atacam criaturas da própria espécie.
   for(const attacker of mobs){
-    if(!attacker.mutant||!attacker.group)continue;
+    if(!attacker.mutant||!attacker.group||attacker.isZombie)continue;
     let target=null,nearest=1.55;
     const species=mobSpecies(attacker.kind);
     for(const candidate of mobs){
@@ -1648,7 +1736,7 @@ function spawnNightZombies(){
     const z=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.sin(angle)*radius));
     const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
     model.group.position.set(x,y,z);scene.add(model.group);
-    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,attackClock:0,hits:0,
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,isZombie:true,attackClock:0,hits:0,
       migrationEligible:mobHasIslandDestiny(kind,x,z),routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});mobs.push(mob);
   });
