@@ -1627,7 +1627,7 @@ function toggleAnimalControl(){
   }
   let nearest=5,best=null;
   for(const mob of mobs){
-    if(!mob.group||mob.isZombie||mob.mutant)continue;
+    if(!mob.group||mob.isZombie)continue;
     const distance=Math.hypot(mob.x-localPlayer.x,mob.z-localPlayer.z);
     if(distance<nearest){nearest=distance;best=mob;}
   }
