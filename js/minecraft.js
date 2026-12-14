@@ -1058,7 +1058,6 @@ function updateMobs(seconds,dt) {
         angle=seconds*mob.speed+mob.phase;
         x=mob.x+Math.cos(angle)*mob.radius;
         z=mob.z+Math.sin(angle*0.83)*mob.radius;
-        mob.x=x;mob.z=z;
       }
     }
     if(isInsideSyringeIsland(x,z))mutateMob(mob);
