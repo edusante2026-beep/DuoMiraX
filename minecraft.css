@@ -570,3 +570,7 @@ body.minecraft-active { overscroll-behavior: none; }
 }
 .mc-death-respawn{background:linear-gradient(135deg,#32834b,#205d35)}
 .mc-death-home{background:#35424b}
+
+/* Controle direto de todos os animais próximos no celular. */
+.mc-action-pad button[data-mc-action="animal"]{min-width:150px;border-color:#9ad18b;background:linear-gradient(145deg,#477b3b,#294b28);color:#f0ffe9}
+@media(max-width:600px){.mc-action-pad button[data-mc-action="animal"]{min-width:136px;min-height:38px}}

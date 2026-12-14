@@ -423,12 +423,8 @@ function seededRandom(seed) {
     return value / 4294967296;
   };
 }
-function mobHasIslandDestiny(kind,x,z){
-  const speciesSeed=kind.split("").reduce((value,char)=>((value*31)+char.charCodeAt(0))>>>0,7);
-  const xSeed=Math.imul(Math.floor((x+WORLD_LIMIT)*1000)+1,73856093);
-  const zSeed=Math.imul(Math.floor((z+WORLD_LIMIT)*1000)+1,19349663);
-  const worldSeed=Math.floor(worldStartedAt/1000)>>>0;
-  return seededRandom((worldSeed^speciesSeed^xSeed^zSeed)>>>0)()<MOB_ISLAND_CHANCE;
+function mobHasIslandDestiny(){
+  return true; // Todos os animais caminham pela ponte até a Ilha das Seringas.
 }
 
 function createTrees(){
@@ -898,6 +894,7 @@ function makeMob(kind) {
 const mobs = [];
 let islandSpawnCount = 0;
 let controlledMob = null;
+let infectedSoundCooldown = 0;
 function createMobs() {
   mobs.length = 0;
   islandSpawnCount = 0;
@@ -995,11 +992,12 @@ function infectMob(mob){
   model.group.traverse(object=>{object.userData.mobEntity=mob;});
 }
 function moveZombieWithBlockCollision(mob,dx,dz){
-  const radius=0.34,feet=mob.group.position.y;
+  const radius=mob.islandBoosted?0.72:0.34,feet=mob.group.position.y;
+  const bodyHeights=mob.islandBoosted?[0.25,1.45,2.85,4.0]:[0.18,0.9,1.65];
   const blocked=(x,z)=>{
     for(const ox of [-radius,radius])for(const oz of [-radius,radius]){
       const bx=Math.floor(x+ox),bz=Math.floor(z+oz);
-      for(const h of [0.18,0.9,1.65]){
+      for(const h of bodyHeights){
         if(isVoxelSolid(bx,Math.floor(feet+h),bz))return true;
       }
     }
@@ -1024,6 +1022,7 @@ function spawnIslandAnimal(index){
 }
 
 function updateMobs(seconds,dt) {
+  infectedSoundCooldown=Math.max(0,infectedSoundCooldown-dt);
   const elapsed=Math.max(0,seconds-worldStartedAt/1000);
   const dueIslandAnimals=Math.floor(elapsed/20);
   while(islandSpawnCount<dueIslandAnimals){
@@ -1053,7 +1052,7 @@ function updateMobs(seconds,dt) {
       const insideIsland=isInsideSyringeIsland(mob.x,mob.z);
       if(insideIsland&&!mob.islandBoosted){
         mob.islandBoosted=true;
-        mob.group.scale.setScalar(1.8);
+        mob.group.scale.setScalar(2.4);
         mob.speed=Math.max(mob.speed||0.3,1.2);
       }
       let target=null,nearest=12;
@@ -1077,8 +1076,12 @@ function updateMobs(seconds,dt) {
         if(distance<1.65){
           mob.attackClock=(mob.attackClock||0)+dt;
           if(mob.attackClock>=1.4){
-            mob.attackClock=0;applyDamage(10,"zombie");
-            if(health>0)setPlayStatus("Um infectado acertou você! Você perdeu metade da vida!");
+            mob.attackClock=0;
+            const damage=insideIsland?10:4;
+            applyDamage(damage,"zombie");
+            if(health>0)setPlayStatus(insideIsland
+              ? "O zumbi gigante acertou você! Você perdeu metade da vida!"
+              : "Um infectado acertou você!");
           }
         }else mob.attackClock=0;
       }else mob.attackClock=0;
@@ -1155,6 +1158,12 @@ function updateMobs(seconds,dt) {
         }
       }
     }
+  }
+  // Infectados emitem o rosnado quando se aproximam do jogador.
+  if(infectedSoundCooldown===0&&localPlayer){
+    const nearbyZombie=mobs.some(mob=>mob.isZombie&&mob.group&&
+      Math.hypot(mob.x-localPlayer.x,mob.z-localPlayer.z)<10);
+    if(nearbyZombie){mobSound("zombie");infectedSoundCooldown=5.5;}
   }
 }
 
@@ -1446,6 +1455,7 @@ function setupControls() {
       else if(action==="place")placeTargetBlock();
       else if(action==="mic")startBallListening();
       else if(action==="kick")performKick();
+      else if(action==="animal")toggleAnimalControl();
     };
     const end=event=>{if(event)event.preventDefault();button.classList.remove("pressed");if(action==="run")input.run=false;};
     button.addEventListener("pointerdown",start);button.addEventListener("pointerup",end);
@@ -1819,7 +1829,7 @@ function spawnNightZombies(){
     const z=Math.max(-WORLD_LIMIT+5,Math.min(WORLD_LIMIT-5,Math.sin(angle)*radius));
     const model=makeMob(kind),y=getGroundHeight(x,z,terrainHeight(x,z)+1);
     model.group.position.set(x,y,z);scene.add(model.group);
-    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:0.8,lastX:x,lastZ:z,isNightZombie:true,isZombie:true,attackClock:0,hits:0,
+    const mob={kind,group:model.group,legs:model.legs,x,z,phase:random()*6.28,radius:0,speed:1.4,lastX:x,lastZ:z,isNightZombie:true,isZombie:true,attackClock:0,hits:0,
       migrationEligible:mobHasIslandDestiny(kind,x,z),routeStage:0,mutant:false,mutantHealth:5,mutantAttackClock:0};
     model.group.traverse(object=>{object.userData.mobEntity=mob;});mobs.push(mob);
   });
@@ -1981,7 +1991,7 @@ function stopEngine() {
   if(ballSpeech){try{ballSpeech.stop();}catch(error){}ballSpeech=null;}
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   if(kickLeg&&camera)camera.remove(kickLeg);
-  kickLeg=null;kickAnimation=0;
+  kickLeg=null;kickAnimation=0;infectedSoundCooldown=0;
   ballGroup=null;ballVelocity={x:0,z:0};ballKickCooldown=0;sunLight=null;worldHemisphere=null;sunDisc=null;moonDisc=null;nightIsActive=false;
   if (scene) {
     scene.traverse((object) => {
